@@ -32,10 +32,12 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // ── Database Lookup ───────────────────────────────────
+    // ── Database Lookup ───────────────────────────────────────
     const transaction = await prisma.topupTransaction.findUnique({
       where: { orderId },
-      // Select customer-safe fields. We ONLY expose snapToken if the status is still PENDING.
+      // SECURITY: Only select customer-safe fields.
+      // We intentionally omit snapToken (contains QR/payment data), cost (internal pricing),
+      // voucherId, and refundStatus (internal fields).
       select: {
         orderId: true,
         gameId: true,
@@ -43,8 +45,7 @@ export async function GET(req: NextRequest) {
         productName: true,
         price: true,
         status: true,
-        digiflazzNote: true, // SN or error message
-        snapToken: true, // Needed for resume payment
+        digiflazzNote: true, // SN (for SUCCESS) or error message
         createdAt: true,
         updatedAt: true,
       },
@@ -55,11 +56,6 @@ export async function GET(req: NextRequest) {
         { error: "Pesanan tidak ditemukan. Periksa kembali Order ID Anda." },
         { status: 404 }
       );
-    }
-
-    // Mask snapToken if it's no longer pending (Security improvement)
-    if (transaction.status !== "PENDING") {
-      transaction.snapToken = null;
     }
 
     return NextResponse.json({ success: true, data: transaction });

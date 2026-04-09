@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { executeDigiflazzTopup } from "@/lib/digiflazz";
 import { revalidatePath } from "next/cache";
 import { verifyAdmin } from "@/lib/auth";
+import crypto from "crypto";
 
 /**
  * Executes a manual cash order via POS bypassing Midtrans.
@@ -53,14 +54,10 @@ export async function manualCreatePosOrder(sku: string, customerNo: string) {
       finalPrice = product.flashSalePrice;
     }
 
-    // 2. Generate Internal Order ID
-    const orderId = `POS-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-
-    // Idempotency: Verify uniqueness before proceeding (extremely rare but good practice)
-    const existingOrder = await prisma.topupTransaction.findUnique({ where: { orderId } });
-    if (existingOrder) {
-       return { success: false, message: "Collision detect: Order ID sudah ada. Silakan coba lagi dlm 1 detik." };
-    }
+    // 2. Generate a cryptographically secure order ID
+    // Uses crypto.randomBytes to guarantee uniqueness — Math.random() is not safe enough.
+    const randomHex = crypto.randomBytes(4).toString("hex").toUpperCase();
+    const orderId = `POS-${Date.now()}-${randomHex}`;
 
     // 3. Hit Digiflazz
     let digiResult;
@@ -72,10 +69,12 @@ export async function manualCreatePosOrder(sku: string, customerNo: string) {
       return { success: false, message: apiErr.message || "Gagal terkoneksi ke server Digiflazz." };
     }
     
-    // Digiflazz Result mapping
-    let derivedStatus = "PENDING";
+    // ── Digiflazz Result mapping ──
+    // "Sukses" = SUCCESS, "Gagal" = FAILED, "Pending" = PAID (pending Digiflazz callback)
+    let derivedStatus: "SUCCESS" | "FAILED" | "PAID" | "PENDING" = "PENDING";
     if (digiResult.status === "Sukses") derivedStatus = "SUCCESS";
-    if (digiResult.status === "Gagal") derivedStatus = "FAILED";
+    else if (digiResult.status === "Gagal") derivedStatus = "FAILED";
+    else if (digiResult.status === "Pending") derivedStatus = "PAID"; // Waiting for Digiflazz callback
 
     // 4. Record the offline transaction internally
     const transaction = await prisma.topupTransaction.create({

@@ -182,8 +182,11 @@ function QrisModal({
             setPollStatus("paid");
             setTimeout(() => onSuccess(qrisData.orderId), 1000);
           } else if (st === "FAILED") {
+            // Usually means payment was received but Digiflazz immediately rejected it.
+            // Route to result page to show FAILED receipt and CS Refund contact.
             stopPolling();
-            onClose();
+            setPollStatus("expired"); // triggers error ui on modal briefly
+            setTimeout(() => onSuccess(qrisData.orderId), 1000);
           }
         }
       } catch {

@@ -16,7 +16,7 @@ import { useState, useMemo, useTransition } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Receipt, Search, FileDown, CheckCircle2, Clock,
-  RefreshCcw, AlertTriangle, TrendingUp, X, DollarSign, Loader2, Wrench, Eye
+  RefreshCcw, AlertTriangle, TrendingUp, X, DollarSign, Loader2, Wrench, Eye, Calendar
 } from "lucide-react";
 import { formatRupiah, formatDate } from "@/lib/utils";
 import { manualProcessOrder, failOrder } from "../actions";
@@ -136,35 +136,54 @@ function exportToCSV(transactions: Transaction[]) {
 export default function TransactionsClient({ transactions, stats }: Props) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<TransactionStatus>("ALL");
+  const [dateFilter, setDateFilter] = useState<"ALL" | "TODAY" | "7D" | "30D">("ALL");
   const [isPending, startTransition] = useTransition();
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [actionToast, setActionToast] = useState<{ msg: string; ok: boolean } | null>(null);
+
+  const showActionToast = (msg: string, ok: boolean) => {
+    setActionToast({ msg, ok });
+    setTimeout(() => setActionToast(null), 5000);
+  };
 
   const handleManualProcess = (orderId: string) => {
     if (!confirm(`Proses ulang transaksi ${orderId} secara manual ke Digiflazz? (Pastikan dana dari pelanggan sudah benar-benar masuk)`)) return;
-    
     setProcessingId(orderId);
     startTransition(async () => {
       const res = await manualProcessOrder(orderId);
-      alert(res.message);
+      showActionToast(res.message, res.success);
       setProcessingId(null);
     });
   };
 
   const handleFailOrder = (orderId: string) => {
     if (!confirm(`Apakah Anda yakin ingin membatalkan/menggagalkan transaksi ${orderId}? Status akan berubah menjadi GAGAL.`)) return;
-    
     setProcessingId(orderId);
     startTransition(async () => {
       const res = await failOrder(orderId);
-      alert(res.message);
+      showActionToast(res.message, res.success);
       setProcessingId(null);
     });
   };
 
-  /** Apply search + status filter, memoized for performance */
+  /** Apply search + status + date filter, memoized for performance */
   const filtered = useMemo(() => {
     let result = transactions;
+
+    // Date filter
+    if (dateFilter !== "ALL") {
+      const now = new Date();
+      const cutoff = new Date();
+      if (dateFilter === "TODAY") {
+        cutoff.setHours(0, 0, 0, 0);
+      } else if (dateFilter === "7D") {
+        cutoff.setDate(now.getDate() - 7);
+      } else if (dateFilter === "30D") {
+        cutoff.setDate(now.getDate() - 30);
+      }
+      result = result.filter((t) => new Date(t.createdAt) >= cutoff);
+    }
 
     if (statusFilter !== "ALL") {
       result = result.filter((t) => t.status === statusFilter);
@@ -182,7 +201,7 @@ export default function TransactionsClient({ transactions, stats }: Props) {
     }
 
     return result;
-  }, [transactions, search, statusFilter]);
+  }, [transactions, search, statusFilter, dateFilter]);
 
   return (
     <div>
@@ -225,34 +244,55 @@ export default function TransactionsClient({ transactions, stats }: Props) {
       {/* ── Table Card ── */}
       <div className="bg-[#111823] border border-white/5 rounded-3xl overflow-hidden shadow-2xl flex flex-col min-h-[60vh]">
         {/* Controls Bar */}
-        <div className="p-4 border-b border-white/5 flex flex-col sm:flex-row justify-between items-center gap-3 bg-[#0a0f16]/50">
-          {/* Search */}
-          <div className="relative w-full sm:max-w-sm">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Cari Order ID, Game ID, atau item..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#0a0f16] border border-white/10 text-white pl-11 pr-10 py-2.5 rounded-xl text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500/30 transition-all"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
+        <div className="p-4 border-b border-white/5 flex flex-col gap-3 bg-[#0a0f16]/50">
+          {/* Row 1: Search + Date Filter */}
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
+            {/* Search */}
+            <div className="relative w-full sm:max-w-sm">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Cari Order ID, Game ID, atau item..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-[#0a0f16] border border-white/10 text-white pl-11 pr-10 py-2.5 rounded-xl text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500/30 transition-all"
+              />
+              {search && (
+                <button
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Date Range Filter */}
+            <div className="flex items-center gap-1.5 bg-[#0a0f16] border border-white/5 p-1 rounded-xl">
+              <Calendar className="w-3.5 h-3.5 text-slate-600 ml-1" />
+              {(["TODAY", "7D", "30D", "ALL"] as const).map((key) => (
+                <button
+                  key={key}
+                  onClick={() => setDateFilter(key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    dateFilter === key
+                      ? "bg-white/10 text-white"
+                      : "text-slate-500 hover:text-slate-300"
+                  }`}
+                >
+                  {key === "TODAY" ? "Hari ini" : key === "7D" ? "7 Hari" : key === "30D" ? "30 Hari" : "Semua"}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Status Tab Filter */}
-          <div className="flex gap-1 bg-[#0a0f16] border border-white/5 p-1 rounded-xl">
+          {/* Row 2: Status Tab Filter */}
+          <div className="flex gap-1 bg-[#0a0f16] border border-white/5 p-1 rounded-xl w-full overflow-x-auto">
             {STATUS_TABS.map(({ key, label, color }) => (
               <button
                 key={key}
                 onClick={() => setStatusFilter(key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                   statusFilter === key
                     ? `bg-white/10 ${color}`
                     : "text-slate-500 hover:text-slate-300"
@@ -423,23 +463,53 @@ export default function TransactionsClient({ transactions, stats }: Props) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setSelectedTransaction(null)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm print:hidden"
             />
             <motion.div
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto no-scrollbar"
+              className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto no-scrollbar print:max-h-none print:overflow-visible print:absolute print:inset-0"
             >
               {/* Close Button Inside Modal Container but outside invoice */}
               <button 
                 onClick={() => setSelectedTransaction(null)}
-                className="absolute top-4 right-4 z-50 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-all print:hidden"
+                className="absolute top-4 right-4 z-50 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all print:hidden"
               >
                 <X className="w-5 h-5" />
               </button>
 
               <PremiumInvoice transaction={selectedTransaction} showPrintButton={true} />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Action Toast Notification ── */}
+      <AnimatePresence>
+        {actionToast && (
+          <div className="fixed bottom-8 right-8 z-[200] max-w-sm w-full">
+            <motion.div
+              initial={{ opacity: 0, y: 30, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 20, scale: 0.95 }}
+              className={`flex items-start gap-3 p-4 rounded-2xl shadow-2xl border text-white ${
+                actionToast.ok
+                  ? "bg-emerald-600 border-emerald-500"
+                  : "bg-rose-600 border-rose-500"
+              }`}
+            >
+              {actionToast.ok
+                ? <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
+                : <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+              }
+              <div className="flex-1">
+                <p className="font-bold text-sm">{actionToast.ok ? "Berhasil" : "Gagal"}</p>
+                <p className="text-xs opacity-90 mt-0.5">{actionToast.msg}</p>
+              </div>
+              <button onClick={() => setActionToast(null)} className="p-1 hover:bg-white/10 rounded-lg transition-colors">
+                <X className="w-4 h-4" />
+              </button>
             </motion.div>
           </div>
         )}

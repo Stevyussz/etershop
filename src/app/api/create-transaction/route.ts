@@ -22,13 +22,16 @@ import { validateVoucher } from "@/app/admin/vouchers/voucher-actions";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { sku, gameId, zoneId, voucherCode } = body;
+    const { sku, voucherCode } = body;
+    // Sanitize inputs: trim whitespace
+    const gameId = typeof body.gameId === "string" ? body.gameId.trim() : "";
+    const zoneId = typeof body.zoneId === "string" ? body.zoneId.trim() : "";
 
     // ── Input Validation ──────────────────────────────────
-    if (!sku || typeof sku !== "string") {
+    if (!sku || typeof sku !== "string" || sku.trim() === "") {
       return NextResponse.json({ error: "Field 'sku' wajib diisi." }, { status: 400 });
     }
-    if (!gameId || typeof gameId !== "string") {
+    if (!gameId) {
       return NextResponse.json({ error: "Field 'gameId' wajib diisi." }, { status: 400 });
     }
 
@@ -68,6 +71,8 @@ export async function POST(req: NextRequest) {
       if (vRes.success) {
         discount = vRes.discount || 0;
         voucherId = vRes.voucherId || null;
+      } else {
+        return NextResponse.json({ error: `Voucher gagal diterapkan: ${vRes.message}` }, { status: 400 });
       }
     }
 
@@ -109,26 +114,42 @@ export async function POST(req: NextRequest) {
       notification_url: `${appUrl}/api/midtrans-webhook`,
     };
 
-    const midtransRes = await fetch(midtransBaseUrl, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        Authorization: `Basic ${authString}`,
-      },
-      body: JSON.stringify(chargePayload),
-    });
+    // Use AbortController to prevent the request from hanging indefinitely.
+    // If Midtrans doesn't respond within 15 seconds, abort the request.
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-    const midtransData = await midtransRes.json();
+    let midtransData: any;
+    try {
+      const midtransRes = await fetch(midtransBaseUrl, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Basic ${authString}`,
+        },
+        body: JSON.stringify(chargePayload),
+        signal: controller.signal,
+      });
+      midtransData = await midtransRes.json();
 
-    // Any status code other than 200/201 from Midtrans means the charge failed.
-    if (!midtransRes.ok || (midtransData.status_code !== "201" && midtransData.status_code !== "200")) {
-      const errMsg = midtransData?.error_messages?.join(", ") || midtransData?.status_message || "Unknown error";
-      console.error("[CoreAPI] Midtrans charge failed:", JSON.stringify(midtransData));
-      return NextResponse.json(
-        { error: `Gagal membuat transaksi: ${errMsg}` },
-        { status: 400 }
-      );
+      // Any status code other than 200/201 from Midtrans means the charge failed.
+      if (!midtransRes.ok || (midtransData.status_code !== "201" && midtransData.status_code !== "200")) {
+        const errMsg = midtransData?.error_messages?.join(", ") || midtransData?.status_message || "Unknown error";
+        console.error("[CoreAPI] Midtrans charge failed:", JSON.stringify(midtransData));
+        return NextResponse.json(
+          { error: `Gagal membuat transaksi: ${errMsg}` },
+          { status: 400 }
+        );
+      }
+    } catch (fetchErr: any) {
+      if (fetchErr.name === "AbortError") {
+        console.error("[CoreAPI] Midtrans charge request timed out after 15s.");
+        return NextResponse.json({ error: "Gagal membuat transaksi: Server pembayaran tidak merespons (timeout)." }, { status: 504 });
+      }
+      throw fetchErr;
+    } finally {
+      clearTimeout(timeoutId);
     }
 
     // Extract QR string and image URL from Midtrans response

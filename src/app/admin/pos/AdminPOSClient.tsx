@@ -184,7 +184,7 @@ export default function AdminPOSClient() {
         </div>
 
         {/* Status Dashboard Panel */}
-        <div className="bg-[#111823] md:bg-gradient-to-br from-[#0c1526] to-[#080d18] border border-cyan-500/10 p-6 rounded-3xl relative overflow-hidden flex flex-col justify-center print:hidden md:print:flex print:absolute print:inset-0 print:border-none print:shadow-none print:w-full print:h-full print:z-50 print:bg-white print:p-0">
+        <div className="bg-[#111823] md:bg-gradient-to-br from-[#0c1526] to-[#080d18] border border-cyan-500/10 p-6 rounded-3xl relative overflow-hidden flex flex-col justify-center print:flex print:absolute print:inset-0 print:border-none print:shadow-none print:w-full print:h-full print:z-[999999] print:bg-white print:p-0">
           <ShieldCheck className="absolute -bottom-10 -left-10 w-64 h-64 text-cyan-500/5 print:hidden" />
           
           {lastTransaction ? (

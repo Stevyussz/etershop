@@ -154,7 +154,7 @@ async function fetchDigiflazzBalanceLive(): Promise<number | null> {
  * CRITICAL QUOTA OPTIMIZATION: 
  * Cached aggressively for 24 hours to prevent draining Fixie Proxy monthly limits 
  * (500 requests/month) when the admin frequently reloads the dashboard.
- * Use revalidateTag("digiflazz-balance") in an action to force refresh.
+ * Use revalidateTag("digiflazz-balance", "default") in an action to force refresh.
  *
  * @returns The current deposit balance in IDR, or null if the request fails.
  */

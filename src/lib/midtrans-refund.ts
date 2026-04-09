@@ -33,11 +33,14 @@ export async function triggerAutoRefund(
 
   try {
     // === LAYER 1: ATOMIC DB LOCK ==============================================
-    // Read current transaction state
+    // Read current transaction state — select only the fields we need
     const transaction = await prisma.topupTransaction.findUnique({
       where: { orderId },
-      // @ts-ignore — refund fields added in schema; Prisma types refresh after build
-      select: { refundStatus: true, snapToken: true, status: true },
+      select: {
+        refundStatus: true,
+        snapToken: true,
+        status: true,
+      },
     });
 
     if (!transaction) {
@@ -47,21 +50,17 @@ export async function triggerAutoRefund(
 
     // Guard: If refund has already been initiated or completed, bail out immediately.
     // This is the primary anti-double-refund check.
-    // @ts-ignore — refundStatus resolved from newly generated Prisma Client
     if (transaction.refundStatus !== null && transaction.refundStatus !== undefined) {
-      // @ts-ignore
       console.log(`${logPrefix} Already processed (refundStatus: ${transaction.refundStatus}). Skipping.`);
       return { status: "ALREADY_PROCESSED", message: `Already: ${transaction.refundStatus}` };
     }
 
     // Guard: Only refund transactions that came via Midtrans (have a snapToken).
     // POS transactions (no snapToken) are paid in cash — no Midtrans refund needed.
-    // @ts-ignore
     if (!transaction.snapToken) {
       console.log(`${logPrefix} No snapToken (POS/manual order). Skipping auto-refund.`);
       await prisma.topupTransaction.update({
         where: { orderId },
-        // @ts-ignore
         data: {
           refundStatus: "SKIPPED",
           refundNote: "Order tidak melalui Midtrans (POS/manual), refund dilakukan manual oleh admin.",
@@ -72,10 +71,9 @@ export async function triggerAutoRefund(
 
     // ATOMIC LOCK: Set to PENDING_REFUND immediately before any async calls.
     // If two webhook calls arrive simultaneously for the same orderId,
-    // only the first one to write this will proceed; the second will be caught by the guard above on the next invocation.
+    // only the first one to write this will proceed; the second will be caught by the guard above.
     await prisma.topupTransaction.update({
       where: { orderId },
-      // @ts-ignore — refund fields added in schema; types update after build
       data: {
         refundStatus: "PENDING_REFUND",
         refundNote: "Auto-refund sedang diproses...",
@@ -108,15 +106,18 @@ export async function triggerAutoRefund(
       }),
     });
 
-    const refundData = await refundRes.json();
+    const refundData = await refundRes.json() as any;
     console.log(`${logPrefix} Midtrans Refund API response:`, JSON.stringify(refundData));
 
     // === HANDLE RESPONSE ======================================================
-    // Midtrans returns status_code "200" on success
-    if (refundRes.ok && (refundData.status_code === "200" || refundData.transaction_status === "refund" || refundData.transaction_status === "partial_refund")) {
+    if (
+      refundRes.ok &&
+      (refundData.status_code === "200" ||
+        refundData.transaction_status === "refund" ||
+        refundData.transaction_status === "partial_refund")
+    ) {
       await prisma.topupTransaction.update({
         where: { orderId },
-        // @ts-ignore
         data: {
           refundStatus: "REFUNDED",
           refundedAt: new Date(),
@@ -141,7 +142,6 @@ export async function triggerAutoRefund(
 
       await prisma.topupTransaction.update({
         where: { orderId },
-        // @ts-ignore
         data: {
           refundStatus: finalStatus,
           refundNote: note,
@@ -149,7 +149,7 @@ export async function triggerAutoRefund(
       });
 
       console.warn(`${logPrefix} ⚠️ Refund ${finalStatus}. Reason: ${note}`);
-      return { status: finalStatus as any, message: note };
+      return { status: finalStatus as RefundResult["status"], message: note };
     }
 
   } catch (error: any) {
@@ -159,7 +159,6 @@ export async function triggerAutoRefund(
     try {
       await prisma.topupTransaction.update({
         where: { orderId },
-        // @ts-ignore
         data: {
           refundStatus: "REFUND_FAILED",
           refundNote: errorMsg,

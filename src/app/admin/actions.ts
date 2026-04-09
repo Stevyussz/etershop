@@ -41,6 +41,8 @@ function requireField(value: string | null | undefined, fieldName: string): stri
  * @throws If name or slug is missing, or if the slug is already in use.
  */
 export async function createCategory(formData: FormData): Promise<void> {
+  await verifyAdmin();
+
   const name = requireField(formData.get("name") as string, "Nama Kategori");
   const slug = requireField(formData.get("slug") as string, "Slug");
 
@@ -71,6 +73,8 @@ export async function createCategory(formData: FormData): Promise<void> {
  * @throws If the category has active products.
  */
 export async function deleteCategory(id: string): Promise<void> {
+  await verifyAdmin();
+
   const productCount = await prisma.product.count({ where: { categoryId: id } });
 
   if (productCount > 0) {
@@ -97,6 +101,8 @@ export async function deleteCategory(id: string): Promise<void> {
  * @throws If required fields are missing or price is not a valid number.
  */
 export async function createProduct(formData: FormData): Promise<void> {
+  await verifyAdmin();
+
   const title = requireField(formData.get("title") as string, "Judul Produk");
   const description = requireField(formData.get("description") as string, "Deskripsi");
   const categoryId = requireField(formData.get("categoryId") as string, "Kategori");
@@ -131,6 +137,7 @@ export async function createProduct(formData: FormData): Promise<void> {
  * @param id - The MongoDB ObjectId of the product to delete.
  */
 export async function deleteProduct(id: string): Promise<void> {
+  await verifyAdmin();
   await prisma.product.delete({ where: { id } });
 
   revalidatePath("/admin/products");
@@ -146,6 +153,8 @@ export async function deleteProduct(id: string): Promise<void> {
  * @param stock - The new stock count. Use -1 for unlimited.
  */
 export async function updateProductStock(id: string, stock: number): Promise<void> {
+  await verifyAdmin();
+
   if (!Number.isInteger(stock) || stock < -1) {
     throw new Error("Nilai stok tidak valid. Gunakan -1 untuk stok tidak terbatas.");
   }
@@ -163,6 +172,7 @@ export async function updateProductStock(id: string, stock: number): Promise<voi
  * @param isActive - The new active state.
  */
 export async function toggleProductActive(id: string, isActive: boolean): Promise<void> {
+  await verifyAdmin();
   await prisma.product.update({ where: { id }, data: { isActive } });
 
   revalidatePath("/admin/products");
@@ -180,6 +190,8 @@ export async function toggleProductActive(id: string, isActive: boolean): Promis
  * @param formData - All optional settings fields from the settings form.
  */
 export async function updateSiteSettings(formData: FormData): Promise<void> {
+  await verifyAdmin();
+
   const popupImageUrl = (formData.get("popupImageUrl") as string) || null;
   const popupLink = (formData.get("popupLink") as string) || null;
   const popupActive = formData.get("popupActive") === "on";
@@ -220,13 +232,16 @@ export async function updateSiteSettings(formData: FormData): Promise<void> {
  */
 export async function manualProcessOrder(orderId: string): Promise<{ success: boolean; message: string }> {
   try {
+    // Security: Only admins can manually process orders
+    await verifyAdmin();
+
     const transaction = await prisma.topupTransaction.findUnique({
       where: { orderId },
     });
 
     if (!transaction) return { success: false, message: "Transaksi tidak ditemukan." };
     if (transaction.status === "SUCCESS") return { success: false, message: "Transaksi ini sudah berhasil, tidak perlu diproses ulang." };
-    if (transaction.status !== "PAID" && transaction.status !== "PENDING") {
+    if (transaction.status !== "PAID" && transaction.status !== "PENDING" && transaction.status !== "FAILED") {
       return { success: false, message: `Tidak dapat memproses transaksi dengan status ${transaction.status}.` };
     }
 
@@ -240,53 +255,62 @@ export async function manualProcessOrder(orderId: string): Promise<{ success: bo
     let digiflazzNote = "No response from Digiflazz";
 
     try {
-      // 1. FIRST: Check current status from Digiflazz (in case it already succeeded)
-      console.log(`[ManualProcess] Checking status for ref_id: ${orderId}`);
+      // STEP 1 (CRITICAL ANTI-DOUBLE-TOPUP): ALWAYS check current status from Digiflazz first.
+      // If the transaction was already processed by Digiflazz (Sukses), we must NOT re-submit.
+      // Re-submitting the same ref_id may charge the customer twice on some products.
+      console.log(`[ManualProcess] Checking Digiflazz status for ref_id: ${orderId}`);
       const checkResult = await checkDigiflazzTransactionStatus(orderId, transaction.sku, customerNo);
-      let digiStatus = checkResult?.data?.status;
-      let resultData: any = null;
+      const statusFromDigi = checkResult?.data?.status;
+      const resultData = checkResult?.data;
 
-      // 2. SECOND: If not success, try to pay/execute if allowed
-      if (digiStatus !== "Sukses" && digiStatus !== "Pending") {
-         console.log(`[ManualProcess] Status is ${digiStatus} — attempting re-order for ref_id: ${orderId}`);
-         const payResult = await executeDigiflazzTopup(
-           transaction.sku,
-           customerNo,
-           transaction.orderId
-         );
-         // Support both root payload and nested .data payload for flexibility
-         const payload = payResult.data || payResult;
-         if (!payload || !payload.ref_id || !payload.status) {
-           console.warn("[DigiflazzWebhook] Invalid payload format received:", payResult);
-         }
-         digiStatus = payResult?.data?.status;
-         resultData = payResult.data;
-       } else {
-         resultData = checkResult.data;
-       }
-
-      if (digiStatus === "Sukses") {
+      if (statusFromDigi === "Sukses") {
+        // Already completed at Digiflazz — just sync our DB, don't re-submit
+        console.log(`[ManualProcess] Digiflazz already reports SUCCESS for ${orderId}. Syncing DB only.`);
         finalStatus = "SUCCESS";
-        digiflazzNote = resultData?.sn ? `SN: ${resultData.sn}` : resultData?.message || "Manual status check/retry berhasil";
-        
-        // INCREMENT VOUCHER USAGE (CRITICAL)
-        if (transaction.voucherId) {
-          try {
-            await prisma.voucher.update({
-              where: { id: transaction.voucherId },
-              data: { usedCount: { increment: 1 } },
-            });
-          } catch (vErr) {
-            console.error(`[ManualProcess] Failed to increment voucher count on order ${orderId}:`, vErr);
-          }
-        }
-      } else if (digiStatus === "Pending") {
+        digiflazzNote = resultData?.sn ? `SN: ${resultData.sn}` : resultData?.message || "Manual sync berhasil";
+
+      } else if (statusFromDigi === "Pending") {
+        // Still processing at Digiflazz — update note but keep as PAID, no re-submit
+        console.log(`[ManualProcess] Digiflazz still Pending for ${orderId}. Updating note only.`);
         finalStatus = "PAID";
-        digiflazzNote = resultData?.message || "Masih diproses Digiflazz (Pending)";
+        digiflazzNote = resultData?.message || "Masih diproses Digiflazz (Pending). Pantau kembali dalam 5 menit.";
+
       } else {
-        finalStatus = "FAILED";
-        digiflazzNote = resultData?.message || `Topup gagal (status: ${digiStatus})`;
+        // Status is Gagal or not found — safe to retry the topup
+        console.log(`[ManualProcess] Digiflazz status for ${orderId} is '${statusFromDigi}'. Attempting re-order...`);
+        const payResult = await executeDigiflazzTopup(
+          transaction.sku,
+          customerNo,
+          transaction.orderId
+        );
+        const newResultData = payResult?.data;
+        const newStatus = newResultData?.status;
+
+        if (newStatus === "Sukses") {
+          finalStatus = "SUCCESS";
+          digiflazzNote = newResultData?.sn ? `SN: ${newResultData.sn}` : newResultData?.message || "Manual retry berhasil";
+        } else if (newStatus === "Pending") {
+          finalStatus = "PAID";
+          digiflazzNote = newResultData?.message || "Masih diproses Digiflazz (Pending)";
+        } else {
+          finalStatus = "FAILED";
+          digiflazzNote = newResultData?.message || `Topup gagal (status: ${newStatus})`;
+        }
       }
+
+      // CRITICAL: Increment voucher usage only if moving to SUCCESS for the first time
+      const wasAlreadySuccess = (transaction.status as string) === "SUCCESS";
+      if (finalStatus === "SUCCESS" && !wasAlreadySuccess && transaction.voucherId) {
+        try {
+          await prisma.voucher.update({
+            where: { id: transaction.voucherId },
+            data: { usedCount: { increment: 1 } },
+          });
+        } catch (vErr) {
+          console.error(`[ManualProcess] Failed to increment voucher count on order ${orderId}:`, vErr);
+        }
+      }
+
     } catch (digiErr: any) {
       finalStatus = "FAILED";
       digiflazzNote = `Manual retry Digiflazz error: ${digiErr?.message}`;
@@ -311,6 +335,8 @@ export async function manualProcessOrder(orderId: string): Promise<{ success: bo
  * This triggers a fresh API call via the Fixie proxy.
  */
 export async function refreshDigiflazzBalance(): Promise<void> {
+  await verifyAdmin();
+  // Revalidate the cached Digiflazz balance so the next dashboard load fetches fresh data
   revalidateTag("digiflazz-balance", "default");
 }
 
