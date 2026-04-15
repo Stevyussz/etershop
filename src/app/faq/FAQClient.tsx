@@ -17,9 +17,9 @@ const faqCategories = [
     color: "violet",
     faqs: [
       { q: "Apa itu EterShop?", a: "EterShop adalah platform top-up game dan layanan digital terpercaya yang menyediakan Diamond FF, Diamond ML, Voucher Game, Pulsa, Token PLN, dan E-Wallet. Semua proses berjalan otomatis 24 jam dengan harga terbaik." },
-      { q: "Apakah EterShop aman dan terpercaya?", a: "Ya, 100% aman. EterShop menggunakan gateway pembayaran resmi Midtrans (anak perusahaan Gojek) dan beroperasi dengan provider resmi Digiflazz. Semua transaksi terenkripsi dan bergaransi. Kami telah memproses 470+ pesanan sukses." },
-      { q: "Apakah EterShop beroperasi 24 jam?", a: "Ya. Sistem kami berjalan otomatis 24 jam sehari, 7 hari seminggu, termasuk hari libur nasional. Produk biasanya terkirim dalam 1–5 menit setelah pembayaran dikonfirmasi." },
-      { q: "Berapa lama proses pengiriman produk?", a: "Untuk top-up game dan PPOB, proses biasanya selesai dalam 1–5 menit secara otomatis. Dalam kondisi server provider sedang sibuk atau gangguan, bisa memakan waktu hingga 1×24 jam. Jika lebih dari itu, hubungi admin kami." },
+      { q: "Apakah EterShop aman dan terpercaya?", a: "Ya, 100% aman. EterShop menggunakan gateway pembayaran resmi Midtrans (anak perusahaan Gojek) dan sistem distribusi produk digital bersertifikat. Semua transaksi terenkripsi dan bergaransi. Kami telah memproses 470+ pesanan sukses." },
+      { q: "Apakah EterShop beroperasi 24 jam?", a: "Ya. Sistem kami berjalan otomatis 24 jam sehari, 7 hari seminggu, termasuk hari libur nasional. Produk biasanya terkirim dalam 5 detik hingga maks. 5 menit setelah pembayaran dikonfirmasi." },
+      { q: "Berapa lama proses pengiriman produk?", a: "Proses biasanya selesai dalam 5 detik hingga maks. 5 menit secara otomatis. Jika lebih dari 5 menit, segera hubungi tim kami di cs.etershop@proton.me atau WhatsApp Admin dengan menyertakan nomor pesanan." },
       { q: "Apakah ada biaya layanan tambahan?", a: "Tidak ada biaya tersembunyi. Harga yang tertera di katalog sudah merupakan harga final termasuk semua biaya layanan." },
       { q: "Bagaimana cara melacak pesanan saya?", a: "Buka halaman Lacak Pesanan di menu navigasi, masukkan nomor pesanan. Kamu juga bisa melihat status real-time dari halaman hasil transaksi." },
     ]
@@ -45,7 +45,7 @@ const faqCategories = [
     color: "blue",
     faqs: [
       { q: "Operator pulsa apa saja yang didukung?", a: "Kami mendukung semua operator besar Indonesia: Telkomsel, Indosat Ooredoo, XL Axiata, Axis, Tri (3), Smartfren, dan By.U." },
-      { q: "Apakah pembelian token PLN butuh waktu lama?", a: "Token PLN biasanya terkirim dalam 1–5 menit dalam bentuk 20 digit kode token yang dikirimkan ke halaman hasil transaksi dan bisa disalin." },
+      { q: "Apakah pembelian token PLN butuh waktu lama?", a: "Token PLN biasanya terkirim dalam 5 detik hingga maks. 5 menit dalam bentuk 20 digit kode token yang dikirimkan ke halaman hasil transaksi dan bisa disalin." },
       { q: "Bagaimana cara mengisi e-wallet (GoPay, OVO, dsb.)?", a: "Masukkan nomor HP yang terdaftar di e-wallet tersebut, pilih nominal, lalu bayar. Saldo akan masuk otomatis ke e-wallet kamu dalam hitungan menit." },
       { q: "Apakah nomor HP untuk pulsa harus aktif?", a: "Ya, nomor tujuan harus aktif (tidak dalam masa tenggang kedaluwarsa). Pastikan nomor yang dimasukkan benar sebelum melakukan pembayaran." },
     ]
@@ -61,7 +61,7 @@ const faqCategories = [
       { q: "Apakah pembayaran saya aman?", a: "Ya, 100% aman. Semua transaksi diproses oleh Midtrans — payment gateway resmi bersertifikat PCI DSS Level 1. EterShop tidak pernah menyimpan data kartu atau rekening bank kamu." },
       { q: "Saya sudah bayar tapi status pesanan masih pending?", a: "Konfirmasi pembayaran dari bank/e-wallet biasanya memerlukan 1–3 menit. Jika setelah 5 menit masih pending, coba refresh halaman. Jika lebih dari 15 menit, hubungi admin dengan bukti transfer." },
       { q: "Apakah ada minimal transaksi?", a: "Tidak ada minimal transaksi khusus. Kamu bisa membeli produk dengan harga berapapun sesuai yang tersedia di katalog kami." },
-      { q: "Kenapa harga di EterShop bisa lebih murah dari toko lain?", a: "EterShop menggunakan harga grosir dari provider resmi Digiflazz dan menjual langsung ke konsumen dengan margin yang sangat tipis. Tidak ada perantara tambahan." },
+      { q: "Kenapa harga di EterShop bisa lebih murah dari toko lain?", a: "EterShop bermitra langsung dengan distributor produk digital resmi dan menjual langsung ke konsumen dengan margin yang sangat tipis. Tidak ada perantara tambahan." },
     ]
   },
   {
@@ -285,9 +285,9 @@ export default function FAQClient() {
               className="flex items-center gap-2 px-6 py-3 bg-violet-600 hover:bg-violet-500 text-white rounded-2xl font-bold text-sm transition-all shadow-lg shadow-violet-600/25 hover:-translate-y-0.5">
               <MessageSquare className="w-4 h-4" /> WhatsApp Admin
             </a>
-            <a href="https://dsc.gg/etershop" target="_blank" rel="noopener noreferrer"
+            <a href="mailto:cs.etershop@proton.me"
               className="flex items-center gap-2 px-6 py-3 bg-white/[0.06] hover:bg-white/10 border border-white/10 text-white rounded-2xl font-bold text-sm transition-all hover:-translate-y-0.5">
-              <Zap className="w-4 h-4" /> Discord Server
+              📧 cs.etershop@proton.me
             </a>
             <Link href="/topup/track"
               className="flex items-center gap-2 px-6 py-3 bg-white/[0.06] hover:bg-white/10 border border-white/10 text-white rounded-2xl font-bold text-sm transition-all hover:-translate-y-0.5">

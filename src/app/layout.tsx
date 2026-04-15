@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     default: 'EterShop | Teraman, Termurah Se-Isekai',
     template: '%s | EterShop'
   },
-  description: 'EterShop adalah platform digital termurah se-isekai: Diamond FF, ML, Voucher Game, dan PPOB Instan 1 detik. Terpercaya, aman, dan bergaransi.',
+  description: 'EterShop adalah platform digital terpercaya: Diamond FF, ML, Voucher Game, dan PPOB Instan. Proses otomatis 24 jam, aman, dan bergaransi.',
   keywords: [
     'etershop', 'topup game termurah', 'topup game isekai', 'diamond ff termurah', 
     'diamond ml termurah', 'token pln murah', 'pulsa murah 24 jam', 'topup game instan'
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'EterShop — Teraman, Termurah Se-Isekai',
-    description: 'Topup Game & PPOB Tercepat dengan harga paling miring se-jagad raya. Proses otomatis 1 detik 24 jam.',
+    description: 'Topup Game & PPOB Tercepat dengan harga paling miring. Proses otomatis 24 jam, cepat dan terpercaya.',
     url: 'https://etershop.vercel.app',
     siteName: 'EterShop',
     images: [{ url: '/logo.jpg', width: 1200, height: 630, alt: 'EterShop Branding' }],

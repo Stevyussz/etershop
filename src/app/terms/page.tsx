@@ -204,7 +204,7 @@ export default function TermsPage() {
               <SectionTitle icon={Globe} title="2. Penggunaan Layanan" color="indigo" />
               <Prose>
                 <p>
-                  EterShop menyediakan layanan berikut secara otomatis 24 jam sehari, 7 hari seminggu melalui integrasi API resmi:
+                  EterShop menyediakan layanan berikut secara otomatis 24 jam sehari, 7 hari seminggu:
                 </p>
                 <Ul items={[
                   'Top Up Diamond, Voucher, dan mata uang dalam game',
@@ -217,7 +217,7 @@ export default function TermsPage() {
                   Pengguna bertanggung jawab penuh atas kebenaran data yang dimasukkan (User ID, nomor HP, nomor meter PLN, dsb.). EterShop tidak bertanggung jawab atas kegagalan pengiriman yang disebabkan oleh kesalahan data Pengguna.
                 </p>
                 <p>
-                  Waktu pemrosesan bersifat otomatis dan umumnya selesai dalam <strong className="text-white">1–5 menit</strong>. Dalam kondisi tertentu (gangguan server provider), pemrosesan dapat memerlukan waktu hingga 1×24 jam.
+                  Waktu pemrosesan bersifat otomatis dan umumnya selesai dalam <strong className="text-white">5 detik hingga maks. 5 menit</strong>. Jika lebih dari 5 menit, segera hubungi tim kami melalui WhatsApp atau email <strong className="text-white">cs.etershop@proton.me</strong>.
                 </p>
               </Prose>
             </Card>
@@ -345,7 +345,7 @@ export default function TermsPage() {
               <SectionTitle icon={Shield} title="7. Batasan Tanggung Jawab" color="amber" />
               <Prose>
                 <p>
-                  EterShop bertindak sebagai <strong className="text-white">reseller/agregator</strong> layanan digital dari provider resmi (Digiflazz, dll.). Dalam kapasitas ini, EterShop tidak bertanggung jawab atas:
+                  EterShop bertindak sebagai <strong className="text-white">penyelenggara layanan</strong> distribusi produk digital. Dalam kapasitas ini, EterShop tidak bertanggung jawab atas:
                 </p>
                 <Ul items={[
                   'Gangguan layanan dari sisi publisher game (Garena, Moonton, Riot Games, dll.).',
@@ -418,8 +418,8 @@ export default function TermsPage() {
               </Prose>
               <div className="grid sm:grid-cols-2 gap-3 mt-5">
                 {[
+                  { label: 'Email Support', sub: 'cs.etershop@proton.me', href: 'mailto:cs.etershop@proton.me', emoji: '📧' },
                   { label: 'WhatsApp Admin', sub: 'Respons 1–24 jam', href: 'https://wa.me/c/6285175224481', emoji: '💬' },
-                  { label: 'Grup WhatsApp', sub: 'Komunitas pengguna', href: 'https://bit.ly/EterShopGrupWa', emoji: '👥' },
                   { label: 'Discord Server', sub: 'Support & komunitas', href: 'https://dsc.gg/etershop', emoji: '🎮' },
                   { label: 'Lacak Pesanan', sub: 'Cek status transaksi', href: '/topup/track', emoji: '📦' },
                 ].map(({ label, sub, href, emoji }) => (

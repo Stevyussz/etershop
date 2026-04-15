@@ -947,7 +947,14 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
               </button>
 
               <p className="text-[10px] text-center text-slate-600 mt-4 leading-relaxed">
-                Dengan menekan tombol di atas, Anda menyetujui <span className="text-slate-400 underline">Syarat & Ketentuan</span> kami. Proses pengiriman biasanya memakan waktu 1–5 menit.
+                Dengan menekan tombol di atas, Anda menyetujui{" "}
+                <Link href="/terms#pembayaran" className="text-slate-400 underline underline-offset-2 hover:text-violet-400 transition-colors">
+                  Syarat &amp; Ketentuan
+                </Link>
+                {" "}kami. Proses pengiriman umumnya 5 detik hingga maks. 5 menit. Jika lebih, hubungi{" "}
+                <a href="mailto:cs.etershop@proton.me" className="text-slate-400 underline underline-offset-2 hover:text-violet-400 transition-colors">
+                  cs.etershop@proton.me
+                </a>.
               </p>
             </div>
 

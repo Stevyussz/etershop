@@ -21,7 +21,7 @@ export async function generateMetadata(props: { params: Promise<{ game: string }
   const title = matchedBrand || "Game";
   return {
     title: `Topup ${title} Murah - Tercepat Se-Isekai | EterShop`,
-    description: `Beli Diamond ${title} paling aman dan termurah se-isekai di EterShop. Proses instan 1 detik otomatis 24 jam.`,
+    description: `Beli Diamond ${title} paling aman dan termurah se-isekai di EterShop. Proses otomatis cepat, 24 jam non-stop.`,
   };
 }
 

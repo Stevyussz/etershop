@@ -340,7 +340,7 @@ export default function TopupCatalogClient({ games, configs }: Props) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
               { icon: ShieldCheck, color: "violet", title: "Layanan Terpercaya", desc: "Verifikasi otomatis 24/7. Item terkirim aman ke akun resmi tanpa risiko." },
-              { icon: Clock, color: "indigo", title: "Proses Detik", desc: "Integasi API Digiflazz memproses top up kamu dalam hitungan detik." },
+              { icon: Clock, color: "indigo", title: "Proses Cepat", desc: "Sistem kami memproses top up kamu secara otomatis dalam 5-15 detik setelah pembayaran." },
               { icon: Trophy, color: "amber", title: "Terbaik & Termurah", desc: "Harga paling kompetitif di kelasnya dengan pelayanan level premium." },
             ].map(({ icon: Icon, color, title, desc }) => (
               <div key={title} className="bg-white/[0.02] border border-white/[0.05] p-6 rounded-2xl flex items-start gap-4 group hover:bg-white/[0.03] transition-colors">
