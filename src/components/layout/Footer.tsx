@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { MessageSquare, Phone, LayoutGrid, ShieldCheck, Store, Zap, Search, Smartphone, Wallet, MapPin } from 'lucide-react'
+import { MessageSquare, Phone, LayoutGrid, ShieldCheck, Store, Zap, Search, Smartphone, Wallet, MapPin, FileText, HelpCircle } from 'lucide-react'
 
 export function Footer() {
   const year = new Date().getFullYear()
@@ -56,6 +56,16 @@ export function Footer() {
               <li>
                 <Link href="/topup/track" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
                   <MapPin className="h-3.5 w-3.5" /> Lacak Pesanan
+                </Link>
+              </li>
+              <li>
+                <Link href="/faq" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
+                  <HelpCircle className="h-3.5 w-3.5" /> FAQ
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
+                  <FileText className="h-3.5 w-3.5" /> Syarat & Ketentuan
                 </Link>
               </li>
             </ul>
