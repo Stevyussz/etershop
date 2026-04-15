@@ -50,10 +50,11 @@ export function PopupOverlay({ imageUrl, link, active }: PopupOverlayProps) {
 
           {/* Modal Content */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+            initial={{ opacity: 0, scale: 0.88, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-cyan-500/20 bg-[#0c1526] shadow-[0_0_50px_rgba(6,182,212,0.2)]"
+            exit={{ opacity: 0, scale: 0.88, y: 24 }}
+            transition={{ type: "spring", stiffness: 300, damping: 28 }}
+            className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-violet-500/20 bg-[#0f0e1a] shadow-[0_0_60px_rgba(139,92,246,0.25)]"
           >
             {/* Close Button */}
             <button
@@ -76,7 +77,7 @@ export function PopupOverlay({ imageUrl, link, active }: PopupOverlayProps) {
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0c1526] via-transparent to-transparent opacity-60" />
                   
                   {/* Action Hint */}
-                  <div className="absolute bottom-6 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-cyan-500 text-white font-bold text-sm shadow-xl shadow-cyan-500/20 opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
+                  <div className="absolute bottom-6 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-violet-500 text-white font-bold text-sm shadow-xl shadow-violet-500/30 opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
                     Lihat Detail <ExternalLink className="h-4 w-4" />
                   </div>
                 </div>

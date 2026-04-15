@@ -44,6 +44,11 @@ model SiteSettings {
   countdownEnd   DateTime?
   showLiveSales  Boolean  @default(true)
 
+  // Custom banners for the topup page hero slider (JSON string: BannerItem[])
+  bannerItemsJson   String?  // [{image, label, title, subtitle, link}]
+  // Custom promo bar messages (JSON string: string[])
+  promoBarTextsJson String?  // ["Text 1", "Text 2"]
+
   // Global Price Markup Settings
   globalMarkupType    String   @default("TIERED") // PERCENT, FIXED, or TIERED (legacy)
   globalMarkupPercent Float    @default(5.0)      // e.g. 5.0 for 5%

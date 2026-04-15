@@ -207,10 +207,20 @@ export async function updateSiteSettings(formData: FormData): Promise<void> {
     }
   }
 
+  // Custom banner items (JSON string from hidden input)
+  const bannerItemsJson = (formData.get("bannerItemsJson") as string) || null;
+  // Custom promo bar texts (JSON string from hidden input)
+  const promoBarTextsJson = (formData.get("promoBarTextsJson") as string) || null;
+
+  const updateData = {
+    popupImageUrl, popupLink, popupActive, ramadhanMode, countdownEnd, showLiveSales,
+    bannerItemsJson, promoBarTextsJson,
+  };
+
   await prisma.siteSettings.upsert({
     where: { id: "main" },
-    update: { popupImageUrl, popupLink, popupActive, ramadhanMode, countdownEnd, showLiveSales },
-    create: { id: "main", popupImageUrl, popupLink, popupActive, ramadhanMode, countdownEnd, showLiveSales },
+    update: updateData,
+    create: { id: "main", ...updateData },
   });
 
   // Revalidate all pages that might render settings-dependent components
@@ -219,6 +229,7 @@ export async function updateSiteSettings(formData: FormData): Promise<void> {
   revalidatePath("/admin");
   revalidatePath("/topup");
 }
+
 
 // ─────────────────────────────────────────────
 // EMERGENCY TOPUP ACTIONS
