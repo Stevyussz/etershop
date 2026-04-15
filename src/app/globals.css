@@ -127,29 +127,42 @@
   html {
     @apply font-sans;
   }
-  /* Custom scrollbar */
+
+  /* ── Scrollbar — violet/indigo theme ── */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
   }
   ::-webkit-scrollbar-track {
-    background: #080d18;
+    background: #09090f;
   }
   ::-webkit-scrollbar-thumb {
-    background: #1e3a4a;
+    background: #3b2f6a;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #06b6d4;
+    background: #7c3aed;
   }
 }
 
-/* Shimmer loading animation for skeletons */
+/* ── Shimmer loading animation ── */
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
-
 .animate-shimmer {
   animation: shimmer 2s infinite linear;
 }
+
+/* ── Glow pulse for CTA elements ── */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(139, 92, 246, 0.25); }
+  50% { box-shadow: 0 0 40px rgba(139, 92, 246, 0.5), 0 0 80px rgba(139, 92, 246, 0.15); }
+}
+.animate-glow {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* ── Hide scrollbar but keep scroll ── */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

@@ -420,6 +420,27 @@ function QrisModal({
 }
 
 // ─────────────────────────────────────────────
+// HERO ICON (small game cover in banner)
+// Shows image if available, falls back to letter gradient
+// ─────────────────────────────────────────────
+function HeroIcon({ src, alt, brand }: { src: string; alt: string; brand: string }) {
+  const [imgError, setImgError] = useState(false);
+  if (!src || imgError) {
+    const initial = brand.trim()[0]?.toUpperCase() || "?";
+    return (
+      <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden border-2 border-white/10 shadow-xl shadow-black/40 shrink-0 bg-gradient-to-br from-violet-900 to-indigo-950 flex items-center justify-center">
+        <span className="text-white/60 font-black text-2xl">{initial}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden border-2 border-white/10 shadow-xl shadow-black/40 shrink-0">
+      <Image src={src} alt={alt} fill className="object-cover" onError={() => setImgError(true)} />
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
 // MAIN COMPONENT
 // ─────────────────────────────────────────────
 export default function CheckoutClient({ products, brand, config }: CheckoutClientProps) {
@@ -633,16 +654,16 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
       <div className="relative w-full h-48 md:h-64 overflow-hidden rounded-t-3xl md:rounded-3xl mb-8">
         <div
           className="absolute inset-0 bg-cover bg-center scale-105"
-          style={{ backgroundImage: `url(${meta.bg})`, filter: "brightness(0.4) saturate(0.8)" }}
+          style={{ backgroundImage: `url(${meta.bg})`, filter: "brightness(0.35) saturate(0.7)" }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#080d18] via-[#080d18]/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#09090f] via-[#09090f]/50 to-transparent" />
+        {/* Ambient violet glow */}
+        <div className="absolute inset-0 bg-gradient-to-br from-violet-900/20 to-indigo-900/10" />
         <div className="absolute bottom-0 left-0 p-6 md:p-8 flex items-end gap-4">
-          <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden border-2 border-white/20 shadow-xl shadow-black/40 shrink-0">
-            <Image src={meta.img} alt={meta.title} fill className="object-cover" />
-          </div>
+          <HeroIcon src={meta.img} alt={meta.title} brand={brand} />
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-fuchsia-400 bg-fuchsia-500/10 px-2 py-0.5 rounded-full border border-fuchsia-500/20">{meta.ctg}</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded-full border border-violet-500/20">{meta.ctg}</span>
               {products.some((p: TopupProduct) => p.isFlashSale) && (
                 <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 flex items-center gap-1 animate-pulse">
                   <Flame className="w-3 h-3" /> Flash Sale
@@ -665,10 +686,10 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
           {/* STEP 1: ID INPUT */}
           <motion.div
             initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }}
-            className="bg-[#111823] border border-white/5 rounded-3xl p-5 md:p-8 shadow-xl"
+            className="bg-[#0f0e1a] border border-white/[0.06] rounded-3xl p-5 md:p-8 shadow-xl"
           >
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-fuchsia-600 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-lg shadow-fuchsia-600/20">1</div>
+              <div className="w-10 h-10 bg-violet-600 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-lg shadow-violet-600/30">1</div>
               <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight">ID {isGame ? "Game" : "Tujuan"}</h2>
             </div>
 
@@ -681,13 +702,13 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
                   <input
                     type="text" value={gameId} onChange={(e) => { setGameId(e.target.value); setNickname(""); setNickError(""); }}
                     placeholder={isGame ? "Contoh: 123456789" : "Nomor tujuan"}
-                    className="flex-1 bg-[#0a0f16] border border-white/10 rounded-2xl py-3.5 px-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-fuchsia-500/50 transition-all font-mono"
+                    className="flex-1 bg-[#09090f] border border-white/10 rounded-2xl py-3.5 px-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-violet-500/40 focus:ring-2 focus:ring-violet-500/10 transition-all font-mono"
                   />
                   {needsZoneId && (
                     <input
                       type="text" value={zoneId} onChange={(e) => { setZoneId(e.target.value); setNickname(""); }}
                       placeholder="Zone ID"
-                      className="w-24 md:w-32 bg-[#0a0f16] border border-white/10 rounded-2xl py-3.5 px-3 text-white placeholder:text-slate-600 focus:outline-none focus:border-fuchsia-500/50 transition-all font-mono"
+                      className="w-24 md:w-32 bg-[#09090f] border border-white/10 rounded-2xl py-3.5 px-3 text-white placeholder:text-slate-600 focus:outline-none focus:border-violet-500/40 focus:ring-2 focus:ring-violet-500/10 transition-all font-mono"
                     />
                   )}
                 </div>
@@ -697,12 +718,12 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
                 <button
                   onClick={handleCheckNickname}
                   disabled={isCheckingNick || !gameId}
-                  className="w-full py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-fuchsia-500/30 text-white font-bold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-violet-500/30 text-white font-bold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isCheckingNick ? (
                     <><Loader2 className="w-4 h-4" />{isRetrying ? "Mencoba ulang..." : "Mengecek..."}</>
                   ) : (
-                    <><Gem className="w-4 h-4 text-fuchsia-400" /> Cek Nickname</>
+                    <><Gem className="w-4 h-4 text-violet-400" /> Cek Nickname</>
                   )}
                 </button>
               )}
@@ -710,11 +731,11 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
               <AnimatePresence>
                 {nickname && (
                   <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                    className="flex items-center gap-3 bg-fuchsia-500/10 border border-fuchsia-500/20 p-3 rounded-2xl"
+                    className="flex items-center gap-3 bg-violet-500/10 border border-violet-500/20 p-3 rounded-2xl"
                   >
-                    <CheckCircle2 className="w-5 h-5 text-fuchsia-400 shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-violet-400 shrink-0" />
                     <div>
-                      <p className="text-[10px] text-fuchsia-400/80 font-bold uppercase tracking-widest">Nickname terverifikasi</p>
+                      <p className="text-[10px] text-violet-400/80 font-bold uppercase tracking-widest">Nickname terverifikasi</p>
                       <p className="text-white font-black text-sm mt-0.5">{nickname}</p>
                     </div>
                   </motion.div>
@@ -747,10 +768,10 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
           {/* STEP 2: SELECT PRODUCT */}
           <motion.div
             initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.1 }}
-            className="bg-[#111823] border border-white/5 rounded-3xl p-5 md:p-8 shadow-xl flex-1"
+            className="bg-[#0f0e1a] border border-white/[0.06] rounded-3xl p-5 md:p-8 shadow-xl flex-1"
           >
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-lg shadow-blue-600/20">2</div>
+              <div className="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-lg shadow-indigo-600/30">2</div>
               <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight">Pilih Nominal</h2>
             </div>
 
@@ -773,7 +794,7 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
                           isGangguan
                             ? "opacity-50 cursor-not-allowed border-white/5 bg-[#0a0f16]"
                             : isSelected
-                            ? "bg-gradient-to-br from-fuchsia-600/20 to-blue-600/10 border-fuchsia-500/40 shadow-xl shadow-fuchsia-500/10 scale-[1.03]"
+                            ? "bg-gradient-to-br from-violet-600/20 to-indigo-600/10 border-violet-500/40 shadow-xl shadow-violet-500/15 scale-[1.03]"
                             : "bg-[#0a0f16] border-white/5 hover:border-white/20 hover:bg-white/[0.03] active:scale-95"
                         }`}
                       >
@@ -781,7 +802,7 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
                           <span className="absolute top-1 right-1 text-[9px] font-bold text-rose-400 bg-rose-500/20 px-1.5 py-0.5 rounded-full border border-rose-500/30">🔴 Gangguan</span>
                         )}
                         {isSelected && !isGangguan && (
-                          <div className="absolute top-1.5 right-1.5 w-4 h-4 bg-fuchsia-500 rounded-full flex items-center justify-center shadow-lg shadow-fuchsia-500/50">
+                          <div className="absolute top-1.5 right-1.5 w-4 h-4 bg-violet-500 rounded-full flex items-center justify-center shadow-lg shadow-violet-500/50">
                             <Check className="w-2.5 h-2.5 text-white" />
                           </div>
                         )}
@@ -797,9 +818,9 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
                             <span className="text-amber-400 font-extrabold drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]">{formatRupiah(p.flashSalePrice)}</span>
                           </div>
                         ) : (
-                          <span className={`font-semibold z-10 text-xs md:text-sm transition-colors ${isSelected ? "text-fuchsia-400" : "text-slate-400"}`}>{formatRupiah(p.price)}</span>
+                          <span className={`font-semibold z-10 text-xs md:text-sm transition-colors ${isSelected ? "text-violet-400" : "text-slate-400"}`}>{formatRupiah(p.price)}</span>
                         )}
-                        <div className={`absolute inset-0 bg-gradient-to-br from-fuchsia-600/10 to-transparent transition-opacity duration-300 ${isSelected ? "opacity-100" : "opacity-0"}`} />
+                        <div className={`absolute inset-0 bg-gradient-to-br from-violet-600/10 to-transparent transition-opacity duration-300 ${isSelected ? "opacity-100" : "opacity-0"}`} />
                       </button>
                     );
                   })}
@@ -815,7 +836,7 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
           {/* STEP 3: PAYMENT METHOD (QRIS Only) */}
           <motion.div
             initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.2 }}
-            className="bg-[#111823] border border-white/5 rounded-3xl p-5 md:p-8 shadow-xl"
+            className="bg-[#0f0e1a] border border-white/[0.06] rounded-3xl p-5 md:p-8 shadow-xl"
           >
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 bg-emerald-600 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-lg shadow-emerald-600/20">3</div>
@@ -875,7 +896,7 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
           {/* ORDER SUMMARY */}
           <motion.div
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.3 }}
-            className="bg-[#111823] border border-white/5 rounded-3xl p-8 shadow-xl relative overflow-hidden"
+            className="bg-[#0f0e1a] border border-white/[0.06] rounded-3xl p-8 shadow-xl relative overflow-hidden"
           >
             <div className="relative z-10 space-y-6">
               <div className="flex items-center justify-between">
@@ -917,7 +938,7 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
                 disabled={!isValidToPay || isLoading}
                 className={`w-full py-5 rounded-2xl font-black text-lg transition-all flex items-center justify-center gap-3 shadow-xl ${
                   isValidToPay && !isLoading
-                    ? "bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white shadow-pink-600/30 active:scale-95"
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-violet-600/30 active:scale-95"
                     : "bg-white/5 text-slate-600 cursor-not-allowed"
                 }`}
               >
@@ -944,12 +965,12 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
             initial={{ opacity: 0, x: 50, scale: 0.9 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: 50, scale: 0.9 }}
             className="fixed bottom-6 right-6 z-50 bg-[#1a2333]/90 backdrop-blur-xl border border-white/10 p-4 rounded-2xl shadow-2xl flex items-center gap-4 max-w-sm"
           >
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-fuchsia-500 rounded-full flex items-center justify-center text-white font-bold shadow-lg">
+            <div className="w-10 h-10 bg-gradient-to-br from-violet-500 to-indigo-500 rounded-full flex items-center justify-center text-white font-bold shadow-lg">
               <BellRing className="w-5 h-5" />
             </div>
             <div>
               <div className="text-white text-xs font-bold">{toastMsg.name} baru saja membeli</div>
-              <div className="text-fuchsia-400 text-[10px] font-black uppercase tracking-widest mt-0.5">{toastMsg.item}</div>
+              <div className="text-violet-400 text-[10px] font-black uppercase tracking-widest mt-0.5">{toastMsg.item}</div>
               <div className="text-slate-500 text-[9px] mt-1">1 menit yang lalu • Verified ✅</div>
             </div>
             <button onClick={() => setToastMsg(null)} className="ml-2 text-slate-500 hover:text-white">

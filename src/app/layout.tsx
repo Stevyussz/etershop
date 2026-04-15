@@ -81,7 +81,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="id" className="dark scroll-smooth">
-      <body className={`${font.variable} font-sans bg-[#080d18] text-slate-100 min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200 antialiased`}>
+      <body className={`${font.variable} font-sans bg-[#09090f] text-slate-100 min-h-screen flex flex-col selection:bg-violet-500/30 selection:text-violet-200 antialiased`}>
          <ConditionalLayout settings={settings}>
             {children}
          </ConditionalLayout>

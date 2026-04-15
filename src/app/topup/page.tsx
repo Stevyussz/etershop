@@ -63,9 +63,5 @@ export default async function TopupPage() {
     console.error("[TopupPage] Database access failed during prerender:", error);
   }
 
-  return (
-    <div className="min-h-screen bg-[#0a0f16] text-slate-200">
-      <TopupCatalogClient games={brands} configs={configs} />
-    </div>
-  );
+  return <TopupCatalogClient games={brands} configs={configs} />;
 }
