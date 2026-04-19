@@ -15,9 +15,6 @@ async function testMidtrans() {
       order_id: "test-" + Date.now(),
       gross_amount: finalPrice,
     },
-    qris: {
-      acquirer: "gopay",
-    },
   };
 
   const midtransRes = await fetch(midtransBaseUrl, {

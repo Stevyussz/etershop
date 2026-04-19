@@ -104,9 +104,6 @@ export async function POST(req: NextRequest) {
           category: product.brand,
         },
       ],
-      qris: {
-        acquirer: "gopay", // Gopay acquirer supports widest merchant compatibility
-      },
       custom_expiry: {
         expiry_duration: 15,
         unit: "minute",
