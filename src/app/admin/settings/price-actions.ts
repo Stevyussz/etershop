@@ -173,6 +173,7 @@ export async function searchProducts(query: string): Promise<
 > {
   if (!query || query.trim().length < 2) return [];
   try {
+    await verifyAdmin(); // exposes cost prices, admin only
     const results = await prisma.topupProduct.findMany({
       where: {
         OR: [

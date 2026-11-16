@@ -122,6 +122,7 @@ function filterActiveProducts(products: DigiflazzProduct[]): DigiflazzProduct[] 
  */
 export async function toggleProductStatus(id: string, currentStatus: boolean) {
   try {
+    await verifyAdmin();
     await prisma.topupProduct.update({
       where: { id },
       data: { isActive: !currentStatus }

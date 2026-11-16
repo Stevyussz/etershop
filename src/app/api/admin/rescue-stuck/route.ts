@@ -19,16 +19,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { checkDigiflazzTransactionStatus } from "@/lib/digiflazz";
+import { isAdminRequest } from "@/lib/auth";
+import { timingSafeEqual } from "@/lib/session";
 
-// Simple admin guard — only allow requests with the admin secret
-function isAuthorized(req: NextRequest): boolean {
-  const token = req.headers.get("x-admin-secret") || req.nextUrl.searchParams.get("secret");
+// Guard: a signed admin session, or the admin secret (for cron/manual calls). Empty secrets never match.
+async function isAuthorized(req: NextRequest): Promise<boolean> {
+  if (await isAdminRequest()) return true;
+  const token = req.headers.get("x-admin-secret") || req.nextUrl.searchParams.get("secret") || "";
   const adminSecret = process.env.ADMIN_SECRET || process.env.MIDTRANS_SERVER_KEY || "";
-  return token === adminSecret;
+  return adminSecret.length > 0 && token.length > 0 && timingSafeEqual(token, adminSecret);
 }
 
 export async function POST(req: NextRequest) {
-  if (!isAuthorized(req)) {
+  if (!(await isAuthorized(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
