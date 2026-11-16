@@ -164,6 +164,7 @@ model ShopOrder {
   deliveryNote  String?                      // result link / instructions, shown once fully paid
   stockApplied  Boolean  @default(false)     // stock & sold count already updated
   payments      ShopPayment[]
+  messages      ShopMessage[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -180,4 +181,18 @@ model ShopPayment {
   expiredAt        DateTime?
   paidAt           DateTime?
   createdAt        DateTime  @default(now())
+}
+
+model ShopMessage {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  orderId      String    @db.ObjectId
+  order        ShopOrder @relation(fields: [orderId], references: [id])
+  sender       String                    // BUYER | ADMIN
+  body         String
+  viaTelegram  Boolean   @default(false) // admin replied from Telegram
+  readByAdmin  Boolean   @default(false)
+  readByBuyer  Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+
+  @@index([orderId, createdAt])
 }

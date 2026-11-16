@@ -9,7 +9,8 @@ import { verifyAdmin } from "@/lib/auth";
 import { notifyAdmin, escapeHtml } from "@/lib/telegram";
 import { formatRupiah } from "@/lib/utils";
 import { remainingOf, type OrderStatus } from "@/lib/shopOrderStatus";
-import { applyStock } from "@/lib/shopOrders";
+import { applyStock, appUrl } from "@/lib/shopOrders";
+import { listMessages, postAdminMessage, cleanBody, telegramWebhookSecret, type ChatMessage } from "@/lib/shopChat";
 
 type Result = { ok: true; message?: string } | { ok: false; message: string };
 const STATUSES: OrderStatus[] = ["KONSULTASI", "MENUNGGU_BAYAR", "DIPROSES", "MENUNGGU_PELUNASAN", "SELESAI", "DIBATALKAN"];
@@ -94,5 +95,68 @@ export async function recordManualPayment(id: string, amount: number): Promise<R
     await applyStock(id);
     await notifyAdmin([`📝 Pembayaran manual dicatat ${escapeHtml(order.code)}: ${formatRupiah(value)}`, `Sisa ${formatRupiah(remainingOf(updated))}`]);
     return `Pembayaran ${formatRupiah(value)} dicatat.`;
+  });
+}
+
+// ─────────────────────────────────────────────
+// CHAT
+// ─────────────────────────────────────────────
+
+export async function getOrderMessages(orderId: string): Promise<{ ok: true; messages: ChatMessage[] } | { ok: false; message: string }> {
+  try {
+    await verifyAdmin();
+    return { ok: true, messages: await listMessages(orderId, "ADMIN") };
+  } catch (e: any) {
+    if (String(e?.message).startsWith("Unauthorized")) return { ok: false, message: "Sesi admin berakhir. Silakan login ulang." };
+    console.error("[ShopChat admin] list", e);
+    return { ok: false, message: "Gagal memuat chat." };
+  }
+}
+
+export async function sendAdminMessage(orderId: string, body: string): Promise<{ ok: true; message: ChatMessage } | { ok: false; message: string }> {
+  try {
+    await verifyAdmin();
+    const text = cleanBody(body);
+    if (!text) return { ok: false, message: "Pesan masih kosong." };
+    const order = await prisma.shopOrder.findUnique({ where: { id: orderId } });
+    if (!order) return { ok: false, message: "Pesanan tidak ditemukan." };
+    return { ok: true, message: await postAdminMessage(orderId, text) };
+  } catch (e: any) {
+    if (String(e?.message).startsWith("Unauthorized")) return { ok: false, message: "Sesi admin berakhir. Silakan login ulang." };
+    console.error("[ShopChat admin] send", e);
+    return { ok: false, message: "Pesan gagal terkirim." };
+  }
+}
+
+// ─────────────────────────────────────────────
+// TELEGRAM SETUP
+// ─────────────────────────────────────────────
+
+export async function sendTelegramTest(): Promise<Result> {
+  return run(async () => {
+    if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_ID) {
+      throw inputError("TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID belum diset di Vercel.");
+    }
+    await notifyAdmin(["✅ <b>Tes notifikasi EterShop</b>", "Kalau pesan ini masuk, notifikasi pesanan sudah aktif."]);
+    return "Pesan tes dikirim. Cek Telegram-mu.";
+  });
+}
+
+/** Registers this site's webhook with the bot so admin replies in Telegram reach buyers. */
+export async function connectTelegramReplies(): Promise<Result> {
+  return run(async () => {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    const secret = telegramWebhookSecret();
+    if (!token || !secret || !process.env.TELEGRAM_CHAT_ID) throw inputError("TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID belum diset di Vercel.");
+    const url = `${appUrl()}/api/telegram/webhook`;
+    const res = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, secret_token: secret, allowed_updates: ["message"], drop_pending_updates: true }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!data?.ok) throw inputError(`Telegram menolak: ${data?.description ?? "tidak diketahui"}`);
+    return "Balas dari Telegram aktif. Reply notifikasi pesan pembeli untuk membalas.";
   });
 }

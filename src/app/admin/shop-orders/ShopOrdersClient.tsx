@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { setOrderPrice, updateOrderStatus, saveOrderNotes, recordManualPayment } from "./actions";
+import { setOrderPrice, updateOrderStatus, saveOrderNotes, recordManualPayment, getOrderMessages, sendAdminMessage, sendTelegramTest, connectTelegramReplies } from "./actions";
+import { OrderChat, type ChatMsg } from "@/components/chat/OrderChat";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 import { PixelDialog } from "@/components/pixel/PixelDialog";
@@ -13,7 +14,7 @@ export interface AdminOrder {
   id: string; code: string; accessToken: string; customerName: string; whatsapp: string; discord: string | null; note: string | null;
   items: { title: string; variant: string | null; unitPrice: number; qty: number }[];
   subtotal: number; totalPrice: number; paidAmount: number; paymentPlan: string; status: OrderStatus;
-  adminMessage: string | null; deliveryNote: string | null; createdAt: string; updatedAt: string;
+  adminMessage: string | null; deliveryNote: string | null; createdAt: string; updatedAt: string; unread?: number;
   payments: { id: string; kind: string; amount: number; status: string; paidAt: string | null }[];
 }
 
@@ -39,6 +40,16 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
 
   const remaining = remainingOf(order);
   const link = `${appUrl}/pesanan/${order.code}?t=${order.accessToken}`;
+
+  const loadChat = useCallback(async (): Promise<ChatMsg[] | null> => {
+    try { const r = await getOrderMessages(order.id); return r.ok ? r.messages : null; } catch { return null; }
+  }, [order.id]);
+  const sendChat = useCallback(async (body: string) => {
+    try {
+      const r = await sendAdminMessage(order.id, body);
+      return r.ok ? { ok: true as const, message: r.message } : { ok: false as const, error: r.message };
+    } catch { return { ok: false as const, error: "Gagal menghubungi server. Muat ulang halaman." }; }
+  }, [order.id]);
   const waText =
     order.status === "KONSULTASI" || (order.status === "MENUNGGU_BAYAR" && order.paymentPlan === "CONSULT")
       ? `Halo ${order.customerName}, harga pesanan ${order.code} sudah ditentukan. Kamu bisa bayar (DP atau penuh) lewat link ini:\n${link}`
@@ -96,6 +107,15 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
               )}
             </section>
           </div>
+
+          <OrderChat
+            me="ADMIN"
+            title={`Chat dengan ${order.customerName}`}
+            load={loadChat}
+            send={sendChat}
+            intervalMs={4000}
+            emptyHint="Belum ada pesan. Pesan pembeli juga masuk ke Telegram, dan bisa kamu balas dari sana."
+          />
 
           <section className="px-flat p-4 text-sm">
             <p className="mb-2 font-pixel text-lg">Isi pesanan</p>
@@ -166,7 +186,7 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
   );
 }
 
-export default function ShopOrdersClient({ orders, loadFailed, openCode, appUrl }: { orders: AdminOrder[]; loadFailed: boolean; openCode: string | null; appUrl: string }) {
+export default function ShopOrdersClient({ orders, loadFailed, openCode, appUrl, telegramReady = false }: { orders: AdminOrder[]; loadFailed: boolean; openCode: string | null; appUrl: string; telegramReady?: boolean }) {
   const router = useRouter();
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [q, setQ] = useState("");
@@ -184,7 +204,14 @@ export default function ShopOrdersClient({ orders, loadFailed, openCode, appUrl 
     return orders.filter((o) => (filter === "all" || o.status === filter) && (!term || o.code.toLowerCase().includes(term) || o.customerName.toLowerCase().includes(term) || o.whatsapp.includes(term)));
   }, [orders, filter, q]);
 
+  const unreadTotal = orders.reduce((n, o) => n + (o.unread ?? 0), 0);
   const needsAction = (counts.KONSULTASI ?? 0) + (counts.DIPROSES ?? 0);
+  const [tgBusy, startTg] = useTransition();
+  const [tgMsg, setTgMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const tg = (fn: () => Promise<{ ok: boolean; message?: string }>) => startTg(async () => {
+    try { const r = await fn(); setTgMsg({ ok: r.ok, text: r.message ?? (r.ok ? "Berhasil." : "Gagal.") }); }
+    catch { setTgMsg({ ok: false, text: "Gagal menghubungi server." }); }
+  });
   const openOrder = orders.find((o) => o.id === openId) ?? null;
   const revenue = orders.reduce((n, o) => n + o.paidAmount, 0);
 
@@ -195,12 +222,25 @@ export default function ShopOrdersClient({ orders, loadFailed, openCode, appUrl 
         <p className="mt-1 max-w-2xl text-ink-2">Pesanan produk dan jasa Minecraft dari checkout website. Notifikasi pesanan baru dan pembayaran dikirim ke Telegram.</p>
       </div>
 
+      <section className={`px-flat flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between ${telegramReady ? "bg-panel" : "bg-gold-l"}`} aria-label="Telegram">
+        <div className="text-sm">
+          <p className="font-pixel text-lg">Notifikasi Telegram</p>
+          <p className="text-ink-2">{telegramReady ? "Aktifkan sekali supaya kamu bisa membalas chat pembeli dengan reply di Telegram." : "Belum aktif. Isi TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID di Vercel (lihat README), lalu redeploy."}</p>
+          {tgMsg && <p className={`mt-1 font-semibold ${tgMsg.ok ? "text-grass-d" : "text-redstone"}`} role="status">{tgMsg.text}</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={tgBusy || !telegramReady} onClick={() => tg(sendTelegramTest)} className="px-btn px-btn-cream px-btn-sm">Kirim tes</button>
+          <button type="button" disabled={tgBusy || !telegramReady} onClick={() => tg(connectTelegramReplies)} className="px-btn px-btn-sm">Aktifkan balas dari Telegram</button>
+        </div>
+      </section>
+
       <div aria-live="polite">{message && <p className="flex items-start gap-2 bg-[#E8F5DF] p-3 text-sm font-semibold text-grass-d" style={{ boxShadow: "0 0 0 2px #2D6914" }}><PixelIcon name="check" size={14} className="mt-0.5" /> {message}</p>}</div>
       {loadFailed && <p className="px-flat bg-redstone-l p-4 text-sm text-redstone">Gagal memuat pesanan. Muat ulang halaman.</p>}
 
-      <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-5 md:grid-cols-5">
         {[
           { label: "Perlu ditindak", value: String(needsAction), sprite: "torch" as const },
+          { label: "Chat belum dibaca", value: String(unreadTotal), sprite: "potion" as const },
           { label: "Belum bayar", value: String(counts.MENUNGGU_BAYAR ?? 0), sprite: "chest" as const },
           { label: "Selesai", value: String(counts.SELESAI ?? 0), sprite: "chestGold" as const },
           { label: "Uang masuk", value: formatRupiah(revenue), sprite: "gold" as const },
@@ -242,7 +282,9 @@ export default function ShopOrdersClient({ orders, loadFailed, openCode, appUrl 
               <button type="button" onClick={() => setOpenId(o.id)} className="px-panel grid w-full gap-3 p-4 text-left hover:bg-panel-2 md:grid-cols-[9rem_1fr_auto_auto] md:items-center">
                 <span className="font-mono text-sm font-bold">{o.code}</span>
                 <span className="min-w-0">
-                  <span className="block truncate font-bold">{o.customerName}</span>
+                  <span className="flex items-center gap-2 truncate font-bold">{o.customerName}
+                    {(o.unread ?? 0) > 0 && <span className="px-chip bg-redstone font-sans text-[11px] font-bold text-white"><PixelIcon name="chat" size={9} /> {o.unread} baru</span>}
+                  </span>
                   <span className="block truncate text-xs text-ink-2">{o.items.map((i) => `${i.title}${i.variant ? ` (${i.variant})` : ""} x${i.qty}`).join(", ")}</span>
                 </span>
                 <span className="text-sm md:text-right">
@@ -260,7 +302,7 @@ export default function ShopOrdersClient({ orders, loadFailed, openCode, appUrl 
         <OrderDetail
           order={openOrder}
           appUrl={appUrl}
-          onClose={() => setOpenId(null)}
+          onClose={() => { setOpenId(null); router.refresh(); }}
           onDone={(msg) => { setMessage(msg); router.refresh(); }}
         />
       )}

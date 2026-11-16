@@ -7,6 +7,7 @@ import { PageHero } from "@/components/pixel/PageHero";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 import { ShopQrisModal, type ShopQris } from "@/components/payment/ShopQrisModal";
+import { OrderChat, type ChatMsg } from "@/components/chat/OrderChat";
 import { achievement } from "@/lib/toastStore";
 import { formatRupiah, formatDate } from "@/lib/utils";
 import { STATUS_INFO, PLAN_INFO, dpAmount, remainingOf, type OrderStatus, type PaymentPlan } from "@/lib/shopOrderStatus";
@@ -78,6 +79,20 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
     return () => clearInterval(t);
   }, [closed, qris, router]);
 
+  const loadChat = useCallback(async (): Promise<ChatMsg[] | null> => {
+    try {
+      const res = await fetch(`/api/shop/orders/${order.code}/messages?t=${token}&_=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return null;
+      return (await res.json()).messages as ChatMsg[];
+    } catch { return null; }
+  }, [order.code, token]);
+
+  const sendChat = useCallback(async (body: string) => {
+    const res = await fetch(`/api/shop/orders/${order.code}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: token, body }) });
+    const d = await res.json().catch(() => ({}));
+    return res.ok ? { ok: true as const, message: d.message as ChatMsg } : { ok: false as const, error: d.error || "Pesan gagal terkirim." };
+  }, [order.code, token]);
+
   const link = typeof window !== "undefined" ? `${window.location.origin}/pesanan/${order.code}?t=${token}` : "";
   const copyLink = async () => {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
@@ -134,6 +149,16 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
             {order.deliveryNote && !fullyPaid && (
               <p className="px-flat bg-gold-l p-4 text-sm">Hasil sudah disiapkan admin. Lunasi sisa pembayaran untuk membukanya.</p>
             )}
+
+            <OrderChat
+              me="BUYER"
+              title="Chat dengan admin"
+              load={loadChat}
+              send={sendChat}
+              emptyHint={order.status === "KONSULTASI" ? "Ceritakan detail tambahan atau kirim link referensi di sini. Admin membalas di chat ini." : "Ada pertanyaan soal pesanan ini? Tulis di sini, admin membalas di chat ini."}
+              disabled={order.status === "DIBATALKAN"}
+              disabledHint="Pesanan dibatalkan. Hubungi admin lewat WhatsApp kalau ada pertanyaan."
+            />
 
             <section className="px-panel p-5 md:p-7" aria-labelledby="items">
               <h2 id="items" className="mb-4 font-pixel text-xl">Isi pesanan</h2>

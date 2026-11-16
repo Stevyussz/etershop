@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import OrderClient, { type OrderView } from "@/app/pesanan/[code]/OrderClient";
 import ShopOrdersClient, { type AdminOrder } from "@/app/admin/shop-orders/ShopOrdersClient";
+import ChatDemo from "./ChatDemo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pratinjau pesanan", robots: { index: false, follow: false } };
@@ -35,6 +36,7 @@ const ADMIN: AdminOrder[] = [
 export default async function OrderPreview(props: { searchParams: Promise<{ v?: string }> }) {
   if (process.env.ENABLE_MOCKUPS !== "1") notFound();
   const { v } = await props.searchParams;
-  if (v === "admin") return <div className="container mx-auto px-4 pt-10"><ShopOrdersClient orders={ADMIN} loadFailed={false} openCode={null} appUrl="https://contoh" /></div>;
+  if (v === "chat") return <ChatDemo />;
+  if (v === "admin") return <div className="container mx-auto px-4 pt-10"><ShopOrdersClient orders={ADMIN.map((o, i) => ({ ...o, unread: i === 1 ? 2 : 0 }))} loadFailed={false} openCode={null} appUrl="https://contoh" telegramReady /></div>;
   return <OrderClient order={ORDER} token="preview" autoPay={false} />;
 }

@@ -189,3 +189,7 @@ Made with ❤️ by **Stevyussz**
 1. Chat **@BotFather** di Telegram, kirim `/newbot`, salin token-nya ke `TELEGRAM_BOT_TOKEN`.
 2. Kirim pesan apa saja ke bot barumu, lalu buka `https://api.telegram.org/bot<TOKEN>/getUpdates` dan salin `chat.id` ke `TELEGRAM_CHAT_ID`.
 3. Redeploy. Pesanan baru akan masuk ke chat itu.
+4. Buka **Admin → Pesanan Toko**, tekan **Kirim tes**, lalu **Aktifkan balas dari Telegram** (cukup sekali).
+5. Saat pembeli mengirim chat, bot meneruskannya. **Reply** pesan itu di Telegram, balasanmu muncul di halaman pesanan pembeli.
+
+Opsional: `TELEGRAM_WEBHOOK_SECRET` (teks acak) untuk mengganti secret webhook bawaan. Setelah menggantinya, tekan lagi **Aktifkan balas dari Telegram**.
