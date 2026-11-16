@@ -6,6 +6,7 @@ import { ProductCard } from '@/components/product/ProductCard'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { PixelWorld, Sprite, spriteForCategory } from '@/components/pixel/PixelArt'
 import { PixelCover } from '@/components/pixel/PixelCover'
+import { ServiceShowcase } from '@/components/pixel/ServiceShowcase'
 
 export const revalidate = 60
 
@@ -111,28 +112,26 @@ export default async function Home() {
         </section>
       )}
 
-      {/* ── Featured products ── */}
-      <section className="container mx-auto mt-20 px-4" aria-labelledby="unggulan-title">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 id="unggulan-title" className="px-title text-3xl">Item pilihan</h2>
-            <p className="mt-2 text-ink-2">Produk unggulan dan yang terbaru masuk toko.</p>
+      {/* ── Services (always available via WhatsApp) ── */}
+      <div className="container mx-auto mt-20 px-4">
+        <ServiceShowcase />
+      </div>
+
+      {/* ── Featured products (only once the shop has products) ── */}
+      {featured.length > 0 && (
+        <section className="container mx-auto mt-20 px-4" aria-labelledby="unggulan-title">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 id="unggulan-title" className="px-title text-3xl">Item pilihan</h2>
+              <p className="mt-2 text-ink-2">Produk unggulan dan yang terbaru masuk toko.</p>
+            </div>
+            <Link href="/shop" className="px-btn px-btn-cream px-btn-sm">Semua produk <PixelIcon name="arrow" rotate={180} size={10} /></Link>
           </div>
-          <Link href="/shop" className="px-btn px-btn-cream px-btn-sm">Semua produk <PixelIcon name="arrow" rotate={180} size={10} /></Link>
-        </div>
-        {featured.length > 0 ? (
           <div className="mt-8 grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
             {featured.map(p => <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />)}
           </div>
-        ) : (
-          <div className="px-flat mt-8 flex flex-col items-center gap-3 px-6 py-12 text-center">
-            <Sprite name="chestOpen" size={80} />
-            <p className="font-pixel text-xl">Produk sedang disiapkan</p>
-            <p className="text-sm text-ink-2">Sementara itu, lihat katalog lengkap lewat WhatsApp admin.</p>
-            <a href="https://wa.me/c/6285175224481" target="_blank" rel="noopener noreferrer" className="px-btn">Katalog WhatsApp</a>
-          </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* ── Popular top-up games ── */}
       {popularGames.length > 0 && (

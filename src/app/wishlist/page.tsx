@@ -7,6 +7,7 @@ import { ProductCard } from '@/components/product/ProductCard'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite } from '@/components/pixel/PixelArt'
 import { getWishlistProducts } from './actions'
+import { PageHero } from '@/components/pixel/PageHero'
 
 type WishProduct = NonNullable<Awaited<ReturnType<typeof getWishlistProducts>>>[number]
 
@@ -34,15 +35,12 @@ export default function WishlistPage() {
   const missing = state === 'ready' && products ? ids.length - products.length : 0
 
   return (
-    <div className="container mx-auto px-4 pt-14">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <p className="mb-3 flex items-center gap-2 font-pixel text-base text-grass-d">
-            <PixelIcon name="heart" size={14} className="text-redstone" /> Wishlist
-          </p>
-          <h1 className="px-title px-title-shadow text-4xl sm:text-5xl">Item incaranmu</h1>
-          <p className="mt-3 text-ink-2">Tersimpan di browser ini. Belum perlu login.</p>
-        </div>
+    <div>
+    <PageHero kicker="Wishlist" icon="heart" title="Item incaranmu" sprites={["chestGold", "diamond", "gold"]}>
+      Tersimpan di browser ini. Belum perlu login.
+    </PageHero>
+    <div className="container mx-auto px-4 pt-10">
+      <div className="flex flex-wrap items-end justify-end gap-6">
         {ids.length > 0 && (
           <button type="button" onClick={clear} className="px-btn px-btn-cream px-btn-sm">
             <PixelIcon name="trash" size={12} /> Hapus semua
@@ -89,6 +87,7 @@ export default function WishlistPage() {
           </>
         )}
       </div>
+    </div>
     </div>
   )
 }

@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma'
 import { ProductCard } from '@/components/product/ProductCard'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite } from '@/components/pixel/PixelArt'
+import { PageHero } from '@/components/pixel/PageHero'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,15 +33,10 @@ export default async function SearchPage(props: { searchParams: Promise<{ q?: st
   }
 
   return (
-    <div className="container mx-auto px-4 pt-14">
-      <p className="mb-3 flex items-center gap-2 font-pixel text-base text-grass-d">
-        <PixelIcon name="search" size={14} /> Pencarian
-      </p>
-      <h1 className="px-title px-title-shadow text-4xl sm:text-5xl">
-        {query ? <>Hasil untuk &ldquo;{query}&rdquo;</> : 'Cari item'}
-      </h1>
-
-      <form role="search" className="mt-6 flex max-w-xl items-center gap-4">
+    <div>
+    <PageHero kicker="Pencarian" icon="search" title={query ? <>Hasil untuk &ldquo;{query}&rdquo;</> : 'Cari item'} sprites={['chest', 'potion']} />
+    <div className="container mx-auto px-4 pt-10">
+      <form role="search" className="flex max-w-xl items-center gap-4">
         <label htmlFor="q" className="sr-only">Kata kunci</label>
         <input id="q" name="q" defaultValue={query} placeholder="Contoh: skin, hosting, addon" className="px-input" />
         <button type="submit" className="px-btn">Cari</button>
@@ -79,6 +75,7 @@ export default async function SearchPage(props: { searchParams: Promise<{ q?: st
           </>
         )}
       </div>
+    </div>
     </div>
   )
 }

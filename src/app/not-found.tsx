@@ -1,17 +1,13 @@
 import Link from 'next/link'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
-import { Sprite } from '@/components/pixel/PixelArt'
+import { PixelCover } from '@/components/pixel/PixelCover'
 
 export default function NotFound() {
   return (
     <div className="container mx-auto px-4 pt-14">
       <section className="px-panel mx-auto max-w-xl overflow-hidden text-center">
-        <div className="relative bg-[#6E6E6E] px-6 pb-8 pt-10" style={{ backgroundImage: 'repeating-linear-gradient(90deg, #7A7A7A 0 24px, #6E6E6E 24px 48px), repeating-linear-gradient(0deg, transparent 0 22px, rgb(0 0 0 / 0.12) 22px 24px)' }}>
-          <div className="mx-auto flex w-fit items-end gap-4">
-            <Sprite name="torch" size={48} />
-            <span className="grid h-28 w-24 place-items-center bg-[#1E1A16] font-pixel text-5xl text-[#5A5248]" style={{ boxShadow: 'inset 6px 6px 0 0 #000' }} aria-hidden="true">?</span>
-            <Sprite name="torch" size={48} />
-          </div>
+        <div className="relative aspect-[16/7] border-b-[3px] border-ink">
+          <PixelCover kind="torch" ratio="16/9" className="absolute inset-0 h-full w-full" />
         </div>
         <div className="p-6 md:p-8">
           <p className="font-pixel text-6xl leading-none text-ink">404</p>

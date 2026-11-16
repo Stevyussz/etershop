@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { PixelIcon, type PixelIconName } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
+import { PageHero } from "@/components/pixel/PageHero";
 
 const faqCategories = [
   {
@@ -106,14 +107,12 @@ export default function FAQClient() {
     : [];
 
   return (
-    <div className="container mx-auto max-w-5xl px-4 pt-14">
-      <p className="mb-3 flex items-center gap-2 font-pixel text-base text-grass-d">
-        <PixelIcon name="info" size={14} /> Pusat bantuan
-      </p>
-      <h1 className="px-title px-title-shadow text-4xl sm:text-5xl">Pertanyaan yang sering ditanya</h1>
-      <p className="mt-3 max-w-xl text-ink-2">Seputar top up, pembayaran QRIS, refund, dan keamanan akun.</p>
-
-      <div className="relative mt-6 max-w-xl">
+    <div>
+    <PageHero kicker="Pusat bantuan" icon="info" title="Pertanyaan yang sering ditanya" sprites={["chest", "torch", "diamond"]}>
+      Seputar top up, pembayaran QRIS, refund, dan keamanan akun.
+    </PageHero>
+    <div className="container mx-auto max-w-5xl px-4 pt-10">
+      <div className="relative max-w-xl">
         <label htmlFor="faq-search" className="sr-only">Cari pertanyaan</label>
         <input id="faq-search" type="search" placeholder="Cari: refund, zone id, qris..." value={search} onChange={(e) => setSearch(e.target.value)} className="px-input pl-11" />
         <PixelIcon name="search" size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-2" />
@@ -185,6 +184,7 @@ export default function FAQClient() {
       <p className="mt-8 text-center text-sm text-ink-2">
         Dengan memakai EterShop, kamu menyetujui <Link href="/terms" className="font-semibold text-ink underline underline-offset-4">Syarat & Ketentuan</Link> kami.
       </p>
+    </div>
     </div>
   );
 }

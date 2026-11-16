@@ -4,6 +4,8 @@ import prisma from '@/lib/prisma'
 import { ProductCard } from '@/components/product/ProductCard'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite, spriteForCategory } from '@/components/pixel/PixelArt'
+import { PageHero } from '@/components/pixel/PageHero'
+import { ServiceShowcase } from '@/components/pixel/ServiceShowcase'
 
 export const revalidate = 60
 
@@ -56,6 +58,8 @@ export default async function ShopPage(props: {
     loadFailed = true
   }
   const activeCategory = categories.find(c => c.slug === category)
+  const isFiltered = !!(category || searchParams.min || searchParams.max)
+  const showToolbar = products.length > 0 || isFiltered
 
   function buildHref(overrides: Record<string, string | undefined>) {
     const params = new URLSearchParams()
@@ -67,30 +71,12 @@ export default async function ShopPage(props: {
 
   return (
     <div>
-      {/* Header: wooden shop sign */}
-      <section className="container mx-auto px-4 pt-14">
-        <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
-          <div>
-            <p className="mb-3 flex items-center gap-2 font-pixel text-base text-grass-d">
-              <PixelIcon name="pickaxe" size={16} /> Produk & jasa Minecraft
-            </p>
-            <h1 className="px-title px-title-shadow text-4xl sm:text-5xl">
-              {activeCategory ? activeCategory.name : 'Toko Minecraft'}
-            </h1>
-            <p className="mt-3 max-w-xl text-ink-2">
-              Hosting server, skin custom, addon, Realms, sampai website komunitas. Masukkan ke keranjang, lalu pesan lewat WhatsApp. Admin bantu sampai beres.
-            </p>
-          </div>
-          <div className="hidden items-end gap-3 md:flex" aria-hidden="true">
-            <Sprite name="server" size={60} />
-            <Sprite name="shirt" size={72} />
-            <Sprite name="potion" size={60} />
-            <Sprite name="monitor" size={72} />
-          </div>
-        </div>
-      </section>
+      <PageHero kicker="Produk & jasa Minecraft" icon="pickaxe" title={activeCategory ? activeCategory.name : 'Toko Minecraft'} sprites={['server', 'shirt', 'potion', 'monitor']}>
+        Hosting server, skin custom, addon, Realms, sampai website komunitas. Masukkan ke keranjang, lalu pesan lewat WhatsApp. Admin bantu sampai beres.
+      </PageHero>
 
       {/* Category hotbar */}
+      {categories.length > 0 && (
       <nav aria-label="Kategori produk" className="container mx-auto mt-10 px-4">
         <ul className="no-scrollbar -mx-1 flex gap-4 overflow-x-auto px-1 py-2">
           <li>
@@ -115,8 +101,10 @@ export default async function ShopPage(props: {
           ))}
         </ul>
       </nav>
+      )}
 
-      <div className="container mx-auto mt-8 px-4">
+      <div className="container mx-auto mt-10 px-4">
+        {showToolbar && (<>
         {/* Toolbar */}
         <div className="px-flat flex flex-col gap-4 bg-panel-2 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
@@ -158,6 +146,7 @@ export default async function ShopPage(props: {
         <p className="mt-6 text-sm text-ink-2" aria-live="polite">
           {loadFailed ? '' : `${products.length} produk`}
         </p>
+        </>)}
 
         {loadFailed ? (
           <div className="px-flat mt-4 flex flex-col items-center gap-4 bg-redstone-l px-6 py-14 text-center">
@@ -166,6 +155,8 @@ export default async function ShopPage(props: {
             <p className="max-w-md text-sm text-ink-2">Server sedang sibuk. Muat ulang halaman sebentar lagi, atau tanya stok langsung ke admin.</p>
             <a href="https://wa.me/c/6285175224481" target="_blank" rel="noopener noreferrer" className="px-btn">Tanya admin</a>
           </div>
+        ) : products.length === 0 && !isFiltered ? (
+          <ServiceShowcase heading="Pesan langsung ke admin" sub="Katalog produk sedang diperbarui. Semua layanan ini tetap bisa dipesan sekarang lewat WhatsApp." />
         ) : products.length === 0 ? (
           <div className="px-flat mt-4 flex flex-col items-center gap-4 px-6 py-14 text-center">
             <Sprite name="chestOpen" size={96} />
@@ -181,7 +172,8 @@ export default async function ShopPage(props: {
           </div>
         )}
 
-        {/* Custom order prompt: real channel, no claims */}
+        {/* Custom order prompt: real channel, no claims. The showcase already has one. */}
+        {!(products.length === 0 && !isFiltered && !loadFailed) && (
         <aside className="px-panel mt-16 grid items-center gap-6 bg-gold-l p-6 md:grid-cols-[auto_1fr_auto]">
           <Sprite name="brush" size={64} />
           <div>
@@ -192,6 +184,7 @@ export default async function ShopPage(props: {
             <PixelIcon name="chat" size={16} /> Chat admin
           </a>
         </aside>
+        )}
       </div>
     </div>
   )

@@ -7,6 +7,7 @@ import { slugifyBrand } from "@/lib/utils";
 import { PixelIcon, type PixelIconName } from "@/components/pixel/PixelIcon";
 import { Sprite, type SpriteName } from "@/components/pixel/PixelArt";
 import { PixelCover, coverForTopup } from "@/components/pixel/PixelCover";
+import { PageHero } from "@/components/pixel/PageHero";
 
 type GameCategory = "Semua" | "Games" | "Pulsa & Data" | "Token PLN" | "E-Wallet" | "Voucher";
 
@@ -135,18 +136,11 @@ export default function TopupCatalogClient({ games, configs }: Props) {
 
   return (
     <div>
-      {/* Header */}
-      <section className="container mx-auto px-4 pt-14">
-        <div className="grid items-end gap-8 lg:grid-cols-[1fr_auto]">
-          <div>
-            <p className="mb-3 flex items-center gap-2 font-pixel text-base text-grass-d">
-              <PixelIcon name="bolt" size={16} /> Otomatis via QRIS
-            </p>
-            <h1 className="px-title px-title-shadow text-4xl sm:text-5xl">Top Up & PPOB</h1>
-            <p className="mt-3 max-w-xl text-ink-2">
-              Pilih game atau layanan, masukkan ID, bayar QRIS. Item terkirim otomatis, umumnya 5 detik sampai 5 menit.
-            </p>
-          </div>
+      <PageHero kicker="Otomatis via QRIS" icon="bolt" title="Top Up & PPOB" sprites={["diamond", "gold", "torch", "chestGold"]}>
+        Pilih game atau layanan, masukkan ID, bayar QRIS. Item terkirim otomatis, umumnya 5 detik sampai 5 menit.
+      </PageHero>
+      <section className="container mx-auto px-4 pt-8" aria-label="Keunggulan">
+        <div>
           <ul className="flex flex-wrap gap-4 text-sm">
             {[
               { icon: "qr" as const, t: "QRIS semua e-wallet" },

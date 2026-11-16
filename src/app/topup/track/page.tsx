@@ -6,6 +6,7 @@ import Link from "next/link";
 import PremiumInvoice from "@/components/shared/PremiumInvoice";
 import { PixelIcon, type PixelIconName } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
+import { PageHero } from "@/components/pixel/PageHero";
 
 function TrackOrderContent() {
   const searchParams = useSearchParams();
@@ -78,15 +79,13 @@ function TrackOrderContent() {
   ];
 
   return (
-    <div className="container mx-auto px-4 pt-14">
+    <div>
+    <PageHero kicker="Quest log" icon="map" title="Lacak pesanan" sprites={["chest", "diamond", "chestGold"]}>
+      Masukkan nomor pesanan (TRX-... atau POS-...) yang ada di struk atau halaman hasil transaksi.
+    </PageHero>
+    <div className="container mx-auto px-4 pt-10">
       <div className="mx-auto max-w-2xl">
-        <p className="mb-3 flex items-center gap-2 font-pixel text-base text-grass-d">
-          <PixelIcon name="map" size={14} /> Quest log
-        </p>
-        <h1 className="px-title px-title-shadow text-4xl sm:text-5xl">Lacak pesanan</h1>
-        <p className="mt-3 text-ink-2">Masukkan nomor pesanan (TRX-... atau POS-...) yang ada di struk atau halaman hasil transaksi.</p>
-
-        <form onSubmit={handleTrack} role="search" className="px-panel mt-8 p-5">
+        <form onSubmit={handleTrack} role="search" className="px-panel p-5">
           <label htmlFor="order-id" className="mb-2 block text-sm font-semibold">Nomor pesanan</label>
           <div className="flex flex-col gap-4 sm:flex-row">
             <input
@@ -180,6 +179,7 @@ function TrackOrderContent() {
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }
