@@ -9,11 +9,11 @@ import { verifyAdmin } from "@/lib/auth";
 import { notifyAdmin, escapeHtml } from "@/lib/telegram";
 import { formatRupiah } from "@/lib/utils";
 import { remainingOf, type OrderStatus } from "@/lib/shopOrderStatus";
-import { applyStock, appUrl } from "@/lib/shopOrders";
+import { applyStock, appUrl, parseItems } from "@/lib/shopOrders";
 import { listMessages, postAdminMessage, cleanBody, telegramWebhookSecret, type ChatMessage } from "@/lib/shopChat";
 
 type Result = { ok: true; message?: string } | { ok: false; message: string };
-const STATUSES: OrderStatus[] = ["KONSULTASI", "MENUNGGU_BAYAR", "DIPROSES", "MENUNGGU_PELUNASAN", "SELESAI", "DIBATALKAN"];
+const STATUSES: OrderStatus[] = ["PERTANYAAN", "KONSULTASI", "MENUNGGU_BAYAR", "DIPROSES", "MENUNGGU_PELUNASAN", "SELESAI", "DIBATALKAN"];
 
 async function run(fn: () => Promise<string>): Promise<Result> {
   try {
@@ -48,8 +48,12 @@ export async function setOrderPrice(id: string, totalPrice: number, message: str
       where: { id },
       data: {
         totalPrice: total,
+        // A general question has no product line yet: add one so the order page and receipt show what is being paid for
+        ...(parseItems(order.itemsJson).length === 0
+          ? { itemsJson: JSON.stringify([{ productId: "", title: "Pesanan custom", variant: null, variantIndex: null, unitPrice: total, qty: 1, paymentMode: "DP" }]) }
+          : {}),
         adminMessage: message.trim() || order.adminMessage,
-        status: order.status === "KONSULTASI" ? "MENUNGGU_BAYAR" : order.status,
+        status: order.status === "KONSULTASI" || order.status === "PERTANYAAN" ? "MENUNGGU_BAYAR" : order.status,
       },
     });
     return `Harga ${formatRupiah(total)} disimpan. Kirim link ke pembeli supaya bisa bayar.`;
@@ -90,7 +94,7 @@ export async function recordManualPayment(id: string, amount: number): Promise<R
     });
     const updated = await prisma.shopOrder.update({
       where: { id },
-      data: { paidAmount: { increment: value }, status: order.status === "KONSULTASI" || order.status === "MENUNGGU_BAYAR" ? "DIPROSES" : order.status },
+      data: { paidAmount: { increment: value }, status: ["PERTANYAAN", "KONSULTASI", "MENUNGGU_BAYAR"].includes(order.status) ? "DIPROSES" : order.status },
     });
     await applyStock(id);
     await notifyAdmin([`📝 Pembayaran manual dicatat ${escapeHtml(order.code)}: ${formatRupiah(value)}`, `Sisa ${formatRupiah(remainingOf(updated))}`]);

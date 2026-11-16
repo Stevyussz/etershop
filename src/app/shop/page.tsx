@@ -6,6 +6,7 @@ import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite, spriteForCategory } from '@/components/pixel/PixelArt'
 import { PageHero } from '@/components/pixel/PageHero'
 import { ServiceShowcase } from '@/components/pixel/ServiceShowcase'
+import { AskButton } from '@/components/chat/AskDialog'
 
 export const revalidate = 60
 
@@ -136,7 +137,8 @@ export default async function ShopPage(props: {
                   <Sprite name="brush" size={36} />
                   <p className="mt-2 font-pixel text-lg leading-tight">Butuh yang custom?</p>
                   <p className="mt-1 text-xs text-ink-2">Ceritakan idenya, admin kirim estimasi harga.</p>
-                  <a href="https://wa.me/6285175224481?text=Halo%20EterShop%2C%20saya%20mau%20pesan%20custom%3A%20" target="_blank" rel="noopener noreferrer" className="px-btn px-btn-sm mt-3 w-full"><PixelIcon name="chat" size={12} /> Chat admin</a>
+                  <AskButton subject="Pesanan custom" label="Tanya admin" className="px-btn px-btn-sm mt-3 w-full" />
+                  <a href="https://wa.me/6285175224481?text=Halo%20EterShop%2C%20saya%20mau%20pesan%20custom%3A%20" target="_blank" rel="noopener noreferrer" className="mt-2 block text-center text-xs font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">atau lewat WhatsApp</a>
                 </div>
               </div>
             </aside>

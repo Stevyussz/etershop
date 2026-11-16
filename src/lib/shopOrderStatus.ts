@@ -2,11 +2,12 @@
  * Shop order statuses, payment plans and price helpers. Safe for client and server.
  */
 
-export type OrderStatus = "KONSULTASI" | "MENUNGGU_BAYAR" | "DIPROSES" | "MENUNGGU_PELUNASAN" | "SELESAI" | "DIBATALKAN";
+export type OrderStatus = "PERTANYAAN" | "KONSULTASI" | "MENUNGGU_BAYAR" | "DIPROSES" | "MENUNGGU_PELUNASAN" | "SELESAI" | "DIBATALKAN";
 export type PaymentPlan = "FULL" | "DP" | "CONSULT";
 export type PaymentMode = "FULL" | "DP" | "CONSULT";
 
 export const STATUS_INFO: Record<OrderStatus, { label: string; hint: string; tone: string }> = {
+  PERTANYAAN: { label: "Pertanyaan", hint: "Admin akan membalas di chat ini. Simpan link halaman ini supaya bisa kembali kapan saja.", tone: "bg-[#DDF0F7] text-diamond-d" },
   KONSULTASI: { label: "Konsultasi", hint: "Admin sedang meninjau permintaanmu dan akan menentukan harga.", tone: "bg-[#DDF0F7] text-diamond-d" },
   MENUNGGU_BAYAR: { label: "Menunggu pembayaran", hint: "Bayar lewat QRIS supaya pesanan mulai dikerjakan.", tone: "bg-gold-l text-gold-d" },
   DIPROSES: { label: "Sedang dikerjakan", hint: "Pembayaran diterima. Admin sedang menyiapkan pesananmu.", tone: "bg-[#E8F5DF] text-grass-d" },

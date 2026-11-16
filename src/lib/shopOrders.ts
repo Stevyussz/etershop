@@ -85,7 +85,7 @@ export async function createOrderPayment(orderId: string, kind: "FULL" | "DP" | 
   const order = await prisma.shopOrder.findUnique({ where: { id: orderId }, include: { payments: true } });
   if (!order) throw new OrderError("Pesanan tidak ditemukan.");
   if (order.status === "DIBATALKAN" || order.status === "SELESAI") throw new OrderError("Pesanan ini sudah ditutup.");
-  if (order.status === "KONSULTASI") throw new OrderError("Tunggu admin menentukan harga dulu.");
+  if (order.status === "KONSULTASI" || order.status === "PERTANYAAN") throw new OrderError("Tunggu admin menentukan harga dulu.");
 
   const remaining = remainingOf(order);
   if (remaining <= 0) throw new OrderError("Pesanan ini sudah lunas.");
@@ -118,6 +118,7 @@ export async function applyStock(orderId: string) {
   const order = await prisma.shopOrder.findUnique({ where: { id: orderId } });
   if (!order) return;
   for (const item of parseItems(order.itemsJson)) {
+    if (!item.productId) continue; // custom line from a general question
     const p = await prisma.product.findUnique({ where: { id: item.productId } });
     if (!p) continue;
     const data: { soldCount: { increment: number }; stock?: number; variantsJson?: string } = { soldCount: { increment: item.qty } };

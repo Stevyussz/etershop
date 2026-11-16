@@ -37,6 +37,7 @@ export default async function OrderPreview(props: { searchParams: Promise<{ v?: 
   if (process.env.ENABLE_MOCKUPS !== "1") notFound();
   const { v } = await props.searchParams;
   if (v === "chat") return <ChatDemo />;
+  if (v === "question") return <OrderClient order={{ ...ORDER, code: "ETR-TANYA0", items: [], subtotal: 0, totalPrice: 0, paidAmount: 0, paymentPlan: "CONSULT", status: "PERTANYAAN", adminMessage: null, deliveryNote: null, note: null, payments: [] }} token="preview" autoPay={false} />;
   if (v === "admin") return <div className="container mx-auto px-4 pt-10"><ShopOrdersClient orders={ADMIN.map((o, i) => ({ ...o, unread: i === 1 ? 2 : 0 }))} loadFailed={false} openCode={null} appUrl="https://contoh" telegramReady /></div>;
   return <OrderClient order={ORDER} token="preview" autoPay={false} />;
 }

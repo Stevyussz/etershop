@@ -9,6 +9,7 @@ import { Sprite } from "@/components/pixel/PixelArt";
 import { ShopQrisModal, type ShopQris } from "@/components/payment/ShopQrisModal";
 import { OrderChat, type ChatMsg } from "@/components/chat/OrderChat";
 import { achievement } from "@/lib/toastStore";
+import { saveOrderHistory } from "@/lib/orderHistory";
 import { formatRupiah, formatDate } from "@/lib/utils";
 import { STATUS_INFO, PLAN_INFO, dpAmount, remainingOf, type OrderStatus, type PaymentPlan } from "@/lib/shopOrderStatus";
 
@@ -42,10 +43,12 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
   const autoOpened = useRef(false);
 
   const remaining = remainingOf(order);
-  const fullyPaid = remaining <= 0;
+  const fullyPaid = remaining <= 0 && order.totalPrice > 0;
   const info = STATUS_INFO[order.status] ?? STATUS_INFO.MENUNGGU_BAYAR;
   const closed = order.status === "SELESAI" || order.status === "DIBATALKAN";
-  const canPay = !closed && order.status !== "KONSULTASI" && !fullyPaid;
+  const isQuestion = order.status === "PERTANYAAN";
+  const awaitingPrice = order.status === "KONSULTASI" || isQuestion;
+  const canPay = !closed && !awaitingPrice && !fullyPaid;
   const dpOption = canPay && order.paidAmount === 0 && order.paymentPlan !== "FULL";
   const isSettlement = order.paidAmount > 0;
 
@@ -79,6 +82,14 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
     return () => clearInterval(t);
   }, [closed, qris, router]);
 
+  // Remember this link on the buyer's device (shown on the Lacak Pesanan page)
+  useEffect(() => {
+    if (token === "preview") return;
+    const first = order.items[0];
+    const label = first ? `${first.title}${order.items.length > 1 ? ` +${order.items.length - 1}` : ""}` : "Pertanyaan umum";
+    saveOrderHistory({ code: order.code, token, label: isQuestion ? `Pertanyaan: ${label}` : label, status: order.status });
+  }, [order.code, order.items, order.status, token, isQuestion]);
+
   const loadChat = useCallback(async (): Promise<ChatMsg[] | null> => {
     try {
       const res = await fetch(`/api/shop/orders/${order.code}/messages?t=${token}&_=${Date.now()}`, { cache: "no-store" });
@@ -99,7 +110,7 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
   };
 
   const steps = [
-    { label: order.paymentPlan === "CONSULT" ? "Konsultasi" : "Dipesan", done: true },
+    { label: isQuestion ? "Bertanya" : order.paymentPlan === "CONSULT" ? "Konsultasi" : "Dipesan", done: true },
     { label: order.paidAmount > 0 && !fullyPaid ? "DP dibayar" : "Dibayar", done: order.paidAmount > 0 },
     { label: "Dikerjakan", done: ["DIPROSES", "MENUNGGU_PELUNASAN", "SELESAI"].includes(order.status) && order.paidAmount > 0 },
     { label: "Selesai", done: order.status === "SELESAI" },
@@ -155,13 +166,13 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
               title="Chat dengan admin"
               load={loadChat}
               send={sendChat}
-              emptyHint={order.status === "KONSULTASI" ? "Ceritakan detail tambahan atau kirim link referensi di sini. Admin membalas di chat ini." : "Ada pertanyaan soal pesanan ini? Tulis di sini, admin membalas di chat ini."}
+              emptyHint={awaitingPrice ? "Ceritakan detail tambahan atau kirim link referensi di sini. Admin membalas di chat ini." : "Ada pertanyaan soal pesanan ini? Tulis di sini, admin membalas di chat ini."}
               disabled={order.status === "DIBATALKAN"}
               disabledHint="Pesanan dibatalkan. Hubungi admin lewat WhatsApp kalau ada pertanyaan."
             />
 
-            <section className="px-panel p-5 md:p-7" aria-labelledby="items">
-              <h2 id="items" className="mb-4 font-pixel text-xl">Isi pesanan</h2>
+            {!(isQuestion && order.items.length === 0) && <section className="px-panel p-5 md:p-7" aria-labelledby="items">
+              <h2 id="items" className="mb-4 font-pixel text-xl">{isQuestion ? "Produk yang ditanyakan" : "Isi pesanan"}</h2>
               <ul className="space-y-3 text-sm">
                 {order.items.map((i, idx) => (
                   <li key={idx} className="flex justify-between gap-3 border-b-2 border-dashed border-ink/15 pb-3">
@@ -173,23 +184,26 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
               {order.note && (
                 <div className="mt-4"><p className="text-xs font-semibold text-ink-2">Catatanmu</p><p className="whitespace-pre-line text-sm">{order.note}</p></div>
               )}
-              <p className="mt-4 text-xs text-ink-2">Dipesan {formatDate(new Date(order.createdAt))} atas nama {order.customerName}</p>
-            </section>
+              <p className="mt-4 text-xs text-ink-2">{isQuestion ? "Ditanyakan" : "Dipesan"} {formatDate(new Date(order.createdAt))} atas nama {order.customerName}</p>
+            </section>}
           </div>
 
           <aside className="space-y-6 lg:sticky lg:top-24 lg:h-fit">
             <section className="px-panel bg-gold-l p-5" aria-labelledby="paybox">
               <h2 id="paybox" className="font-pixel text-2xl">Pembayaran</h2>
-              <dl className="mt-4 space-y-2 text-sm">
+              {!isQuestion && <dl className="mt-4 space-y-2 text-sm">
                 <div className="flex justify-between"><dt className="text-ink-2">Cara bayar</dt><dd className="font-semibold">{PLAN_INFO[order.paymentPlan]?.short}</dd></div>
                 {order.totalPrice !== order.subtotal && <div className="flex justify-between"><dt className="text-ink-2">Harga awal</dt><dd className="tabular line-through">{formatRupiah(order.subtotal)}</dd></div>}
-                <div className="flex justify-between"><dt className="text-ink-2">{order.status === "KONSULTASI" ? "Estimasi" : "Total"}</dt><dd className="font-bold tabular">{formatRupiah(order.totalPrice)}</dd></div>
+                <div className="flex justify-between"><dt className="text-ink-2">{awaitingPrice ? "Estimasi" : "Total"}</dt><dd className="font-bold tabular">{formatRupiah(order.totalPrice)}</dd></div>
                 <div className="flex justify-between"><dt className="text-ink-2">Sudah dibayar</dt><dd className="font-bold tabular text-grass-d">{formatRupiah(order.paidAmount)}</dd></div>
                 <div className="flex items-end justify-between border-t-[3px] border-dashed border-ink/30 pt-3"><dt className="font-pixel text-lg">Sisa</dt><dd className="text-3xl font-extrabold tabular">{formatRupiah(remaining)}</dd></div>
-              </dl>
+              </dl>}
 
               <div aria-live="polite">{error && <p role="alert" className="mt-4 bg-redstone-l p-3 text-sm font-semibold text-redstone" style={{ boxShadow: "0 0 0 2px #B8322A" }}>{error}</p>}</div>
 
+              {isQuestion && (
+                <p className="mt-4 flex gap-2 text-sm"><PixelIcon name="chat" size={14} className="mt-0.5 shrink-0" /> Belum ada tagihan. Kalau sudah cocok, admin akan menentukan harga di sini dan kamu bisa bayar lewat QRIS (DP atau penuh).</p>
+              )}
               {order.status === "KONSULTASI" && (
                 <p className="mt-4 flex gap-2 text-sm"><PixelIcon name="clock" size={14} className="mt-0.5 shrink-0" /> Admin akan menentukan harga final. Halaman ini otomatis diperbarui; kamu juga akan dihubungi lewat WhatsApp.</p>
               )}

@@ -7,6 +7,7 @@ import PremiumInvoice from "@/components/shared/PremiumInvoice";
 import { PixelIcon, type PixelIconName } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 import { PageHero } from "@/components/pixel/PageHero";
+import { SavedOrders } from "@/components/chat/SavedOrders";
 
 function TrackOrderContent() {
   const searchParams = useSearchParams();
@@ -26,6 +27,11 @@ function TrackOrderContent() {
 
   const fetchOrder = async (id: string) => {
     if (!id.trim()) return;
+    if (id.trim().toUpperCase().startsWith("ETR-")) {
+      setOrderData(null);
+      setErrorText("Pesanan Toko Minecraft (ETR-...) dibuka lewat link pribadinya. Cek daftar di bawah, atau minta link ke admin lewat WhatsApp.");
+      return;
+    }
     setIsLoading(true);
     setErrorText("");
     setOrderData(null);
@@ -81,7 +87,7 @@ function TrackOrderContent() {
   return (
     <div>
     <PageHero kicker="Quest log" icon="map" title="Lacak pesanan" sprites={["chest", "diamond", "chestGold"]}>
-      Masukkan nomor pesanan (TRX-... atau POS-...) yang ada di struk atau halaman hasil transaksi.
+      Masukkan nomor pesanan top up (TRX-... atau POS-...). Pesanan dan pertanyaan Toko Minecraft dari perangkat ini muncul di bawah.
     </PageHero>
     <div className="container mx-auto px-4 pt-10">
       <div className="mx-auto max-w-2xl">
@@ -111,6 +117,8 @@ function TrackOrderContent() {
             )}
           </div>
         </form>
+
+        <SavedOrders />
 
         {!orderData && !isLoading && !errorText && (
           <div className="mt-10 flex flex-col items-center gap-3 text-center text-ink-2">

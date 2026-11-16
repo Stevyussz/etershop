@@ -10,6 +10,7 @@ import { formatRupiah } from '@/lib/utils'
 import { discountPercent, type ProductVariant } from '@/lib/product'
 import type { SpriteName } from '@/components/pixel/PixelArt'
 import { useMounted } from '@/lib/useMounted'
+import { AskDialog } from '@/components/chat/AskDialog'
 
 const WA = '6285175224481'
 
@@ -42,6 +43,7 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
   const [vIndex, setVIndex] = useState<number>(variants.length ? Math.max(0, firstAvailable) : -1)
   const [qty, setQty] = useState(1)
   const [shared, setShared] = useState(false)
+  const [asking, setAsking] = useState(false)
 
   const variant = vIndex >= 0 ? variants[vIndex] : null
   const unitPrice = variant ? variant.price : product.price
@@ -166,8 +168,11 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
       )}
 
       <div className="mt-4 flex flex-wrap gap-3">
+        <button type="button" onClick={() => setAsking(true)} className="px-btn px-btn-cream px-btn-sm">
+          <PixelIcon name="chat" size={14} /> Tanya dulu
+        </button>
         <button type="button" onClick={askOnWhatsApp} className="px-btn px-btn-cream px-btn-sm">
-          <PixelIcon name="chat" size={14} /> Tanya via WhatsApp
+          <PixelIcon name="phone" size={14} /> WhatsApp
         </button>
         <button type="button" onClick={() => toggleWish(product.id)} aria-pressed={isWishlisted} className="px-btn px-btn-cream px-btn-sm">
           <PixelIcon name={isWishlisted ? 'heart' : 'heartOutline'} size={14} className={isWishlisted ? 'text-redstone' : ''} />
@@ -187,6 +192,7 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
           {soldOut ? 'Stok habis' : <>Beli sekarang · <span className="font-sans font-extrabold tabular">{formatRupiah(total)}</span></>}
         </button>
       </div>
+      <AskDialog open={asking} onClose={() => setAsking(false)} subject={lineTitle} productId={product.id} variantIndex={vIndex >= 0 ? vIndex : null} />
     </div>
   )
 }

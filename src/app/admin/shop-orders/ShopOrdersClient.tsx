@@ -20,6 +20,7 @@ export interface AdminOrder {
 
 const FILTERS: { key: "all" | OrderStatus; label: string }[] = [
   { key: "all", label: "Semua" },
+  { key: "PERTANYAAN", label: "Pertanyaan" },
   { key: "KONSULTASI", label: "Konsultasi" },
   { key: "MENUNGGU_BAYAR", label: "Belum bayar" },
   { key: "DIPROSES", label: "Dikerjakan" },
@@ -51,7 +52,9 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
     } catch { return { ok: false as const, error: "Gagal menghubungi server. Muat ulang halaman." }; }
   }, [order.id]);
   const waText =
-    order.status === "KONSULTASI" || (order.status === "MENUNGGU_BAYAR" && order.paymentPlan === "CONSULT")
+    order.status === "PERTANYAAN"
+      ? `Halo ${order.customerName}, pertanyaanmu di EterShop sudah dibalas. Lihat balasannya di sini:\n${link}`
+      : order.status === "KONSULTASI" || (order.status === "MENUNGGU_BAYAR" && order.paymentPlan === "CONSULT")
       ? `Halo ${order.customerName}, harga pesanan ${order.code} sudah ditentukan. Kamu bisa bayar (DP atau penuh) lewat link ini:\n${link}`
       : order.status === "MENUNGGU_PELUNASAN"
       ? `Halo ${order.customerName}, pesanan ${order.code} sudah siap. Silakan lunasi sisa ${formatRupiah(remaining)} di link ini untuk menerima hasilnya:\n${link}`
@@ -123,9 +126,9 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
             {order.note && <><p className="mt-3 text-xs font-semibold text-ink-2">Catatan pembeli</p><p className="whitespace-pre-line">{order.note}</p></>}
           </section>
 
-          {(order.status === "KONSULTASI" || (order.status === "MENUNGGU_BAYAR" && order.paidAmount === 0)) && (
+          {(order.status === "KONSULTASI" || order.status === "PERTANYAAN" || (order.status === "MENUNGGU_BAYAR" && order.paidAmount === 0)) && (
             <section className="px-flat space-y-3 bg-gold-l p-4">
-              <p className="font-pixel text-lg">{order.status === "KONSULTASI" ? "Tentukan harga final" : "Ubah harga"}</p>
+              <p className="font-pixel text-lg">{order.status === "PERTANYAAN" ? "Cocok? Tentukan harga & jadikan pesanan" : order.status === "KONSULTASI" ? "Tentukan harga final" : "Ubah harga"}</p>
               <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
                 <div>
                   <label htmlFor="od-price" className="mb-1 block text-xs font-semibold">Harga (Rp)</label>
@@ -205,7 +208,7 @@ export default function ShopOrdersClient({ orders, loadFailed, openCode, appUrl,
   }, [orders, filter, q]);
 
   const unreadTotal = orders.reduce((n, o) => n + (o.unread ?? 0), 0);
-  const needsAction = (counts.KONSULTASI ?? 0) + (counts.DIPROSES ?? 0);
+  const needsAction = (counts.PERTANYAAN ?? 0) + (counts.KONSULTASI ?? 0) + (counts.DIPROSES ?? 0);
   const [tgBusy, startTg] = useTransition();
   const [tgMsg, setTgMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const tg = (fn: () => Promise<{ ok: boolean; message?: string }>) => startTg(async () => {
