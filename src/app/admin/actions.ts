@@ -25,9 +25,41 @@ import { verifyAdmin } from "@/lib/auth";
  */
 function requireField(value: string | null | undefined, fieldName: string): string {
   if (!value || value.trim() === "") {
-    throw new Error(`Field '${fieldName}' wajib diisi dan tidak boleh kosong.`);
+    throw new UserError(`${fieldName} wajib diisi.`);
   }
   return value.trim();
+}
+
+/**
+ * Result returned by every mutating admin action. Actions never throw to the client:
+ * in production Next.js hides thrown messages (and a form action that throws crashes the page),
+ * so failures come back as { ok: false, message } instead.
+ */
+export type ActionResult = { ok: true; message?: string } | { ok: false; message: string };
+
+async function safeAction(fn: () => Promise<string | void>): Promise<ActionResult> {
+  try {
+    const message = await fn();
+    return { ok: true, message: message || undefined };
+  } catch (err: any) {
+    if (err?.code === "P2002") return { ok: false, message: "Data dengan nilai yang sama sudah ada (misalnya slug kategori). Gunakan nilai lain." };
+    if (err?.code === "P2025") return { ok: false, message: "Data tidak ditemukan. Mungkin sudah dihapus. Muat ulang halaman." };
+    if (err?.code === "P2023") return { ok: false, message: "ID data tidak valid." };
+    const msg = typeof err?.message === "string" ? err.message : "";
+    if (msg.startsWith("Unauthorized")) return { ok: false, message: "Sesi admin berakhir. Silakan login ulang." };
+    // Messages we wrote ourselves are safe to show; anything else gets a generic text
+    if (err instanceof UserError) return { ok: false, message: msg };
+    console.error("[AdminAction] Unexpected error:", err);
+    return { ok: false, message: "Terjadi kesalahan server. Coba lagi sebentar." };
+  }
+}
+
+/** Validation error whose message is meant for the admin. */
+class UserError extends Error {}
+
+/** Turns "Server Hosting!" into "server-hosting". */
+function toSlug(text: string) {
+  return text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 }
 
 // ─────────────────────────────────────────────
@@ -40,29 +72,24 @@ function requireField(value: string | null | undefined, fieldName: string): stri
  * @param formData - Must contain: `name` (string), `slug` (string, URL-safe).
  * @throws If name or slug is missing, or if the slug is already in use.
  */
-export async function createCategory(formData: FormData): Promise<void> {
-  await verifyAdmin();
+export async function createCategory(formData: FormData): Promise<ActionResult> {
+  return safeAction(async () => {
+    await verifyAdmin();
+    const name = requireField(formData.get("name") as string, "Nama kategori");
+    // Slug is optional: derived from the name, and always normalised to a URL-safe form
+    const slug = toSlug(((formData.get("slug") as string) || "").trim() || name);
+    if (!slug) throw new UserError("Nama atau slug harus berisi huruf atau angka.");
 
-  const name = requireField(formData.get("name") as string, "Nama Kategori");
-  const slug = requireField(formData.get("slug") as string, "Slug");
+    const existing = await prisma.category.findUnique({ where: { slug } });
+    if (existing) throw new UserError(`Slug "${slug}" sudah dipakai kategori "${existing.name}". Pakai nama atau slug lain.`);
 
-  // Ensure slug is URL-safe (lowercase, hyphens only)
-  if (!/^[a-z0-9-]+$/.test(slug)) {
-    throw new Error("Slug hanya boleh mengandung huruf kecil, angka, dan tanda hubung (-).");
-  }
-
-  try {
     await prisma.category.create({ data: { name, slug } });
-  } catch (err: any) {
-    // Prisma throws a specific error code for unique constraint violations
-    if (err.code === "P2002") {
-      throw new Error(`Slug '${slug}' sudah dipakai. Gunakan slug yang berbeda.`);
-    }
-    throw err;
-  }
-
-  revalidatePath("/admin/categories");
-  revalidatePath("/shop");
+    revalidatePath("/admin/categories");
+    revalidatePath("/admin/shop-products");
+    revalidatePath("/shop");
+    revalidatePath("/");
+    return `Kategori "${name}" ditambahkan.`;
+  });
 }
 
 /**
@@ -72,21 +99,20 @@ export async function createCategory(formData: FormData): Promise<void> {
  * @param id - The MongoDB ObjectId of the category to delete.
  * @throws If the category has active products.
  */
-export async function deleteCategory(id: string): Promise<void> {
-  await verifyAdmin();
-
-  const productCount = await prisma.product.count({ where: { categoryId: id } });
-
-  if (productCount > 0) {
-    throw new Error(
-      `Tidak bisa menghapus kategori yang masih memiliki ${productCount} produk. Hapus atau pindahkan produknya terlebih dahulu.`
-    );
-  }
-
-  await prisma.category.delete({ where: { id } });
-
-  revalidatePath("/admin/categories");
-  revalidatePath("/shop");
+export async function deleteCategory(id: string): Promise<ActionResult> {
+  return safeAction(async () => {
+    await verifyAdmin();
+    const productCount = await prisma.product.count({ where: { categoryId: id } });
+    if (productCount > 0) {
+      throw new UserError(`Kategori masih punya ${productCount} produk. Pindahkan atau hapus produknya dulu.`);
+    }
+    await prisma.category.delete({ where: { id } });
+    revalidatePath("/admin/categories");
+    revalidatePath("/admin/shop-products");
+    revalidatePath("/shop");
+    revalidatePath("/");
+    return "Kategori dihapus.";
+  });
 }
 
 // ─────────────────────────────────────────────
@@ -108,17 +134,17 @@ function readProductForm(formData: FormData) {
     const raw = (formData.get(key) as string | null)?.trim();
     if (!raw) return null;
     const n = Number(raw);
-    if (!Number.isFinite(n) || n < 0) throw new Error(`Nilai '${key}' tidak valid.`);
+    if (!Number.isFinite(n) || n < 0) throw new UserError(`Nilai '${key}' tidak valid.`);
     return n;
   };
 
   const price = num("price");
-  if (price === null) throw new Error("Harga wajib diisi.");
+  if (price === null) throw new UserError("Harga wajib diisi.");
   const originalPrice = num("originalPrice");
 
   const stockRaw = (formData.get("stock") as string | null)?.trim();
   const stock = stockRaw ? parseInt(stockRaw, 10) : -1;
-  if (!Number.isInteger(stock) || stock < -1) throw new Error("Stok tidak valid. Gunakan -1 untuk tidak terbatas.");
+  if (!Number.isInteger(stock) || stock < -1) throw new UserError("Stok tidak valid. Gunakan -1 untuk tidak terbatas.");
 
   const soldCount = Math.floor(num("soldCount") ?? 0);
 
@@ -130,8 +156,8 @@ function readProductForm(formData: FormData) {
   const rawVariants = (formData.get("variantsJson") as string | null)?.trim();
   if (rawVariants) {
     let parsed: unknown;
-    try { parsed = JSON.parse(rawVariants); } catch { throw new Error("Data varian rusak. Coba isi ulang."); }
-    if (!Array.isArray(parsed)) throw new Error("Data varian tidak valid.");
+    try { parsed = JSON.parse(rawVariants); } catch { throw new UserError("Data varian rusak. Coba isi ulang."); }
+    if (!Array.isArray(parsed)) throw new UserError("Data varian tidak valid.");
     const clean = parsed
       .map((v: any) => ({
         name: String(v?.name ?? "").trim().slice(0, 60),
@@ -141,7 +167,7 @@ function readProductForm(formData: FormData) {
       }))
       .filter((v) => v.name);
     for (const v of clean) {
-      if (!Number.isFinite(v.price) || v.price < 0) throw new Error(`Harga varian "${v.name}" tidak valid.`);
+      if (!Number.isFinite(v.price) || v.price < 0) throw new UserError(`Harga varian "${v.name}" tidak valid.`);
     }
     variantsJson = clean.length ? JSON.stringify(clean.slice(0, 20)) : null;
   }
@@ -172,26 +198,35 @@ function revalidateShop(id?: string) {
 }
 
 /** Creates a new shop product (non-topup). */
-export async function createProduct(formData: FormData): Promise<void> {
-  await verifyAdmin();
-  const data = readProductForm(formData);
-  await prisma.product.create({ data });
-  revalidateShop();
+export async function createProduct(formData: FormData): Promise<ActionResult> {
+  return safeAction(async () => {
+    await verifyAdmin();
+    const data = readProductForm(formData);
+    await prisma.product.create({ data });
+    revalidateShop();
+    return "Produk ditambahkan dan langsung tampil di Toko.";
+  });
 }
 
 /** Updates every field of an existing shop product. */
-export async function updateProduct(id: string, formData: FormData): Promise<void> {
-  await verifyAdmin();
-  const data = readProductForm(formData);
-  await prisma.product.update({ where: { id }, data });
-  revalidateShop(id);
+export async function updateProduct(id: string, formData: FormData): Promise<ActionResult> {
+  return safeAction(async () => {
+    await verifyAdmin();
+    const data = readProductForm(formData);
+    await prisma.product.update({ where: { id }, data });
+    revalidateShop(id);
+    return "Perubahan produk disimpan.";
+  });
 }
 
 /** Marks or unmarks a product as featured (shown first on the home page). */
-export async function toggleProductFeatured(id: string, isFeatured: boolean): Promise<void> {
-  await verifyAdmin();
-  await prisma.product.update({ where: { id }, data: { isFeatured } });
-  revalidateShop(id);
+export async function toggleProductFeatured(id: string, isFeatured: boolean): Promise<ActionResult> {
+  return safeAction(async () => {
+    await verifyAdmin();
+    await prisma.product.update({ where: { id }, data: { isFeatured } });
+    revalidateShop(id);
+    return isFeatured ? "Ditandai unggulan." : "Dihapus dari unggulan.";
+  });
 }
 
 /**
@@ -199,10 +234,13 @@ export async function toggleProductFeatured(id: string, isFeatured: boolean): Pr
  *
  * @param id - The MongoDB ObjectId of the product to delete.
  */
-export async function deleteProduct(id: string): Promise<void> {
-  await verifyAdmin();
-  await prisma.product.delete({ where: { id } });
-  revalidateShop();
+export async function deleteProduct(id: string): Promise<ActionResult> {
+  return safeAction(async () => {
+    await verifyAdmin();
+    await prisma.product.delete({ where: { id } });
+    revalidateShop();
+    return "Produk dihapus.";
+  });
 }
 
 /**
@@ -212,15 +250,14 @@ export async function deleteProduct(id: string): Promise<void> {
  * @param id - The MongoDB ObjectId of the product.
  * @param stock - The new stock count. Use -1 for unlimited.
  */
-export async function updateProductStock(id: string, stock: number): Promise<void> {
-  await verifyAdmin();
-
-  if (!Number.isInteger(stock) || stock < -1) {
-    throw new Error("Nilai stok tidak valid. Gunakan -1 untuk stok tidak terbatas.");
-  }
-
-  await prisma.product.update({ where: { id }, data: { stock } });
-  revalidateShop(id);
+export async function updateProductStock(id: string, stock: number): Promise<ActionResult> {
+  return safeAction(async () => {
+    await verifyAdmin();
+    if (!Number.isInteger(stock) || stock < -1) throw new UserError("Stok tidak valid. Gunakan -1 untuk tidak terbatas.");
+    await prisma.product.update({ where: { id }, data: { stock } });
+    revalidateShop(id);
+    return "Stok diperbarui.";
+  });
 }
 
 /**
@@ -229,10 +266,13 @@ export async function updateProductStock(id: string, stock: number): Promise<voi
  * @param id - The MongoDB ObjectId of the product.
  * @param isActive - The new active state.
  */
-export async function toggleProductActive(id: string, isActive: boolean): Promise<void> {
-  await verifyAdmin();
-  await prisma.product.update({ where: { id }, data: { isActive } });
-  revalidateShop(id);
+export async function toggleProductActive(id: string, isActive: boolean): Promise<ActionResult> {
+  return safeAction(async () => {
+    await verifyAdmin();
+    await prisma.product.update({ where: { id }, data: { isActive } });
+    revalidateShop(id);
+    return isActive ? "Produk ditampilkan di toko." : "Produk disembunyikan.";
+  });
 }
 
 // ─────────────────────────────────────────────
@@ -245,7 +285,8 @@ export async function toggleProductActive(id: string, isActive: boolean): Promis
  *
  * @param formData - All optional settings fields from the settings form.
  */
-export async function updateSiteSettings(formData: FormData): Promise<void> {
+export async function updateSiteSettings(formData: FormData): Promise<ActionResult> {
+  return safeAction(async () => {
   await verifyAdmin();
 
   const popupImageUrl = (formData.get("popupImageUrl") as string) || null;
@@ -284,6 +325,8 @@ export async function updateSiteSettings(formData: FormData): Promise<void> {
   revalidatePath("/shop");
   revalidatePath("/admin");
   revalidatePath("/topup");
+  return "Pengaturan disimpan.";
+  });
 }
 
 
@@ -401,10 +444,13 @@ export async function manualProcessOrder(orderId: string): Promise<{ success: bo
  * Manually revalidates the Digiflazz balance cache.
  * This triggers a fresh API call via the Fixie proxy.
  */
-export async function refreshDigiflazzBalance(): Promise<void> {
-  await verifyAdmin();
-  // Revalidate the cached Digiflazz balance so the next dashboard load fetches fresh data
-  revalidateTag("digiflazz-balance", "default");
+export async function refreshDigiflazzBalance(): Promise<ActionResult> {
+  return safeAction(async () => {
+    await verifyAdmin();
+    // Revalidate the cached Digiflazz balance so the next dashboard load fetches fresh data
+    revalidateTag("digiflazz-balance", "default");
+    return "Saldo dimuat ulang.";
+  });
 }
 
 

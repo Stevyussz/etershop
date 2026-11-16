@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  createProduct, updateProduct, deleteProduct, toggleProductActive, toggleProductFeatured,
+  createProduct, updateProduct, deleteProduct, toggleProductActive, toggleProductFeatured, type ActionResult,
 } from "../actions";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite, spriteForCategory } from "@/components/pixel/PixelArt";
@@ -108,11 +108,11 @@ function ProductEditor({
 
     startTransition(async () => {
       try {
-        if (product) await updateProduct(product.id, formData);
-        else await createProduct(formData);
-        onSaved(isEdit ? "Perubahan produk disimpan." : "Produk ditambahkan dan langsung tampil di Toko.");
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Gagal menyimpan. Coba lagi.");
+        const res = product ? await updateProduct(product.id, formData) : await createProduct(formData);
+        if (res.ok) onSaved(res.message ?? "Tersimpan.");
+        else setError(res.message);
+      } catch {
+        setError("Gagal menghubungi server. Kalau halaman ini lama terbuka, sesi admin mungkin berakhir: muat ulang lalu login lagi.");
       }
     });
   };
@@ -316,16 +316,20 @@ export default function ShopProductsClient({
   const [status, setStatus] = useState<StatusFilter>("all");
   const [sort, setSort] = useState<SortKey>("newest");
 
-  const run = (id: string, fn: () => Promise<void>, ok: string) => {
+  const run = (id: string, fn: () => Promise<ActionResult>, ok: string) => {
     setMessage(null);
     setBusyId(id);
     startTransition(async () => {
       try {
-        await fn();
-        setMessage({ tone: "ok", text: ok });
-        router.refresh();
-      } catch (e) {
-        setMessage({ tone: "error", text: e instanceof Error ? e.message : "Gagal. Coba lagi." });
+        const res = await fn();
+        if (res.ok) {
+          setMessage({ tone: "ok", text: ok });
+          router.refresh();
+        } else {
+          setMessage({ tone: "error", text: res.message });
+        }
+      } catch {
+        setMessage({ tone: "error", text: "Gagal menghubungi server. Kalau halaman ini lama terbuka, sesi admin mungkin berakhir: muat ulang lalu login lagi." });
       } finally {
         setBusyId(null);
       }

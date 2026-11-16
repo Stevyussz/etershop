@@ -18,6 +18,9 @@ import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Note: do NOT exempt requests by the "next-action" header. Any client can send it, and admin pages
+  // rely on this check, so an exemption would expose them. Expired sessions surface in the UI as a
+  // "reload / login again" message instead.
   if (pathname.startsWith("/admin/login") || pathname.startsWith("/api/")) {
     return NextResponse.next();
   }

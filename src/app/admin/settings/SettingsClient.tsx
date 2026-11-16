@@ -272,7 +272,7 @@ export default function SettingsClient({
   action,
 }: {
   settings: any;
-  action: (formData: FormData) => Promise<void>;
+  action: (formData: FormData) => Promise<{ ok: boolean; message?: string }>;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [isPending, startTransition] = useTransition();
@@ -343,10 +343,11 @@ export default function SettingsClient({
 
     startTransition(async () => {
       try {
-        await action(formData);
-        setToast({ type: "success", msg: "Pengaturan berhasil disimpan! ✓" });
+        const res = await action(formData);
+        if (res.ok) setToast({ type: "success", msg: "Pengaturan berhasil disimpan." });
+        else setToast({ type: "error", msg: res.message ?? "Gagal menyimpan. Coba lagi." });
       } catch {
-        setToast({ type: "error", msg: "Gagal menyimpan. Coba lagi." });
+        setToast({ type: "error", msg: "Gagal menghubungi server. Kalau halaman ini lama terbuka, sesi admin mungkin berakhir: muat ulang lalu login lagi." });
       } finally {
         setTimeout(() => setToast(null), 3500);
       }
