@@ -8,12 +8,14 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetDescription, SheetC
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite } from '@/components/pixel/PixelArt'
 import { formatRupiah } from '@/lib/utils'
+import { useMounted } from '@/lib/useMounted'
 
 export function CartSheet() {
   const { items, removeItem, updateQuantity, clearCart, totalPrice } = useCartStore()
   const [isOpen, setIsOpen] = useState(false)
+  const mounted = useMounted()
 
-  const itemCount = items.reduce((total, item) => total + item.quantity, 0)
+  const itemCount = mounted ? items.reduce((total, item) => total + item.quantity, 0) : 0
   const subtotal = totalPrice()
 
   const handleCheckout = () => {

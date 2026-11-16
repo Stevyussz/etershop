@@ -26,7 +26,14 @@ model Product {
   isFeatured    Boolean  @default(false)
   isActive      Boolean  @default(true)
   stock         Int      @default(-1)
-  
+
+  // Marketplace-style detail fields (all optional, no migration needed on MongoDB)
+  images        String[] @default([])  // extra gallery images, shown after imageUrl
+  variantsJson  String?                 // JSON: [{ name, price, originalPrice?, stock? }]
+  features      String?                 // "What you get", one item per line
+  processTime   String?                 // e.g. "1-2 hari kerja"
+  soldCount     Int      @default(0)    // entered by admin from real sales
+
   categoryId  String   @db.ObjectId
   category    Category @relation(fields: [categoryId], references: [id])
 

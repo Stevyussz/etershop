@@ -1,0 +1,42 @@
+/**
+ * Internal preview of the product detail layout with sample data (no database writes).
+ * Disabled unless ENABLE_MOCKUPS=1; returns 404 in production.
+ */
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ProductView, type ProductViewData } from "@/components/product/ProductView";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Pratinjau produk", robots: { index: false, follow: false } };
+
+const SAMPLE: ProductViewData = {
+  id: "000000000000000000000000",
+  title: "[PRATINJAU] Hosting Minecraft Performance",
+  description:
+    "Contoh deskripsi untuk melihat tata letak halaman produk.\nIsi teks ini diganti dengan deskripsi asli dari admin.",
+  price: 25000,
+  originalPrice: 35000,
+  imageUrl: "/covers/hosting-minecraft.png",
+  images: ["/covers/jasa-setup-server.png", "/covers/realms.png"],
+  variantsJson: JSON.stringify([
+    { name: "2GB", price: 25000, originalPrice: 35000 },
+    { name: "4GB", price: 45000 },
+    { name: "8GB", price: 80000, stock: 0 },
+  ]),
+  features: "Contoh poin pertama\nContoh poin kedua\nContoh poin ketiga",
+  processTime: "1-2 hari kerja",
+  soldCount: 0,
+  isFeatured: true,
+  stock: -1,
+  category: { name: "Hosting", slug: "hosting" },
+};
+
+const RELATED = [
+  { ...SAMPLE, id: "000000000000000000000001", title: "[PRATINJAU] Skin Custom", imageUrl: "/covers/skin-minecraft.png", variantsJson: null, price: 15000, originalPrice: null, category: { name: "Skin", slug: "skin" } },
+  { ...SAMPLE, id: "000000000000000000000002", title: "[PRATINJAU] Addon Custom", imageUrl: null, variantsJson: null, price: 30000, originalPrice: 40000, category: { name: "Addon", slug: "addon" } },
+];
+
+export default function ProductPreview() {
+  if (process.env.ENABLE_MOCKUPS !== "1") notFound();
+  return <ProductView product={SAMPLE} related={RELATED} />;
+}

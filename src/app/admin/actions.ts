@@ -94,41 +94,104 @@ export async function deleteCategory(id: string): Promise<void> {
 // ─────────────────────────────────────────────
 
 /**
- * Creates a new general product (non-topup).
- *
- * @param formData - Must contain: `title`, `description`, `price`, `categoryId`.
- *                   Optional: `originalPrice`, `imageUrl`, `isFeatured`, `isActive`, `stock`.
- * @throws If required fields are missing or price is not a valid number.
+ * Reads and validates the shop product form shared by create and update.
+ * Required: title, description, price, categoryId.
+ * Optional: originalPrice, imageUrl, images (one URL per line), variantsJson,
+ * features (one per line), processTime, soldCount, stock, isFeatured, isActive.
  */
-export async function createProduct(formData: FormData): Promise<void> {
-  await verifyAdmin();
-
+function readProductForm(formData: FormData) {
   const title = requireField(formData.get("title") as string, "Judul Produk");
   const description = requireField(formData.get("description") as string, "Deskripsi");
   const categoryId = requireField(formData.get("categoryId") as string, "Kategori");
 
-  const price = parseFloat(formData.get("price") as string);
-  if (isNaN(price) || price < 0) {
-    throw new Error("Harga tidak valid. Masukkan angka yang benar.");
+  const num = (key: string) => {
+    const raw = (formData.get(key) as string | null)?.trim();
+    if (!raw) return null;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0) throw new Error(`Nilai '${key}' tidak valid.`);
+    return n;
+  };
+
+  const price = num("price");
+  if (price === null) throw new Error("Harga wajib diisi.");
+  const originalPrice = num("originalPrice");
+
+  const stockRaw = (formData.get("stock") as string | null)?.trim();
+  const stock = stockRaw ? parseInt(stockRaw, 10) : -1;
+  if (!Number.isInteger(stock) || stock < -1) throw new Error("Stok tidak valid. Gunakan -1 untuk tidak terbatas.");
+
+  const soldCount = Math.floor(num("soldCount") ?? 0);
+
+  const images = ((formData.get("images") as string | null) ?? "")
+    .split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 8);
+
+  // Variants arrive as JSON from the editor; re-validate on the server
+  let variantsJson: string | null = null;
+  const rawVariants = (formData.get("variantsJson") as string | null)?.trim();
+  if (rawVariants) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(rawVariants); } catch { throw new Error("Data varian rusak. Coba isi ulang."); }
+    if (!Array.isArray(parsed)) throw new Error("Data varian tidak valid.");
+    const clean = parsed
+      .map((v: any) => ({
+        name: String(v?.name ?? "").trim().slice(0, 60),
+        price: Number(v?.price),
+        originalPrice: v?.originalPrice !== "" && v?.originalPrice != null ? Number(v.originalPrice) : null,
+        stock: v?.stock !== "" && v?.stock != null ? Math.floor(Number(v.stock)) : null,
+      }))
+      .filter((v) => v.name);
+    for (const v of clean) {
+      if (!Number.isFinite(v.price) || v.price < 0) throw new Error(`Harga varian "${v.name}" tidak valid.`);
+    }
+    variantsJson = clean.length ? JSON.stringify(clean.slice(0, 20)) : null;
   }
 
-  const originalPriceRaw = formData.get("originalPrice") as string;
-  const originalPrice = originalPriceRaw ? parseFloat(originalPriceRaw) : null;
+  return {
+    title,
+    description,
+    categoryId,
+    price,
+    originalPrice,
+    imageUrl: ((formData.get("imageUrl") as string | null) ?? "").trim() || null,
+    images,
+    variantsJson,
+    features: ((formData.get("features") as string | null) ?? "").trim() || null,
+    processTime: ((formData.get("processTime") as string | null) ?? "").trim() || null,
+    soldCount,
+    stock,
+    isFeatured: formData.get("isFeatured") === "on",
+    isActive: formData.get("isActive") !== "off",
+  };
+}
 
-  const imageUrl = (formData.get("imageUrl") as string) || null;
-  const isFeatured = formData.get("isFeatured") === "on";
-  const isActive = formData.get("isActive") !== "off"; // Default to active
-
-  const stockRaw = formData.get("stock") as string;
-  const stock = stockRaw ? parseInt(stockRaw, 10) : -1; // -1 = unlimited
-
-  await prisma.product.create({
-    data: { title, description, price, originalPrice, imageUrl, isFeatured, isActive, stock, categoryId },
-  });
-
-  revalidatePath("/admin/products");
+function revalidateShop(id?: string) {
+  revalidatePath("/admin/shop-products");
   revalidatePath("/shop");
   revalidatePath("/");
+  if (id) revalidatePath(`/product/${id}`);
+}
+
+/** Creates a new shop product (non-topup). */
+export async function createProduct(formData: FormData): Promise<void> {
+  await verifyAdmin();
+  const data = readProductForm(formData);
+  await prisma.product.create({ data });
+  revalidateShop();
+}
+
+/** Updates every field of an existing shop product. */
+export async function updateProduct(id: string, formData: FormData): Promise<void> {
+  await verifyAdmin();
+  const data = readProductForm(formData);
+  await prisma.product.update({ where: { id }, data });
+  revalidateShop(id);
+}
+
+/** Marks or unmarks a product as featured (shown first on the home page). */
+export async function toggleProductFeatured(id: string, isFeatured: boolean): Promise<void> {
+  await verifyAdmin();
+  await prisma.product.update({ where: { id }, data: { isFeatured } });
+  revalidateShop(id);
 }
 
 /**
@@ -139,10 +202,7 @@ export async function createProduct(formData: FormData): Promise<void> {
 export async function deleteProduct(id: string): Promise<void> {
   await verifyAdmin();
   await prisma.product.delete({ where: { id } });
-
-  revalidatePath("/admin/products");
-  revalidatePath("/shop");
-  revalidatePath("/");
+  revalidateShop();
 }
 
 /**
@@ -160,9 +220,7 @@ export async function updateProductStock(id: string, stock: number): Promise<voi
   }
 
   await prisma.product.update({ where: { id }, data: { stock } });
-
-  revalidatePath("/admin/products");
-  revalidatePath("/shop");
+  revalidateShop(id);
 }
 
 /**
@@ -174,9 +232,7 @@ export async function updateProductStock(id: string, stock: number): Promise<voi
 export async function toggleProductActive(id: string, isActive: boolean): Promise<void> {
   await verifyAdmin();
   await prisma.product.update({ where: { id }, data: { isActive } });
-
-  revalidatePath("/admin/products");
-  revalidatePath("/shop");
+  revalidateShop(id);
 }
 
 // ─────────────────────────────────────────────

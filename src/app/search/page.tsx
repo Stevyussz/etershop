@@ -69,7 +69,7 @@ export default async function SearchPage(props: { searchParams: Promise<{ q?: st
         ) : (
           <>
             <p className="mb-4 text-sm text-ink-2" aria-live="polite">{products.length} item ditemukan</p>
-            <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 xl:grid-cols-4">
               {products.map((p: any) => <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />)}
             </div>
           </>

@@ -127,7 +127,7 @@ export default async function Home() {
             </div>
             <Link href="/shop" className="px-btn px-btn-cream px-btn-sm">Semua produk <PixelIcon name="arrow" rotate={180} size={10} /></Link>
           </div>
-          <div className="mt-8 grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 xl:grid-cols-4">
             {featured.map(p => <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />)}
           </div>
         </section>

@@ -24,6 +24,11 @@ export function PixelDialog({
   align?: "center" | "bottom";
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Keep the latest callbacks without re-running the focus effect on every render
+  const onCloseRef = useRef(onClose);
+  const escRef = useRef(closeOnEscape);
+  onCloseRef.current = onClose;
+  escRef.current = closeOnEscape;
 
   useEffect(() => {
     if (!open) return;
@@ -36,9 +41,9 @@ export function PixelDialog({
     (focusables()[0] ?? node)?.focus();
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && closeOnEscape) {
+      if (e.key === "Escape" && escRef.current) {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== "Tab") return;
@@ -62,7 +67,7 @@ export function PixelDialog({
       document.body.style.overflow = prevOverflow;
       opener?.focus?.();
     };
-  }, [open, onClose, closeOnEscape]);
+  }, [open]);
 
   if (!open) return null;
 

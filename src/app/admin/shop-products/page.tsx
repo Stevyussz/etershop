@@ -1,38 +1,41 @@
 /**
- * Admin page for Minecraft shop products (Product model), using the existing
- * server actions in ../actions.ts (createProduct, deleteProduct, updateProductStock, toggleProductActive).
+ * Admin catalog manager for Minecraft shop products (Product model).
  */
 import prisma from "@/lib/prisma";
-import ShopProductsClient from "./ShopProductsClient";
+import ShopProductsClient, { type AdminProduct } from "./ShopProductsClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function ShopProductsPage() {
   let categories: { id: string; name: string }[] = [];
-  let products: {
-    id: string;
-    title: string;
-    price: number;
-    originalPrice: number | null;
-    imageUrl: string | null;
-    isFeatured: boolean;
-    isActive: boolean;
-    stock: number;
-    category: { name: string };
-  }[] = [];
+  let products: AdminProduct[] = [];
   let failed = false;
 
   try {
-    [categories, products] = await Promise.all([
+    const [cats, rows] = await Promise.all([
       prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
-      prisma.product.findMany({
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true, title: true, price: true, originalPrice: true, imageUrl: true,
-          isFeatured: true, isActive: true, stock: true, category: { select: { name: true } },
-        },
-      }),
+      prisma.product.findMany({ orderBy: { createdAt: "desc" }, include: { category: { select: { name: true } } } }),
     ]);
+    categories = cats;
+    products = rows.map((p) => ({
+      id: p.id,
+      title: p.title,
+      description: p.description,
+      price: p.price,
+      originalPrice: p.originalPrice,
+      imageUrl: p.imageUrl,
+      images: p.images ?? [],
+      variantsJson: p.variantsJson,
+      features: p.features,
+      processTime: p.processTime,
+      soldCount: p.soldCount ?? 0,
+      isFeatured: p.isFeatured,
+      isActive: p.isActive,
+      stock: p.stock,
+      categoryId: p.categoryId,
+      categoryName: p.category.name,
+      createdAt: p.createdAt.toISOString(),
+    }));
   } catch (e) {
     console.error("[ShopProducts] DB error:", e);
     failed = true;

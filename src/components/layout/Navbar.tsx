@@ -7,6 +7,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { CartSheet } from '@/components/cart/CartSheet'
 import { PixelIcon, type PixelIconName } from '@/components/pixel/PixelIcon'
 import { useWishlistStore } from '@/lib/wishlistStore'
+import { useMounted } from '@/lib/useMounted'
 
 const navLinks: { href: string; label: string; icon: PixelIconName; external?: boolean }[] = [
   { href: '/topup', label: 'Top Up', icon: 'bolt' },
@@ -30,7 +31,9 @@ export function Navbar() {
   const searchRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
   const pathname = usePathname()
-  const wishlistCount = useWishlistStore(s => s.ids.length)
+  const mounted = useMounted()
+  const storedWishlist = useWishlistStore(s => s.ids.length)
+  const wishlistCount = mounted ? storedWishlist : 0
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus()

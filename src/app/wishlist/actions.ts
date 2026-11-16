@@ -20,6 +20,8 @@ export async function getWishlistProducts(ids: string[]) {
       imageUrl: p.imageUrl,
       isFeatured: p.isFeatured,
       stock: p.stock ?? -1,
+      soldCount: p.soldCount ?? 0,
+      variantsJson: p.variantsJson,
       category: { name: p.category.name, slug: p.category.slug },
     }));
   } catch {

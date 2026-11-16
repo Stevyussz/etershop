@@ -8,11 +8,14 @@ import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite } from '@/components/pixel/PixelArt'
 import { getWishlistProducts } from './actions'
 import { PageHero } from '@/components/pixel/PageHero'
+import { useMounted } from '@/lib/useMounted'
 
 type WishProduct = NonNullable<Awaited<ReturnType<typeof getWishlistProducts>>>[number]
 
 export default function WishlistPage() {
-  const ids = useWishlistStore(s => s.ids)
+  const mounted = useMounted()
+  const storedIds = useWishlistStore(s => s.ids)
+  const ids = mounted ? storedIds : []
   const clear = useWishlistStore(s => s.clear)
   const [products, setProducts] = useState<WishProduct[] | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -20,6 +23,7 @@ export default function WishlistPage() {
 
   useEffect(() => {
     let cancelled = false
+    if (!mounted) return
     if (ids.length === 0) { setProducts([]); setState('ready'); return }
     setState('loading')
     getWishlistProducts(ids).then(res => {
@@ -30,7 +34,7 @@ export default function WishlistPage() {
     })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [key, mounted])
 
   const missing = state === 'ready' && products ? ids.length - products.length : 0
 
@@ -50,7 +54,7 @@ export default function WishlistPage() {
 
       <div className="mt-10" aria-live="polite">
         {state === 'loading' && (
-          <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 xl:grid-cols-4" aria-busy="true">
             {Array.from({ length: Math.min(ids.length || 3, 6) }).map((_, i) => (
               <div key={i} className="px-flat"><div className="aspect-video animate-pulse bg-slot" /><div className="h-40 animate-pulse border-t-[3px] border-ink bg-panel-2" /></div>
             ))}
@@ -81,7 +85,7 @@ export default function WishlistPage() {
             <p className="mb-4 text-sm text-ink-2">
               {products.length} item tersimpan{missing > 0 ? `, ${missing} sudah tidak tersedia` : ''}
             </p>
-            <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 xl:grid-cols-4">
               {products.map(p => <ProductCard key={p.id} product={p} />)}
             </div>
           </>
