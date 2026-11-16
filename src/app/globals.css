@@ -457,6 +457,13 @@
   .tabular { font-variant-numeric: tabular-nums; }
 }
 
+/* Admin forms: make every text field read as an input on the cream UI */
+.admin-scope :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+  background-color: #ffffff;
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+
 /* Item "bob" on hover: stepped so it reads as pixel motion, not a smooth float */
 @keyframes px-bob {
   0%, 100% { transform: translateY(0); }

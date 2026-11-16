@@ -16,10 +16,10 @@ export default async function AdminGamesPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h2 className="text-3xl font-black text-white flex items-center gap-3">
-          <Gamepad2 className="w-8 h-8 text-blue-500" /> Branding Game
+        <h2 className="px-title px-title-shadow text-3xl md:text-4xl text-ink flex items-center gap-3">
+          <Gamepad2 className="w-8 h-8 text-grass-d" /> Branding Game
         </h2>
-        <p className="text-slate-500 font-medium">
+        <p className="text-ink-2 font-medium">
           Kelola judul tampilan, kategori, dan gambar cover untuk setiap brand game yang masuk dari Digiflazz.
         </p>
       </div>

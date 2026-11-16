@@ -14,6 +14,7 @@ import {
   ChevronRight, Smartphone, Monitor, Gift
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { PixelCover, coverForTopup } from "@/components/pixel/PixelCover";
 
 interface BrandData {
   brand: string;
@@ -66,13 +67,13 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
     <div className="space-y-6">
       {/* Search Bar */}
       <div className="relative max-w-md group">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-blue-400 transition-colors" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-ink-2 group-focus-within:text-grass-d transition-colors" />
         <input 
           type="text"
           placeholder="Cari brand game..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-[#111823] border border-white/10 text-white pl-12 pr-4 py-3.5 rounded-2xl focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/50 transition-all shadow-xl"
+          className="w-full bg-panel px-flat text-ink pl-12 pr-4 py-3.5 rounded-2xl focus:outline-none focus:border-grass-d focus:ring-1 focus:ring-gold/50 transition-all "
         />
       </div>
 
@@ -85,10 +86,10 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
           return (
             <div 
               key={item.brand}
-              className="group bg-[#111823] border border-white/5 rounded-3xl overflow-hidden hover:border-blue-500/30 transition-all hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.5)] flex flex-col"
+              className="group bg-panel px-flat rounded-3xl overflow-hidden hover:border-grass transition-all flex flex-col"
             >
               {/* Image Preview Area */}
-              <div className="aspect-[3/4] relative bg-[#0a0f16] overflow-hidden">
+              <div className="aspect-[3/4] relative bg-panel-2 overflow-hidden">
                 {hasImage ? (
                   <Image 
                     src={config.imageUrl!} 
@@ -98,18 +99,18 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                   />
                 ) : (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-700 bg-gradient-to-b from-white/5 to-transparent">
-                    <ImageIcon className="w-12 h-12 mb-2 opacity-20" />
-                    <span className="text-[10px] uppercase font-black tracking-widest opacity-30">No Cover Image</span>
+                  <div className="absolute inset-0">
+                    <PixelCover kind={coverForTopup(config?.category || "Games")} ratio="3/4" className="h-full w-full" />
+                    <span className="px-chip absolute bottom-3 left-3 bg-panel text-xs">Belum ada cover, pakai default</span>
                   </div>
                 )}
                 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#111823] via-transparent to-transparent opacity-60" />
+                <div className="absolute inset-0 via-transparent to-transparent opacity-60" />
 
                 {/* Edit Overlay */}
                 <button 
                   onClick={() => setEditingBrand(JSON.parse(JSON.stringify(item)))}
-                  className="absolute top-4 right-4 w-10 h-10 rounded-full bg-blue-600/90 backdrop-blur-md text-white flex items-center justify-center shadow-lg opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all"
+                  className="absolute top-4 right-4 w-10 h-10 rounded-full bg-[#E8F5DF] text-ink flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all"
                 >
                   <Edit3 className="w-5 h-5" />
                 </button>
@@ -118,25 +119,25 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
               {/* Brand Info */}
               <div className="p-5 flex-1 flex flex-col">
                 <div className="flex items-start justify-between mb-2">
-                  <h3 className="text-white font-black text-lg leading-tight truncate mr-2">
+                  <h3 className="text-ink font-black text-lg leading-tight truncate mr-2">
                     {config?.title || item.brand}
                   </h3>
                   {config?.category && (
-                    <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20 whitespace-nowrap">
+                    <span className="text-[10px] font-bold text-grass-d bg-[#E8F5DF] px-2 py-0.5 rounded-md border border-grass whitespace-nowrap">
                       {config.category}
                     </span>
                   )}
                 </div>
-                <p className="text-slate-500 text-[10px] font-mono uppercase tracking-widest mb-4">
+                <p className="text-ink-2 text-[10px] font-mono uppercase tracking-widest mb-4">
                   Brand: {item.brand}
                 </p>
-                <div className="mt-auto pt-4 border-t border-white/5 flex items-center justify-between text-xs font-bold">
-                  <span className={config?.isPopular ? "text-rose-400" : "text-slate-600"}>
+                <div className="mt-auto pt-4 border-t border-ink/20 flex items-center justify-between text-xs font-bold">
+                  <span className={config?.isPopular ? "text-redstone" : "text-ink-2"}>
                     {config?.isPopular ? "🔥 Populer" : "— Biasa"}
                   </span>
                   <button 
                     onClick={() => setEditingBrand(JSON.parse(JSON.stringify(item)))}
-                    className="text-blue-500 hover:text-white transition-colors flex items-center gap-1"
+                    className="text-grass-d hover:text-ink transition-colors flex items-center gap-1"
                   >
                     Atur <ChevronRight className="w-3 h-3" />
                   </button>
@@ -156,35 +157,35 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setEditingBrand(null)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+              className="absolute inset-0 bg-[#2E2216]/80 "
             />
             <motion.div 
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative bg-[#111823] border border-white/10 rounded-[2.5rem] w-full max-w-lg overflow-hidden shadow-2xl"
+              className="relative bg-panel border border-ink/20 w-full max-w-lg overflow-hidden "
             >
               <div className="p-8 md:p-10">
                 <div className="flex items-center justify-between mb-8">
-                  <h2 className="text-2xl font-black text-white">Edit Branding</h2>
-                  <button onClick={() => setEditingBrand(null)} className="text-slate-500 hover:text-white">
+                  <h2 className="text-2xl font-black text-ink">Edit Branding</h2>
+                  <button onClick={() => setEditingBrand(null)} className="text-ink-2 hover:text-ink">
                     <X className="w-6 h-6" />
                   </button>
                 </div>
 
                 <form onSubmit={handleSave} className="space-y-6">
                   {/* Brand (ReadOnly) */}
-                  <div className="bg-white/5 rounded-2xl p-4 border border-white/5">
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">
+                  <div className="bg-panel-2 rounded-2xl p-4 border border-ink/20">
+                    <label className="text-[10px] font-black text-ink-2 uppercase tracking-widest block mb-1">
                       Target Brand (Digiflazz)
                     </label>
-                    <p className="text-white font-mono font-bold">{editingBrand.brand}</p>
+                    <p className="text-ink font-mono font-bold">{editingBrand.brand}</p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Custom Title */}
                     <div>
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5 ml-1">
+                      <label className="text-[10px] font-black text-ink-2 uppercase tracking-widest block mb-1.5 ml-1">
                         Judul Kustom (Opsional)
                       </label>
                       <input 
@@ -195,14 +196,14 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
                           config: { ...(editingBrand.config || {}), title: e.target.value }
                         })}
                         placeholder={`Default: ${editingBrand.brand}`}
-                        className="w-full bg-[#0a0f16] border border-white/5 text-white p-3.5 rounded-xl focus:border-blue-500 focus:outline-none"
+                        className="w-full bg-panel-2 border border-ink/20 text-ink p-3.5 rounded-xl focus:border-grass-d focus:outline-none"
                       />
-                      <p className="text-[9px] text-slate-600 mt-1 ml-1">Kosongkan untuk menggunakan nama brand asli.</p>
+                      <p className="text-[9px] text-ink-2 mt-1 ml-1">Kosongkan untuk menggunakan nama brand asli.</p>
                     </div>
 
                     {/* Category */}
                     <div>
-                      <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5 ml-1">
+                      <label className="text-[10px] font-black text-ink-2 uppercase tracking-widest block mb-1.5 ml-1">
                         Kategori
                       </label>
                       <select 
@@ -211,7 +212,7 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
                           ...editingBrand,
                           config: { ...(editingBrand.config || {}), category: e.target.value }
                         })}
-                        className="w-full bg-[#0a0f16] border border-white/5 text-white p-3.5 rounded-xl focus:border-blue-500 focus:outline-none appearance-none"
+                        className="w-full bg-panel-2 border border-ink/20 text-ink p-3.5 rounded-xl focus:border-grass-d focus:outline-none appearance-none"
                       >
                         {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                       </select>
@@ -220,11 +221,11 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
 
                   {/* Image URL */}
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5 ml-1">
+                    <label className="text-[10px] font-black text-ink-2 uppercase tracking-widest block mb-1.5 ml-1">
                       URL Gambar Cover (Vertical Poster 3:4)
                     </label>
                     <div className="relative">
-                      <ImageIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                      <ImageIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-2" />
                       <input 
                         type="url"
                         value={editingBrand.config?.imageUrl || ""}
@@ -233,16 +234,16 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
                           config: { ...(editingBrand.config || {}), imageUrl: e.target.value }
                         })}
                         placeholder="https://imgur.com/example.png"
-                        className="w-full bg-[#0a0f16] border border-white/5 text-white pl-10 pr-4 py-3.5 rounded-xl focus:border-blue-500 focus:outline-none"
+                        className="w-full bg-white border border-ink/20 text-ink pl-10 pr-4 py-3.5 rounded-xl focus:border-grass-d focus:outline-none"
                       />
                     </div>
-                    <p className="text-[10px] text-slate-600 mt-2">
+                    <p className="text-[10px] text-ink-2 mt-2">
                        Gunakan rasio 3:4 (contoh: 300x400px) untuk tampilan kartu yang paling elegan.
                     </p>
                   </div>
 
                   {/* Popular Toggle */}
-                  <label className="flex items-center gap-3 cursor-pointer p-4 bg-white/5 rounded-2xl border border-white/5 hover:bg-white/[0.08] transition-colors">
+                  <label className="flex items-center gap-3 cursor-pointer p-4 bg-panel-2 rounded-2xl border border-ink/20 hover:bg-slot transition-colors">
                     <input 
                       type="checkbox"
                       checked={editingBrand.config?.isPopular || false}
@@ -250,19 +251,19 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
                         ...editingBrand,
                         config: { ...(editingBrand.config || {}), isPopular: e.target.checked }
                       })}
-                      className="w-5 h-5 rounded-md border-white/20 bg-transparent text-blue-600 focus:ring-blue-500"
+                      className="w-5 h-5 rounded-md border-ink/20 bg-transparent text-grass-d focus:ring-gold/50"
                     />
                     <div>
-                      <p className="text-white font-bold text-sm">Game Populer?</p>
-                      <p className="text-[10px] text-slate-500">Tampilkan pin "🔥 Hot" pada kartu produk.</p>
+                      <p className="text-ink font-bold text-sm">Game Populer?</p>
+                      <p className="text-[10px] text-ink-2">Tampilkan pin "🔥 Hot" pada kartu produk.</p>
                     </div>
                   </label>
 
                   <button 
                     disabled={isPending}
-                    className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-2xl font-black transition-all flex items-center justify-center gap-2 shadow-xl shadow-blue-900/20 disabled:opacity-50"
+                    className="w-full py-4 bg-grass-d hover:bg-grass text-white rounded-2xl font-black transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                   >
-                    {isPending ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-5 h-5" />}
+                    {isPending ? <div className="w-5 h-5 border-2 border-ink/20 border-t-white rounded-full animate-spin" /> : <Save className="w-5 h-5" />}
                     Simpan Branding
                   </button>
                 </form>
@@ -279,8 +280,8 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: a
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 20 }}
-            className={`px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 text-white font-bold ${
-              toast.type === "success" ? "bg-emerald-600" : "bg-rose-600"
+            className={`px-6 py-4 rounded-2xl flex items-center gap-3 text-ink font-bold ${
+              toast.type === "success" ? "bg-grass-d" : "bg-redstone"
             }`}
           >
             {toast.type === "success" ? <CheckCircle2 className="w-6 h-6" /> : <AlertCircle className="w-6 h-6" />}

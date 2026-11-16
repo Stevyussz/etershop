@@ -22,8 +22,8 @@ export default function ConditionalLayout({
   const isAdminArea = pathname?.startsWith('/admin');
 
   if (isAdminArea) {
-    // Admin keeps its original dark theme
-    return <main className="dark flex-1 bg-[#09090f] text-slate-100">{children}</main>;
+    // Admin uses the same light pixel theme (no storefront chrome)
+    return <main id="konten" className="admin-scope flex-1 bg-cream text-ink">{children}</main>;
   }
 
   let customPromoTexts: string[] = [];

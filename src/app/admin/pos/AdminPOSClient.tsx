@@ -72,15 +72,14 @@ export default function AdminPOSClient() {
   return (
     <div className="max-w-6xl space-y-8 pb-12">
       {/* Header */}
-      <div className="bg-[#111823] p-8 rounded-3xl border border-blue-500/10 shadow-[0_0_40px_rgba(37,99,235,0.05)] relative overflow-hidden">
-        <div className="absolute -top-24 -right-24 w-64 h-64 bg-blue-500/20 blur-[80px] rounded-full pointer-events-none" />
+      <div className="px-panel relative overflow-hidden p-8">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center flex-shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#E8F5DF] text-grass-d flex items-center justify-center flex-shrink-0">
             <Zap className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-white">Kasir POS Manual</h1>
-            <p className="text-slate-400 mt-2 max-w-2xl leading-relaxed">
+            <h1 className="px-title px-title-shadow text-3xl md:text-4xl text-ink">Kasir POS Manual</h1>
+            <p className="text-ink-2 mt-2 max-w-2xl leading-relaxed">
               Fasilitas kasir offline. Potong saldo Digiflazz secara langsung tanpa via Midtrans untuk melayani pembeli tunai atau jastip.
             </p>
           </div>
@@ -90,12 +89,12 @@ export default function AdminPOSClient() {
       <div className="grid lg:grid-cols-[1fr_400px_300px] gap-6 items-start">
         
         {/* Input Column */}
-        <div className="bg-[#111823] border border-white/5 p-6 rounded-3xl">
+        <div className="bg-panel px-flat p-6 rounded-3xl">
           <form onSubmit={handleSubmit} className="space-y-6">
             
             {/* 1. Product Search */}
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <label className="text-xs font-bold uppercase tracking-widest text-ink-2 flex items-center gap-2">
                 <PackageCheck className="w-4 h-4" /> Cari Produk Digiflazz
               </label>
               
@@ -103,9 +102,9 @@ export default function AdminPOSClient() {
                 <div className="relative">
                   <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
                     {isSearching ? (
-                       <div className="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
+                       <div className="w-5 h-5 border-2 border-grass border-t-blue-500 rounded-full animate-spin" />
                     ) : (
-                       <Search className="w-5 h-5 text-slate-500" />
+                       <Search className="w-5 h-5 text-ink-2" />
                     )}
                   </div>
                   <input
@@ -113,7 +112,7 @@ export default function AdminPOSClient() {
                     value={query}
                     onChange={handleSearch}
                     placeholder="Ketik nama game / SKU..."
-                    className="w-full bg-[#0a0f16] border border-white/5 rounded-2xl py-4 pl-12 pr-4 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                    className="w-full bg-white border border-ink/20 rounded-2xl py-4 pl-12 pr-4 text-ink focus:border-grass-d focus:ring-1 focus:ring-gold/50 outline-none transition-all"
                   />
                   
                   {/* Results Dropdown */}
@@ -121,20 +120,20 @@ export default function AdminPOSClient() {
                     {searchResults.length > 0 && (
                       <motion.div 
                         initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                        className="absolute z-10 w-full mt-2 bg-[#111823] border border-white/10 rounded-2xl shadow-xl max-h-64 overflow-y-auto"
+                        className="absolute z-10 w-full mt-2 bg-panel px-flat rounded-2xl max-h-64 overflow-y-auto"
                       >
                         {searchResults.map((item) => (
                           <button
                             key={item.sku}
                             type="button"
                             onClick={() => handleSelectProduct(item)}
-                            className="w-full text-left p-4 hover:bg-white/5 border-b border-white/5 transition-colors flex items-center justify-between group"
+                            className="w-full text-left p-4 hover:bg-slot border-b border-ink/20 transition-colors flex items-center justify-between group"
                           >
                             <div>
-                               <p className="text-white font-bold group-hover:text-blue-400 transition-colors">{item.name}</p>
-                               <span className="text-[10px] uppercase tracking-widest text-slate-500">{item.brand} • SKU: {item.sku}</span>
+                               <p className="text-ink font-bold group-hover:text-grass-d transition-colors">{item.name}</p>
+                               <span className="text-[10px] uppercase tracking-widest text-ink-2">{item.brand} • SKU: {item.sku}</span>
                             </div>
-                            <p className="font-mono text-emerald-400 font-bold">Rp {item.price.toLocaleString("id-ID")}</p>
+                            <p className="font-mono text-grass-d font-bold">Rp {item.price.toLocaleString("id-ID")}</p>
                           </button>
                         ))}
                       </motion.div>
@@ -142,19 +141,19 @@ export default function AdminPOSClient() {
                   </AnimatePresence>
                 </div>
               ) : (
-                <div className="bg-blue-500/10 border border-blue-500/20 p-4 rounded-2xl flex items-center justify-between">
+                <div className="bg-[#E8F5DF] border border-grass p-4 rounded-2xl flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-bold text-white mb-1"><span className="text-blue-400">Terpilih:</span> {selectedProduct.name}</p>
-                    <p className="text-xs text-slate-400 tracking-widest font-mono">SKU: {selectedProduct.sku} | Harga: Rp {selectedProduct.price.toLocaleString("id-ID")}</p>
+                    <p className="text-sm font-bold text-ink mb-1"><span className="text-grass-d">Terpilih:</span> {selectedProduct.name}</p>
+                    <p className="text-xs text-ink-2 tracking-widest font-mono">SKU: {selectedProduct.sku} | Harga: Rp {selectedProduct.price.toLocaleString("id-ID")}</p>
                   </div>
-                  <button type="button" onClick={() => setSelectedProduct(null)} className="text-red-400 hover:text-red-300 text-xs font-bold underline">Ubah</button>
+                  <button type="button" onClick={() => setSelectedProduct(null)} className="text-redstone hover:text-redstone text-xs font-bold underline">Ubah</button>
                 </div>
               )}
             </div>
 
             {/* 2. Target ID Input */}
             <div className="space-y-2">
-               <label className="text-xs font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+               <label className="text-xs font-bold uppercase tracking-widest text-ink-2 flex items-center gap-2">
                  <UserCircle className="w-4 h-4" /> ID Tujuan / No HP
                </label>
                <input 
@@ -163,18 +162,18 @@ export default function AdminPOSClient() {
                  value={customerNo}
                  onChange={(e) => setCustomerNo(e.target.value)}
                  placeholder="Contoh: 123456781234 (gabung game+zone)"
-                 className="w-full bg-[#0a0f16] border border-white/5 rounded-2xl p-4 text-white font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                 className="w-full bg-panel-2 border border-ink/20 rounded-2xl p-4 text-ink font-mono focus:border-grass-d focus:ring-1 focus:ring-gold/50 outline-none transition-all"
                />
-               <p className="text-[10px] text-slate-500">Note: Bila game butuh Server ID, gabungkan murni angkanya tanpa spasi.</p>
+               <p className="text-[10px] text-ink-2">Note: Bila game butuh Server ID, gabungkan murni angkanya tanpa spasi.</p>
             </div>
 
             <button 
               type="submit"
               disabled={isPending || !selectedProduct || !customerNo}
-              className="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-blue-600/50 text-white rounded-2xl py-4 font-black transition-all flex items-center justify-center gap-2 shadow-xl shadow-blue-900/20"
+              className="w-full bg-grass-d hover:bg-grass disabled:bg-slot disabled:text-ink-2 text-white rounded-2xl py-4 font-black transition-all flex items-center justify-center gap-2 "
             >
               {isPending ? (
-                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                 <div className="w-5 h-5 border-2 border-ink/20 border-t-white rounded-full animate-spin" />
               ) : (
                 <>Bayar Pakai Saldo Digiflazz <Zap className="w-4 h-4" /></>
               )}
@@ -184,8 +183,8 @@ export default function AdminPOSClient() {
         </div>
 
         {/* Status Dashboard Panel */}
-        <div className="bg-[#111823] md:bg-gradient-to-br from-[#0c1526] to-[#080d18] border border-cyan-500/10 p-6 rounded-3xl relative overflow-hidden flex flex-col justify-center print:flex print:absolute print:inset-0 print:border-none print:shadow-none print:w-full print:h-full print:z-[999999] print:bg-white print:p-0">
-          <ShieldCheck className="absolute -bottom-10 -left-10 w-64 h-64 text-cyan-500/5 print:hidden" />
+        <div className="bg-panel md: border border-grass p-6 rounded-3xl relative overflow-hidden flex flex-col justify-center print:flex print:absolute print:inset-0 print:border-none print:shadow-none print:w-full print:h-full print:z-[999999] print:bg-white print:p-0">
+          <ShieldCheck className="absolute -bottom-10 -left-10 w-64 h-64 text-grass-d/10 print:hidden" />
           
           {lastTransaction ? (
             <motion.div 
@@ -207,7 +206,7 @@ export default function AdminPOSClient() {
 
         {/* Recent Side History */}
         <div className="space-y-4">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500 px-2 flex items-center gap-2">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-ink-2 px-2 flex items-center gap-2">
             <Clock className="w-4 h-4" /> Riwayat Sesi Ini
           </h3>
           <div className="space-y-3">
@@ -222,32 +221,32 @@ export default function AdminPOSClient() {
                   onClick={() => setLastTransaction(t)}
                   className={`w-full text-left p-4 rounded-2xl border transition-all relative overflow-hidden group ${
                     lastTransaction?.orderId === t.orderId 
-                    ? "bg-blue-600/10 border-blue-500/30 ring-1 ring-blue-500/20" 
-                    : "bg-[#111823] border-white/5 hover:border-white/10"
+                    ? "bg-[#E8F5DF] border-grass ring-1 ring-gold" 
+                    : "bg-panel border-ink/20 hover:border-ink/20"
                   }`}
                 >
                   <div className="flex justify-between items-start mb-1">
-                    <p className="text-[10px] font-mono font-bold text-slate-500 group-hover:text-blue-400 transition-colors uppercase">
+                    <p className="text-[10px] font-mono font-bold text-ink-2 group-hover:text-grass-d transition-colors uppercase">
                       {t.orderId.split('-').pop()}
                     </p>
-                    <span className="text-[9px] text-slate-600">Terbaru</span>
+                    <span className="text-[9px] text-ink-2">Terbaru</span>
                   </div>
-                  <p className="text-xs font-bold text-white truncate mb-1">{t.productName}</p>
+                  <p className="text-xs font-bold text-ink truncate mb-1">{t.productName}</p>
                   <div className="flex justify-between items-center">
-                    <p className="text-[10px] text-blue-400 font-bold">{t.gameId}</p>
-                    <p className="text-[10px] font-black text-white">Rp {t.price.toLocaleString("id-ID")}</p>
+                    <p className="text-[10px] text-grass-d font-bold">{t.gameId}</p>
+                    <p className="text-[10px] font-black text-ink">Rp {t.price.toLocaleString("id-ID")}</p>
                   </div>
                   
                   {lastTransaction?.orderId === t.orderId && (
-                    <motion.div layoutId="active-indicator" className="absolute left-0 top-0 bottom-0 w-1 bg-blue-500" />
+                    <motion.div layoutId="active-indicator" className="absolute left-0 top-0 bottom-0 w-1 bg-grass-d" />
                   )}
                 </motion.button>
               ))}
             </AnimatePresence>
 
             {recentTransactions.length === 0 && (
-              <div className="border border-dashed border-white/5 rounded-2xl p-8 text-center bg-white/[0.01]">
-                <p className="text-[10px] text-slate-600 font-bold uppercase tracking-widest">Kosong</p>
+              <div className="border border-dashed border-ink/20 rounded-2xl p-8 text-center bg-panel-2">
+                <p className="text-[10px] text-ink-2 font-bold uppercase tracking-widest">Kosong</p>
               </div>
             )}
           </div>
@@ -258,8 +257,8 @@ export default function AdminPOSClient() {
         <div className="fixed bottom-8 right-8 z-[100]">
           <motion.div 
             initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className={`px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 text-white font-bold ${
-              toast.type === "success" ? "bg-emerald-600" : "bg-rose-600"
+            className={`px-6 py-4 rounded-2xl flex items-center gap-3 text-ink font-bold ${
+              toast.type === "success" ? "bg-grass-d" : "bg-redstone"
             }`}
           >
             {toast.type === "success" ? <CheckCircle2 className="w-6 h-6" /> : <AlertCircle className="w-6 h-6" />}

@@ -1,9 +1,7 @@
 /**
  * @file src/app/admin/MiniBarChart.tsx
- * @description Pure SVG bar chart client component for the admin dashboard.
- * Shows revenue data for the last 7 days using native SVG — no chart library needed.
+ * @description 7-day revenue chart drawn as segmented pixel bars (no chart library).
  */
-
 "use client";
 
 interface ChartData {
@@ -11,60 +9,42 @@ interface ChartData {
   value: number;
 }
 
+const formatShort = (n: number) =>
+  n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace(".", ",")}jt` : n >= 1000 ? `${Math.round(n / 1000)}rb` : `${n}`;
+
 export default function MiniBarChart({ data }: { data: ChartData[] }) {
   const max = Math.max(...data.map((d) => d.value), 1);
-  const BAR_W = 28;
-  const GAP = 8;
-  const HEIGHT = 80;
-  const totalW = data.length * (BAR_W + GAP) - GAP;
+  const SEGMENTS = 10;
 
   return (
-    <div className="mt-4 w-full">
-      <svg
-        width="100%"
-        viewBox={`0 0 ${totalW} ${HEIGHT + 20}`}
-        preserveAspectRatio="none"
-        className="overflow-visible"
-      >
+    <div className="mt-6">
+      <ul className="grid h-48 grid-cols-7 items-end gap-3" aria-label="Pendapatan per hari">
         {data.map((d, i) => {
-          const barH = Math.max(4, (d.value / max) * HEIGHT);
-          const x = i * (BAR_W + GAP);
-          const y = HEIGHT - barH;
+          const filled = d.value > 0 ? Math.max(1, Math.round((d.value / max) * SEGMENTS)) : 0;
+          const isToday = i === data.length - 1;
           return (
-            <g key={i}>
-              {/* Background track */}
-              <rect
-                x={x}
-                y={0}
-                width={BAR_W}
-                height={HEIGHT}
-                rx={5}
-                fill="rgba(255,255,255,0.04)"
-              />
-              {/* Revenue bar */}
-              <rect
-                x={x}
-                y={y}
-                width={BAR_W}
-                height={barH}
-                rx={5}
-                fill={d.value > 0 ? "rgba(16,185,129,0.75)" : "rgba(255,255,255,0.05)"}
-              />
-              {/* Day label */}
-              <text
-                x={x + BAR_W / 2}
-                y={HEIGHT + 16}
-                textAnchor="middle"
-                fontSize="9"
-                fill="rgba(148,163,184,0.9)"
-                fontWeight="700"
-              >
+            <li key={i} className="flex h-full flex-col items-center justify-end gap-2">
+              <span className="text-xs font-bold text-ink-2 tabular">{d.value > 0 ? formatShort(d.value) : ""}</span>
+              <span className="flex w-full max-w-12 flex-col-reverse gap-[3px]" aria-hidden="true">
+                {Array.from({ length: SEGMENTS }).map((_, s) => (
+                  <span
+                    key={s}
+                    className="block h-[11px]"
+                    style={{
+                      background: s < filled ? (isToday ? "#F2B318" : "#3F8A1F") : "#E6DABD",
+                      boxShadow: s < filled ? "inset 0 3px 0 0 rgb(255 255 255 / 0.3), inset 0 -2px 0 0 rgb(0 0 0 / 0.2)" : "inset 2px 2px 0 0 rgb(46 34 22 / 0.12)",
+                    }}
+                  />
+                ))}
+              </span>
+              <span className={`font-pixel text-sm ${isToday ? "text-ink" : "text-ink-2"}`}>
                 {d.label}
-              </text>
-            </g>
+                <span className="sr-only">: Rp {d.value.toLocaleString("id-ID")}</span>
+              </span>
+            </li>
           );
         })}
-      </svg>
+      </ul>
     </div>
   );
 }

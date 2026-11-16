@@ -96,12 +96,12 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
       {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h2 className="text-3xl font-black text-white">Voucher Manager</h2>
-          <p className="text-slate-500 font-medium">Kelola kode promo dan diskon pelanggan.</p>
+          <h2 className="px-title px-title-shadow text-3xl md:text-4xl text-ink">Voucher Manager</h2>
+          <p className="text-ink-2 font-medium">Kelola kode promo dan diskon pelanggan.</p>
         </div>
         <button 
           onClick={openAddModal}
-          className="flex items-center gap-2 bg-fuchsia-600 hover:bg-fuchsia-500 text-white px-6 py-3 rounded-2xl font-bold transition-all shadow-lg shadow-fuchsia-600/20 active:scale-95"
+          className="flex items-center gap-2 bg-gold hover:bg-[#F7C53A] text-ink px-6 py-3 rounded-2xl font-bold transition-all active:scale-95"
         >
           <Plus className="w-5 h-5" /> Tambah Voucher
         </button>
@@ -110,37 +110,37 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
       {/* STATS & SEARCH */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="md:col-span-3 relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 w-5 h-5" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-2 w-5 h-5" />
           <input 
             type="text"
             placeholder="Cari kode voucher..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-white/[0.03] border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-fuchsia-500/50 transition-colors"
+            className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-4 pl-12 pr-4 text-ink placeholder:text-ink-3 focus:outline-none focus:border-grass-d transition-colors"
           />
         </div>
-        <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 flex items-center justify-center gap-3">
-          <Ticket className="w-5 h-5 text-fuchsia-500" />
-          <span className="text-white font-bold">{vouchers.length} Total</span>
+        <div className="bg-panel-2 border border-ink/20 rounded-2xl p-4 flex items-center justify-center gap-3">
+          <Ticket className="w-5 h-5 text-gold-d" />
+          <span className="text-ink font-bold">{vouchers.length} Total</span>
         </div>
       </div>
 
       {/* TABLE */}
-      <div className="bg-white/[0.02] border border-white/5 rounded-3xl overflow-hidden shadow-2xl backdrop-blur-md">
+      <div className="bg-panel-2 border border-ink/20 rounded-3xl overflow-hidden ">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-white/5 bg-white/[0.02]">
-                <th className="py-5 px-6 text-slate-400 font-bold text-xs uppercase tracking-wider">Kode</th>
-                <th className="py-5 px-6 text-slate-400 font-bold text-xs uppercase tracking-wider">Potongan</th>
-                <th className="py-5 px-6 text-slate-400 font-bold text-xs uppercase tracking-wider">Minimal Beli</th>
-                <th className="py-5 px-6 text-slate-400 font-bold text-xs uppercase tracking-wider">Kadaluarsa</th>
-                <th className="py-5 px-6 text-slate-400 font-bold text-xs uppercase tracking-wider">Pemakaian</th>
-                <th className="py-5 px-6 text-slate-400 font-bold text-xs uppercase tracking-wider">Status</th>
-                <th className="py-5 px-6 text-slate-400 font-bold text-xs uppercase tracking-wider text-right">Aksi</th>
+              <tr className="border-b border-ink/20 bg-panel-2">
+                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Kode</th>
+                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Potongan</th>
+                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Minimal Beli</th>
+                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Kadaluarsa</th>
+                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Pemakaian</th>
+                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Status</th>
+                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-sm">
+            <tbody className="divide-y divide-ink/15 text-sm">
               <AnimatePresence mode="popLayout">
                 {filtered.map((v) => (
                   <motion.tr 
@@ -149,30 +149,30 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="hover:bg-white/[0.02] transition-colors"
+                    className="hover:bg-slot transition-colors"
                   >
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-fuchsia-500/10 flex items-center justify-center">
-                          <Tag className="w-4 h-4 text-fuchsia-500" />
+                        <div className="w-8 h-8 rounded-lg bg-gold-l flex items-center justify-center">
+                          <Tag className="w-4 h-4 text-gold-d" />
                         </div>
-                        <span className="text-white font-black tracking-tight">{v.code}</span>
+                        <span className="text-ink font-black tracking-tight">{v.code}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-6 text-white font-bold">
+                    <td className="py-4 px-6 text-ink font-bold">
                       {v.discountType === "PERCENT" ? `${v.discountValue}%` : `Rp ${v.discountValue.toLocaleString()}`}
                     </td>
-                    <td className="py-4 px-6 text-slate-400">Rp {v.minPurchase.toLocaleString()}</td>
-                    <td className="py-4 px-6 text-slate-400">
+                    <td className="py-4 px-6 text-ink-2">Rp {v.minPurchase.toLocaleString()}</td>
+                    <td className="py-4 px-6 text-ink-2">
                       {v.expiryDate ? new Date(v.expiryDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : "Tanpa Batas"}
                     </td>
                     <td className="py-4 px-6">
                       <div className="flex flex-col gap-1">
-                        <span className="text-white font-medium">{v.usedCount} {v.usageLimit === -1 ? "" : `/ ${v.usageLimit}`}</span>
+                        <span className="text-ink font-medium">{v.usedCount} {v.usageLimit === -1 ? "" : `/ ${v.usageLimit}`}</span>
                         {v.usageLimit !== -1 && (
-                          <div className="w-24 h-1 bg-white/5 rounded-full overflow-hidden">
+                          <div className="w-24 h-1 bg-panel-2 rounded-full overflow-hidden">
                             <div 
-                              className="h-full bg-fuchsia-500" 
+                              className="h-full bg-gold" 
                               style={{ width: `${(v.usedCount / v.usageLimit) * 100}%` }}
                             />
                           </div>
@@ -181,7 +181,7 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
                     </td>
                     <td className="py-4 px-6">
                       <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                        v.isActive ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border border-rose-500/20"
+                        v.isActive ? "bg-[#E8F5DF] text-grass-d border border-grass" : "bg-redstone-l text-redstone border border-redstone"
                       }`}>
                         {v.isActive ? "Aktif" : "Nonaktif"}
                       </span>
@@ -190,13 +190,13 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
                       <div className="flex items-center justify-end gap-2">
                         <button 
                           onClick={() => openEditModal(v)}
-                          className="p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-all"
+                          className="p-2 hover:bg-slot rounded-lg text-ink-2 hover:text-ink transition-all"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button 
                           onClick={() => handleDelete(v.id)}
-                          className="p-2 hover:bg-rose-500/10 rounded-lg text-slate-400 hover:text-rose-500 transition-all"
+                          className="p-2 hover:bg-redstone-l rounded-lg text-ink-2 hover:text-redstone transition-all"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -215,74 +215,74 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+            className="absolute inset-0 bg-[#2E2216]/80 "
             onClick={() => setIsModalOpen(false)}
           />
           <motion.div 
             initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-[#111823] border border-white/10 w-full max-w-lg rounded-3xl shadow-2xl relative z-10 overflow-hidden"
+            className="bg-panel px-flat w-full max-w-lg rounded-3xl relative z-10 overflow-hidden"
           >
             <form onSubmit={handleSave}>
-              <div className="p-6 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
-                <h3 className="text-xl font-black text-white">{editingVoucher?.id ? "Edit Voucher" : "Tambah Voucher Baru"}</h3>
-                <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-white">
+              <div className="p-6 border-b border-ink/20 flex items-center justify-between bg-panel-2">
+                <h3 className="text-xl font-black text-ink">{editingVoucher?.id ? "Edit Voucher" : "Tambah Voucher Baru"}</h3>
+                <button type="button" onClick={() => setIsModalOpen(false)} className="text-ink-2 hover:text-ink">
                   <X className="w-6 h-6" />
                 </button>
               </div>
 
               <div className="p-8 space-y-6">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Kode Voucher</label>
+                  <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Kode Voucher</label>
                   <input 
                     type="text"
                     required
                     value={editingVoucher?.code}
                     onChange={(e) => setEditingVoucher({...editingVoucher, code: e.target.value.toUpperCase()})}
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-white focus:outline-none focus:border-fuchsia-500/50"
+                    className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none focus:border-grass-d"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Tipe Potongan</label>
+                    <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Tipe Potongan</label>
                     <select 
                       value={editingVoucher?.discountType}
                       onChange={(e) => setEditingVoucher({...editingVoucher, discountType: e.target.value})}
-                      className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-white focus:outline-none"
+                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none"
                     >
-                      <option value="FIXED" className="bg-[#111823]">Potongan Rupiah</option>
-                      <option value="PERCENT" className="bg-[#111823]">Persentase (%)</option>
+                      <option value="FIXED" className="bg-panel">Potongan Rupiah</option>
+                      <option value="PERCENT" className="bg-panel">Persentase (%)</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Nilai Potongan</label>
+                    <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Nilai Potongan</label>
                     <input 
                       type="number"
                       required
                       value={editingVoucher?.discountValue}
                       onChange={(e) => setEditingVoucher({...editingVoucher, discountValue: Number(e.target.value)})}
-                      className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-white focus:outline-none"
+                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Minimal Beli</label>
+                    <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Minimal Beli</label>
                     <input 
                       type="number"
                       value={editingVoucher?.minPurchase}
                       onChange={(e) => setEditingVoucher({...editingVoucher, minPurchase: Number(e.target.value)})}
-                      className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-white focus:outline-none"
+                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Kuota Pakai (-1=∞)</label>
+                    <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Kuota Pakai (-1=∞)</label>
                     <input 
                       type="number"
                       value={editingVoucher?.usageLimit}
                       onChange={(e) => setEditingVoucher({...editingVoucher, usageLimit: Number(e.target.value)})}
-                      className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-white focus:outline-none focus:border-fuchsia-500/50 transition-colors"
+                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none focus:border-grass-d transition-colors"
                     />
                   </div>
                 </div>
@@ -291,35 +291,35 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
                   <AnimatePresence mode="popLayout">
                     {editingVoucher?.discountType === "PERCENT" && (
                       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
-                        <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center justify-between">
+                        <label className="block text-[10px] font-black uppercase tracking-widest text-ink-2 mb-2 flex items-center justify-between">
                           Maksimal Diskon
-                          <span className="text-slate-600 font-normal lowercase">(Opsional)</span>
+                          <span className="text-ink-2 font-normal lowercase">(Opsional)</span>
                         </label>
                         <input 
                           type="number"
                           placeholder="Tanpa batas"
                           value={editingVoucher?.maxDiscount || ""}
                           onChange={(e) => setEditingVoucher({...editingVoucher, maxDiscount: e.target.value ? Number(e.target.value) : null})}
-                          className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50 transition-colors"
+                          className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink placeholder:text-ink-3 focus:outline-none focus:border-grass-d transition-colors"
                         />
                       </motion.div>
                     )}
                   </AnimatePresence>
                   <div className={editingVoucher?.discountType !== "PERCENT" ? "col-span-2" : ""}>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center justify-between">
+                    <label className="block text-[10px] font-black uppercase tracking-widest text-ink-2 mb-2 flex items-center justify-between">
                       Batas Kadaluarsa
-                      <span className="text-slate-600 font-normal lowercase">(Opsional)</span>
+                      <span className="text-ink-2 font-normal lowercase">(Opsional)</span>
                     </label>
                     <input 
                       type="datetime-local"
                       value={editingVoucher?.expiryDate ? new Date(editingVoucher.expiryDate).toISOString().slice(0, 16) : ""}
                       onChange={(e) => setEditingVoucher({...editingVoucher, expiryDate: e.target.value})}
-                      className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-white focus:outline-none focus:border-fuchsia-500/50 transition-colors [&::-webkit-calendar-picker-indicator]:invert"
+                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none focus:border-grass-d transition-colors [&::-webkit-calendar-picker-indicator]:invert"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 bg-white/5 p-4 rounded-2xl border border-white/5">
+                <div className="flex items-center gap-3 bg-panel-2 p-4 rounded-2xl border border-ink/20">
                   <input 
                     type="checkbox"
                     id="is-active"
@@ -327,7 +327,7 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
                     onChange={(e) => setEditingVoucher({...editingVoucher, isActive: e.target.checked})}
                     className="w-5 h-5 accent-fuchsia-500"
                   />
-                  <label htmlFor="is-active" className="text-sm font-bold text-white cursor-pointer select-none">Voucher Aktif</label>
+                  <label htmlFor="is-active" className="text-sm font-bold text-ink cursor-pointer select-none">Voucher Aktif</label>
                 </div>
               </div>
 
@@ -335,7 +335,7 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
                 <button 
                   type="submit"
                   disabled={isPending}
-                  className="flex-1 bg-fuchsia-600 hover:bg-fuchsia-500 disabled:opacity-50 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-fuchsia-600/20"
+                  className="flex-1 bg-gold hover:bg-[#F7C53A] disabled:opacity-50 text-ink font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all "
                 >
                   {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />} Simpan Voucher
                 </button>
@@ -350,8 +350,8 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
         {toast && (
           <motion.div 
             initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 50 }}
-            className={`fixed bottom-8 right-8 z-[100] px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 backdrop-blur-xl border ${
-              toast.type === "success" ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-rose-500/10 border-rose-500/20 text-rose-400"
+            className={`fixed bottom-8 right-8 z-[100] px-6 py-4 rounded-2xl flex items-center gap-3 border ${
+              toast.type === "success" ? "bg-[#E8F5DF] border-grass text-grass-d" : "bg-redstone-l border-redstone text-redstone"
             }`}
           >
             {toast.type === "success" ? <CheckCircle2 className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
