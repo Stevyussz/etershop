@@ -20,7 +20,7 @@ export async function generateMetadata(props: { params: Promise<{ game: string }
   
   const title = matchedBrand || "Game";
   return {
-    title: `Topup ${title} Murah - Tercepat Se-Isekai | EterShop`,
+    title: `Top Up ${title} Murah, Tercepat Se-Isekai`,
     description: `Beli Diamond ${title} paling aman dan termurah se-isekai di EterShop. Proses otomatis cepat, 24 jam non-stop.`,
   };
 }
@@ -85,14 +85,12 @@ export default async function GameTopupPage(props: { params: Promise<{ game: str
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0f16] text-slate-200 pb-20">
+    <div className="pb-24 lg:pb-0">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <main className="container mx-auto px-0 py-0 max-w-6xl relative z-10 w-full overflow-x-hidden">
-        <CheckoutClient products={products} brand={matchedBrand} config={gameConfig} />
-      </main>
+      <CheckoutClient products={products} brand={matchedBrand} config={gameConfig} />
     </div>
   );
 }

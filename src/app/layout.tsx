@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Plus_Jakarta_Sans } from 'next/font/google'
+import { Plus_Jakarta_Sans, Pixelify_Sans } from 'next/font/google'
 import './globals.css'
 import ConditionalLayout from '@/components/layout/ConditionalLayout'
 import prisma from '@/lib/prisma'
@@ -7,6 +7,13 @@ import prisma from '@/lib/prisma'
 const font = Plus_Jakarta_Sans({
   subsets: ['latin'],
   variable: '--font-jakarta',
+  display: 'swap',
+})
+
+const pixel = Pixelify_Sans({
+  subsets: ['latin'],
+  variable: '--font-pixelify',
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
 })
 
@@ -30,7 +37,7 @@ export const metadata: Metadata = {
     telephone: false,
   },
   openGraph: {
-    title: 'EterShop — Teraman, Termurah Se-Isekai',
+    title: 'EterShop | Teraman, Termurah Se-Isekai',
     description: 'Topup Game & PPOB Tercepat dengan harga paling miring. Proses otomatis 24 jam, cepat dan terpercaya.',
     url: 'https://etershop.vercel.app',
     siteName: 'EterShop',
@@ -80,8 +87,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <html lang="id" className="dark scroll-smooth">
-      <body className={`${font.variable} font-sans bg-[#09090f] text-slate-100 min-h-screen flex flex-col selection:bg-violet-500/30 selection:text-violet-200 antialiased`}>
+    <html lang="id" className={`${font.variable} ${pixel.variable}`}>
+      <body className="font-sans bg-cream text-ink min-h-screen flex flex-col antialiased">
          <ConditionalLayout settings={settings}>
             {children}
          </ConditionalLayout>

@@ -5,20 +5,27 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import { CartSheet } from '@/components/cart/CartSheet'
-import { Menu, X, Zap, Search, Heart, LayoutGrid, Users, MapPin } from 'lucide-react'
+import { PixelIcon, type PixelIconName } from '@/components/pixel/PixelIcon'
 import { useWishlistStore } from '@/lib/wishlistStore'
 
-const navLinks = [
-  { href: '/topup', label: 'Top Up', icon: Zap },
-  { href: '/shop', label: 'Katalog', icon: LayoutGrid },
-  { href: '/topup/track', label: 'Lacak Pesanan', icon: MapPin },
-  { href: 'https://dsc.gg/etershop', label: 'Komunitas', icon: Users, external: true },
+const navLinks: { href: string; label: string; icon: PixelIconName; external?: boolean }[] = [
+  { href: '/topup', label: 'Top Up', icon: 'bolt' },
+  { href: '/shop', label: 'Toko Minecraft', icon: 'pickaxe' },
+  { href: '/topup/track', label: 'Lacak Pesanan', icon: 'map' },
+  { href: '/faq', label: 'Bantuan', icon: 'info' },
 ]
+
+export function isNavActive(pathname: string | null, href: string) {
+  if (!pathname) return false
+  if (href === '/') return pathname === '/'
+  if (href === '/topup') return pathname === '/topup' || (pathname.startsWith('/topup/') && !pathname.startsWith('/topup/track'))
+  if (href === '/shop') return pathname.startsWith('/shop') || pathname.startsWith('/product')
+  return pathname.startsWith(href)
+}
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
@@ -29,60 +36,54 @@ export function Navbar() {
     if (searchOpen) searchRef.current?.focus()
   }, [searchOpen])
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  useEffect(() => { setMobileOpen(false); setSearchOpen(false) }, [pathname])
 
-  // Close mobile menu on route change
-  useEffect(() => { setMobileOpen(false) }, [pathname])
+  useEffect(() => {
+    if (!mobileOpen && !searchOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setMobileOpen(false); setSearchOpen(false) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mobileOpen, searchOpen])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
     if (!query.trim()) return
     router.push(`/search?q=${encodeURIComponent(query.trim())}`)
     setSearchOpen(false)
+    setMobileOpen(false)
     setQuery('')
   }
 
   return (
-    <header className={`sticky top-0 z-50 w-full transition-all duration-300 ${
-      scrolled
-        ? 'border-b border-violet-500/10 bg-[#09090f]/90 backdrop-blur-2xl shadow-[0_1px_20px_rgba(0,0,0,0.4)]'
-        : 'border-b border-violet-500/5 bg-[#09090f]/60 backdrop-blur-xl'
-    }`}>
+    <header className="grass-top sticky top-0 z-50 w-full text-white">
       <div className="container mx-auto px-4">
-        <div className="h-16 flex items-center justify-between gap-3">
-
-          {/* ── Logo ── */}
-          <Link href="/topup" className="flex items-center space-x-2.5 flex-shrink-0 group">
-            <div className="relative h-8 w-8 overflow-hidden rounded-xl ring-1 ring-violet-500/30 group-hover:ring-violet-400/60 transition-all">
-              <Image src="/logo.jpg" alt="Etershop Logo" fill className="object-cover" />
-            </div>
-            <span className="font-extrabold text-xl tracking-tight text-white">
-              Eter<span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-indigo-400">Shop</span>
+        <div className="flex h-16 items-center justify-between gap-3">
+          <Link href="/" className="flex flex-shrink-0 items-center gap-2.5" aria-label="EterShop, ke beranda">
+            <span className="relative block h-9 w-9 overflow-hidden" style={{ boxShadow: '0 0 0 3px #1D4A0C' }}>
+              <Image src="/logo.jpg" alt="" fill sizes="36px" className="object-cover" />
+            </span>
+            <span className="px-title text-2xl text-white" style={{ textShadow: '2px 2px 0 #1D4A0C' }}>
+              Eter<span className="text-gold">Shop</span>
             </span>
           </Link>
 
-          {/* ── Desktop Nav ── */}
           {!searchOpen && (
-            <nav className="hidden md:flex items-center gap-0.5 flex-1 justify-center">
-              {navLinks.map(({ href, label, icon: Icon, external }) => {
-                const isActive = !external && (pathname === href || (href !== '/topup' && pathname?.startsWith(href)))
+            <nav aria-label="Menu utama" className="hidden flex-1 items-center justify-center gap-1 lg:flex">
+              {navLinks.map(({ href, label, icon }) => {
+                const active = isNavActive(pathname, href)
                 return (
                   <Link
                     key={href}
                     href={href}
-                    target={external ? '_blank' : undefined}
-                    rel={external ? 'noopener noreferrer' : undefined}
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
-                      isActive
-                        ? 'text-white bg-violet-500/15 border border-violet-500/20'
-                        : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex min-h-11 items-center gap-2 px-3 font-pixel text-base transition-colors ${
+                      active ? 'bg-[#1D4A0C] text-gold' : 'text-white hover:bg-[#1D4A0C]/60'
                     }`}
+                    style={active ? { boxShadow: 'inset 3px 3px 0 0 rgb(0 0 0 / 0.3)' } : undefined}
                   >
-                    <Icon className={`h-4 w-4 ${isActive ? 'text-violet-400' : ''}`} />
+                    <PixelIcon name={icon} size={16} />
                     {label}
                   </Link>
                 )
@@ -90,121 +91,94 @@ export function Navbar() {
             </nav>
           )}
 
-          {/* ── Search Bar (inline desktop) ── */}
           {searchOpen && (
-            <form onSubmit={handleSearch} className="hidden md:flex items-center gap-2 flex-1 max-w-sm mx-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-                <input
-                  ref={searchRef}
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder="Cari produk…"
-                  className="w-full h-10 pl-10 pr-3 rounded-xl bg-white/5 border border-violet-500/20 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500/40 text-sm transition-all"
-                />
-              </div>
+            <form onSubmit={handleSearch} role="search" className="mx-2 hidden max-w-md flex-1 items-center gap-3 md:flex">
+              <label htmlFor="nav-search" className="sr-only">Cari produk</label>
+              <input
+                id="nav-search"
+                ref={searchRef}
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Cari skin, hosting, addon..."
+                className="px-input min-h-10 py-1.5 text-sm"
+              />
+              <button type="submit" className="px-btn px-btn-gold px-btn-sm">Cari</button>
               <button
                 type="button"
                 onClick={() => { setSearchOpen(false); setQuery('') }}
-                className="h-9 w-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all"
+                aria-label="Tutup pencarian"
+                className="grid h-11 w-11 place-items-center text-white hover:text-gold"
               >
-                <X className="h-4 w-4" />
+                <PixelIcon name="close" size={14} />
               </button>
             </form>
           )}
 
-          {/* ── Right Actions ── */}
-          <div className="flex items-center gap-1.5">
-            {/* Search toggle */}
-            <button
-              onClick={() => setSearchOpen(!searchOpen)}
-              aria-label="Cari produk"
-              className={`hidden md:flex items-center justify-center h-9 w-9 rounded-xl border transition-all ${
-                searchOpen
-                  ? 'border-violet-500/30 bg-violet-500/10 text-violet-300'
-                  : 'border-white/10 bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 hover:border-white/20'
-              }`}
-            >
-              <Search className="h-4 w-4" />
-            </button>
-
-            {/* Wishlist */}
-            <Link
-              href="/wishlist"
-              aria-label="Wishlist"
-              className="relative hidden md:flex items-center justify-center h-9 w-9 rounded-xl border border-white/10 bg-white/5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/20 transition-all"
-            >
-              <Heart className="h-4 w-4" />
+          <div className="flex items-center gap-3">
+            {!searchOpen && (
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Cari produk"
+                className="px-btn px-btn-cream px-btn-icon hidden md:inline-flex"
+              >
+                <PixelIcon name="search" size={18} />
+              </button>
+            )}
+            <Link href="/wishlist" aria-label={`Wishlist, ${wishlistCount} produk`} className="px-btn px-btn-cream px-btn-icon relative hidden md:inline-flex">
+              <PixelIcon name={wishlistCount > 0 ? 'heart' : 'heartOutline'} size={18} className={wishlistCount > 0 ? 'text-redstone' : ''} />
               {wishlistCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-rose-500 text-[10px] font-bold text-white flex items-center justify-center">
+                <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center bg-redstone px-1 font-sans text-xs font-bold text-white" style={{ boxShadow: '0 0 0 2px #2E2216' }}>
                   {wishlistCount}
                 </span>
               )}
             </Link>
-
             <CartSheet />
-
-            {/* Mobile toggle */}
             <button
-              className="md:hidden flex items-center justify-center h-9 w-9 rounded-xl border border-white/10 bg-white/5 text-slate-400 hover:text-white transition-all"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label="Toggle menu"
+              type="button"
+              className="px-btn px-btn-cream px-btn-icon lg:hidden"
+              onClick={() => setMobileOpen(o => !o)}
+              aria-label="Menu"
+              aria-expanded={mobileOpen}
+              aria-controls="menu-mobile"
             >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              <PixelIcon name={mobileOpen ? 'close' : 'menu'} size={16} />
             </button>
           </div>
         </div>
 
-        {/* ── Mobile Menu ── */}
         {mobileOpen && (
-          <div className="md:hidden border-t border-white/5 py-3 pb-4 space-y-1">
-            {/* Mobile Search */}
-            <form onSubmit={handleSearch} className="flex items-center gap-2 px-1 mb-3">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-                <input
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder="Cari produk…"
-                  className="w-full h-10 pl-10 pr-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-500/40 text-sm"
-                />
-              </div>
-              <button type="submit" className="h-10 px-4 rounded-xl bg-violet-500/20 text-violet-300 text-sm font-bold hover:bg-violet-500/30 transition-all">
-                Cari
-              </button>
+          <div id="menu-mobile" className="pb-6 pt-2 lg:hidden">
+            <form onSubmit={handleSearch} role="search" className="mb-4 flex items-center gap-3">
+              <label htmlFor="mobile-search" className="sr-only">Cari produk</label>
+              <input
+                id="mobile-search"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Cari skin, hosting, addon..."
+                className="px-input"
+              />
+              <button type="submit" className="px-btn px-btn-gold">Cari</button>
             </form>
-
-            {navLinks.map(({ href, label, icon: Icon, external }) => {
-              const isActive = !external && pathname === href
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  target={external ? '_blank' : undefined}
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                    isActive
-                      ? 'text-white bg-violet-500/10 border border-violet-500/15'
-                      : 'text-slate-300 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 ${isActive ? 'text-violet-400' : 'text-slate-500'}`} />
-                  {label}
-                </Link>
-              )
-            })}
-
-            <Link
-              href="/wishlist"
-              onClick={() => setMobileOpen(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-rose-300 hover:bg-rose-500/5 transition-all"
-            >
-              <Heart className="h-4 w-4 text-rose-400" />
-              Wishlist
-              {wishlistCount > 0 && (
-                <span className="ml-auto text-xs font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-full">{wishlistCount}</span>
-              )}
-            </Link>
+            <nav aria-label="Menu mobile" className="grid grid-cols-2 gap-3">
+              {[...navLinks, { href: '/wishlist', label: `Wishlist${wishlistCount ? ` (${wishlistCount})` : ''}`, icon: 'heart' as PixelIconName }, { href: '/terms', label: 'Syarat & Ketentuan', icon: 'scroll' as PixelIconName }, { href: 'https://dsc.gg/etershop', label: 'Discord', icon: 'chat' as PixelIconName, external: true }].map(({ href, label, icon, external }) => {
+                const active = !external && isNavActive(pathname, href)
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    target={external ? '_blank' : undefined}
+                    rel={external ? 'noopener noreferrer' : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex min-h-12 items-center gap-2 px-3 font-pixel text-base ${active ? 'bg-[#1D4A0C] text-gold' : 'bg-[#245910] text-white'}`}
+                    style={{ boxShadow: 'inset 3px 3px 0 0 rgb(0 0 0 / 0.25)' }}
+                  >
+                    <PixelIcon name={icon} size={16} />
+                    {label}
+                  </Link>
+                )
+              })}
+            </nav>
           </div>
         )}
       </div>

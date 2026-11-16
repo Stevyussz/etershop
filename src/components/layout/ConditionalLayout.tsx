@@ -1,17 +1,20 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { MotionConfig } from "framer-motion";
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
+import { MobileHotbar } from '@/components/layout/MobileHotbar'
 import { ScrollToTop } from '@/components/ui/ScrollToTop'
 import { PromoBar } from '@/components/ui/PromoBar'
 import { PopupOverlay } from '@/components/ui/PopupOverlay'
 import { LiveSalesToast } from '@/components/ui/LiveSalesToast'
+import { AchievementToasts } from '@/components/pixel/AchievementToast'
 
-export default function ConditionalLayout({ 
+export default function ConditionalLayout({
   children,
   settings
-}: { 
+}: {
   children: React.ReactNode,
   settings: any
 }) {
@@ -19,36 +22,38 @@ export default function ConditionalLayout({
   const isAdminArea = pathname?.startsWith('/admin');
 
   if (isAdminArea) {
-    return <main className="flex-1">{children}</main>;
+    // Admin keeps its original dark theme
+    return <main className="dark flex-1 bg-[#09090f] text-slate-100">{children}</main>;
   }
 
-  // Parse custom promo bar texts from JSON
   let customPromoTexts: string[] = [];
   try {
     customPromoTexts = JSON.parse(settings?.promoBarTextsJson || "[]");
   } catch {}
 
-  // Parse banner items from JSON (for future use in page)
-  let bannerItems: any[] = [];
-  try {
-    bannerItems = JSON.parse(settings?.bannerItemsJson || "[]");
-  } catch {}
-
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      <a
+        href="#konten"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] px-btn px-btn-gold"
+      >
+        Lompat ke konten
+      </a>
       <PromoBar ramadhanMode={settings?.ramadhanMode} customTexts={customPromoTexts} />
       <Navbar />
-      <main className="flex-1">
+      <main id="konten" className="flex-1 pb-20 md:pb-0">
         {children}
       </main>
       <Footer />
+      <MobileHotbar />
       <ScrollToTop />
-      <PopupOverlay 
-        imageUrl={settings?.popupImageUrl} 
+      <AchievementToasts />
+      <PopupOverlay
+        imageUrl={settings?.popupImageUrl}
         link={settings?.popupLink}
         active={settings?.popupActive}
       />
       <LiveSalesToast active={settings?.showLiveSales} />
-    </>
+    </MotionConfig>
   );
 }

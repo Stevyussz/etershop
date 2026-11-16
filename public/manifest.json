@@ -4,8 +4,8 @@
   "description": "Toko Digital Pelajar & Gamer Terpercaya",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#080d18",
-  "theme_color": "#06b6d4",
+  "background_color": "#F2EAD3",
+  "theme_color": "#2D6914",
   "icons": [
     {
       "src": "/logo.jpg",

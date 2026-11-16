@@ -7,11 +7,10 @@ import { AddToCartButton } from '@/components/product/AddToCartButton'
 import { ShareButton } from '@/components/product/ShareButton'
 import { WishlistButton } from '@/components/product/WishlistButton'
 import { ProductCard } from '@/components/product/ProductCard'
-import { Badge } from '@/components/ui/badge'
-import {
-  CheckCircle2, ShieldCheck, Zap, ArrowLeft, Star, Package,
-  BadgePercent, AlertCircle, Tag
-} from 'lucide-react'
+import { PixelIcon } from '@/components/pixel/PixelIcon'
+import { Sprite, spriteForCategory } from '@/components/pixel/PixelArt'
+import { PixelCover } from '@/components/pixel/PixelCover'
+import { formatRupiah } from '@/lib/utils'
 
 export const revalidate = 60
 
@@ -75,16 +74,17 @@ export default async function ProductPage(props: {
 
   if (!product || !product.isActive) notFound();
 
-  const discount = product.originalPrice
+  const discount = product.originalPrice && product.originalPrice > product.price
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : 0
 
   const isOutOfStock = product.stock === 0
   const isLowStock = product.stock > 0 && product.stock <= 5
 
+  const sprite = spriteForCategory(`${product.category.name} ${product.title}`)
+
   return (
-    <div className="min-h-screen bg-[#080d18]">
-      {/* Structured Data for SEO */}
+    <div>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -102,140 +102,107 @@ export default async function ProductPage(props: {
               availability: product.stock === 0 ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
               url: `https://etershop.vercel.app/product/${product.id}`
             },
-            brand: {
-              '@type': 'Brand',
-              name: 'EterShop'
-            }
+            brand: { '@type': 'Brand', name: 'EterShop' }
           })
         }}
       />
-      <div className="pointer-events-none fixed top-0 right-1/3 h-[700px] w-[700px] rounded-full bg-cyan-500/8 blur-[180px]" />
 
-      <div className="container relative z-10 mx-auto px-4 py-20 md:py-28">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-sm text-slate-400 mb-10 flex-wrap">
-          <Link href="/" className="hover:text-white transition-colors">Beranda</Link>
-          <span>/</span>
-          <Link href="/shop" className="hover:text-white transition-colors">Katalog</Link>
-          <span>/</span>
-          <Link href={`/shop?category=${product.category.slug}`} className="hover:text-white transition-colors">{product.category.name}</Link>
-          <span>/</span>
-          <span className="text-white line-clamp-1">{product.title}</span>
+      <div className="container mx-auto px-4 pt-10">
+        <nav aria-label="Breadcrumb" className="mb-8 text-sm text-ink-2">
+          <ol className="flex flex-wrap items-center gap-2">
+            <li><Link href="/" className="hover:text-ink hover:underline underline-offset-4">Beranda</Link></li>
+            <li aria-hidden="true"><PixelIcon name="arrow" rotate={180} size={8} /></li>
+            <li><Link href="/shop" className="hover:text-ink hover:underline underline-offset-4">Toko Minecraft</Link></li>
+            <li aria-hidden="true"><PixelIcon name="arrow" rotate={180} size={8} /></li>
+            <li><Link href={`/shop?category=${product.category.slug}`} className="hover:text-ink hover:underline underline-offset-4">{product.category.name}</Link></li>
+            <li aria-hidden="true"><PixelIcon name="arrow" rotate={180} size={8} /></li>
+            <li aria-current="page" className="line-clamp-1 font-semibold text-ink">{product.title}</li>
+          </ol>
         </nav>
 
-        <div className="flex flex-col lg:flex-row gap-12 lg:gap-16">
-          {/* Image */}
-          <div className="w-full lg:w-1/2">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-cyan-500/20 bg-[#0c1526] shadow-2xl shadow-cyan-500/10">
-              {product.imageUrl ? (
-                <Image src={product.imageUrl} alt={product.title} fill className="object-cover" priority />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center flex-col gap-3 text-slate-500">
-                  <Package className="h-16 w-16 opacity-30" />
-                  <p className="text-sm">Tidak ada gambar</p>
+        <div className="grid gap-12 lg:grid-cols-2">
+          {/* Item frame */}
+          <div>
+            <div className="px-panel bg-[#8A5A2B] p-4" style={{ backgroundImage: 'repeating-linear-gradient(0deg, #8A5A2B 0 22px, #7A4E24 22px 24px)' }}>
+              <div className="px-slot relative aspect-[4/3] w-full overflow-hidden">
+                {product.imageUrl ? (
+                  <Image src={product.imageUrl} alt={product.title} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" priority />
+                ) : (
+                  <PixelCover kind={sprite} ratio="4/3" className="h-full w-full" label={`Ilustrasi ${product.category.name}`} />
+                )}
+                <div className="absolute left-3 top-3 flex flex-col items-start gap-2">
+                  {product.isFeatured && <span className="px-chip bg-gold"><PixelIcon name="crown" size={12} /> Unggulan</span>}
+                  {discount > 0 && <span className="px-chip bg-redstone font-sans font-bold text-white">Hemat {discount}%</span>}
                 </div>
-              )}
-              {/* Badges overlay */}
-              <div className="absolute top-4 left-4 flex flex-col gap-2">
-                {product.isFeatured && (
-                  <span className="inline-flex items-center gap-1 bg-gradient-to-r from-cyan-500 to-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
-                    <Star className="h-3 w-3" /> Produk Unggulan
-                  </span>
-                )}
-                {discount > 0 && (
-                  <span className="inline-flex items-center gap-1 bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
-                    <BadgePercent className="h-3 w-3" /> Hemat {discount}%
-                  </span>
-                )}
-                {isOutOfStock && (
-                  <span className="inline-flex items-center bg-slate-700/90 text-slate-300 text-xs font-bold px-3 py-1.5 rounded-full">
-                    Stok Habis
-                  </span>
-                )}
               </div>
-              <div className="absolute inset-0 ring-1 ring-inset ring-cyan-500/10 rounded-2xl pointer-events-none" />
             </div>
-            <Link href="/shop" className="mt-5 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
-              <ArrowLeft className="h-4 w-4" /> Kembali ke katalog
+            <Link href="/shop" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm text-ink-2 hover:text-ink hover:underline underline-offset-4">
+              <PixelIcon name="arrow" size={12} /> Kembali ke Toko Minecraft
             </Link>
           </div>
 
-          {/* Info */}
-          <div className="w-full lg:w-1/2 flex flex-col">
-            <Badge variant="outline" className="self-start mb-4 text-cyan-400 border-cyan-400/30 bg-cyan-400/10">
-              <Tag className="h-3 w-3 mr-1" />{product.category.name}
-            </Badge>
+          {/* Item tooltip */}
+          <div className="flex flex-col">
+            <p className="flex items-center gap-2 font-pixel text-base text-grass-d">
+              <Sprite name={sprite} size={20} /> {product.category.name}
+            </p>
+            <h1 className="mt-2 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">{product.title}</h1>
 
-            <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mb-4 leading-tight">
-              {product.title}
-            </h1>
-
-            {/* Price block */}
-            <div className="flex items-end gap-3 mb-6">
-              <div className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">
-                Rp {product.price.toLocaleString('id-ID')}
-              </div>
-              {product.originalPrice && (
-                <div className="mb-1">
-                  <span className="text-slate-500 line-through text-base">Rp {product.originalPrice.toLocaleString('id-ID')}</span>
-                  <span className="ml-2 text-sm text-red-400 font-bold">-{discount}%</span>
-                </div>
+            <div className="mt-6 flex flex-wrap items-end gap-3">
+              <p className="font-sans font-extrabold text-5xl leading-none text-ink tabular">{formatRupiah(product.price)}</p>
+              {discount > 0 && (
+                <p className="pb-1 text-base text-ink-2 line-through tabular">{formatRupiah(product.originalPrice!)}</p>
               )}
             </div>
 
-            {/* Stock indicator */}
             {isLowStock && (
-              <div className="flex items-center gap-2 mb-4 text-sm font-semibold text-orange-400">
-                <AlertCircle className="h-4 w-4" />
-                Hanya sisa {product.stock} lagi — segera pesan!
-              </div>
+              <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-redstone">
+                <PixelIcon name="warning" size={14} /> Tinggal {product.stock} slot lagi.
+              </p>
             )}
             {isOutOfStock && (
-              <div className="flex items-center gap-2 mb-4 text-sm font-semibold text-slate-400">
-                <AlertCircle className="h-4 w-4" />
-                Stok sedang habis. Hubungi admin untuk pre-order.
-              </div>
+              <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-ink-2">
+                <PixelIcon name="info" size={14} /> Stok habis. Tanya admin untuk pre-order.
+              </p>
             )}
 
-            <p className="text-slate-400 text-base leading-relaxed mb-8 border-l-2 border-cyan-500/30 pl-4">
-              {product.description}
-            </p>
-
-            {/* Trust badges */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
-              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                <CheckCircle2 className="h-5 w-5 text-emerald-400 flex-shrink-0" />
-                <span className="text-xs font-semibold text-slate-300 leading-tight">Proses Cepat & Terverifikasi</span>
-              </div>
-              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
-                <ShieldCheck className="h-5 w-5 text-cyan-400 flex-shrink-0" />
-                <span className="text-xs font-semibold text-slate-300 leading-tight">Garansi 100% S&K</span>
-              </div>
-              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-teal-500/10 border border-teal-500/20">
-                <Zap className="h-5 w-5 text-teal-400 flex-shrink-0" />
-                <span className="text-xs font-semibold text-slate-300 leading-tight">Support WA & Discord</span>
-              </div>
+            <div className="px-flat mt-6 bg-panel p-5">
+              <h2 className="mb-2 font-pixel text-lg">Deskripsi</h2>
+              <p className="whitespace-pre-line text-base leading-relaxed text-ink-2">{product.description}</p>
             </div>
 
-            {/* Action row */}
-            <div className="space-y-3 mt-auto">
-              <AddToCartButton product={{ id: product.id, title: product.title, price: product.price, imageUrl: product.imageUrl }} />
-              <div className="flex gap-3">
+            <dl className="mt-6 grid gap-4 sm:grid-cols-3">
+              <div className="px-slot p-3">
+                <dt className="text-xs text-ink-2">Cara pesan</dt>
+                <dd className="mt-1 font-pixel text-base">WhatsApp admin</dd>
+              </div>
+              <div className="px-slot p-3">
+                <dt className="text-xs text-ink-2">Garansi</dt>
+                <dd className="mt-1 font-pixel text-base"><Link href="/terms#garansi-refund" className="underline underline-offset-4">S&K berlaku</Link></dd>
+              </div>
+              <div className="px-slot p-3">
+                <dt className="text-xs text-ink-2">Bantuan</dt>
+                <dd className="mt-1 font-pixel text-base">WA & Discord</dd>
+              </div>
+            </dl>
+
+            <div className="mt-8 space-y-4">
+              <AddToCartButton product={{ id: product.id, title: product.title, price: product.price, imageUrl: product.imageUrl }} disabled={isOutOfStock} />
+              <div className="flex flex-wrap gap-4">
                 <WishlistButton productId={product.id} />
                 <ShareButton title={product.title} id={product.id} />
               </div>
-              <p className="text-xs text-center text-slate-500">
-                Pembayaran diproses melalui WhatsApp — aman dan dibantu admin.
+              <p className="text-sm text-ink-2">
+                Pembayaran diatur bersama admin lewat WhatsApp setelah kamu checkout dari keranjang.
               </p>
             </div>
           </div>
         </div>
 
-        {/* Related Products */}
         {related.length > 0 && (
-          <section className="mt-20 pt-10 border-t border-cyan-500/10">
-            <h2 className="text-2xl font-extrabold text-white mb-8">Produk Serupa</h2>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <section className="mt-20" aria-labelledby="related-title">
+            <h2 id="related-title" className="px-title mb-8 text-3xl">Item serupa</h2>
+            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((p: any) => (
                 <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />
               ))}

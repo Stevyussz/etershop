@@ -1,133 +1,92 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { MessageSquare, Phone, LayoutGrid, ShieldCheck, Store, Zap, Search, Smartphone, Wallet, MapPin, FileText, HelpCircle } from 'lucide-react'
+import { PixelIcon } from '@/components/pixel/PixelIcon'
+import { Sprite } from '@/components/pixel/PixelArt'
+
+const explore = [
+  { href: '/topup', label: 'Top Up Game & PPOB' },
+  { href: '/shop', label: 'Toko Minecraft' },
+  { href: '/topup/track', label: 'Lacak Pesanan' },
+  { href: '/wishlist', label: 'Wishlist' },
+]
+const help = [
+  { href: '/faq', label: 'FAQ' },
+  { href: '/terms', label: 'Syarat & Ketentuan' },
+  { href: '/terms#garansi-refund', label: 'Kebijakan Refund' },
+]
 
 export function Footer() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="border-t border-violet-500/10 bg-[#060610]">
-      <div className="container mx-auto px-4 pt-14 pb-8">
-        <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-4">
-
-          {/* ── Brand ── */}
-          <div className="sm:col-span-2 lg:col-span-1">
-            <Link href="/topup" className="flex items-center space-x-2.5 mb-4">
-              <div className="relative h-8 w-8 overflow-hidden rounded-xl ring-1 ring-violet-500/30">
-                <Image src="/logo.jpg" alt="EterShop Logo" fill className="object-cover" />
-              </div>
-              <span className="font-extrabold text-xl tracking-tight text-white">
-                Eter<span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-indigo-400">Shop</span>
+    <footer className="ground mt-24 text-[#F2EAD3]">
+      <div className="container mx-auto px-4 pb-28 pt-14 md:pb-10">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <Link href="/" className="mb-4 inline-flex items-center gap-2.5">
+              <span className="relative block h-10 w-10 overflow-hidden" style={{ boxShadow: '0 0 0 3px #2E2216' }}>
+                <Image src="/logo.jpg" alt="" fill sizes="40px" className="object-cover" />
               </span>
+              <span className="px-title text-2xl text-white">Eter<span className="text-gold">Shop</span></span>
             </Link>
-            <p className="text-slate-500 text-sm max-w-xs leading-relaxed mb-6">
-              Teraman, Termurah Se-Isekai. Top Up Games, Token PLN, Pulsa, E-Wallet, dan Jasa Digital — proses otomatis 24 jam.
+            <p className="max-w-sm text-sm leading-relaxed text-[#E8D9B5]">
+              Toko digital pelajar dan gamer. Hosting, skin, addon, dan Realms Minecraft, jasa website dan desain, plus top up game dan PPOB otomatis.
             </p>
-            <div className="flex flex-wrap gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/15 px-3 py-1.5 rounded-full">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Garansi S&K
-              </div>
-              <div className="flex items-center gap-1.5 text-xs font-medium text-violet-400 bg-violet-500/10 border border-violet-500/15 px-3 py-1.5 rounded-full">
-                <Zap className="h-3.5 w-3.5" />
-                Instan 1 Detik
-              </div>
-              <div className="flex items-center gap-1.5 text-xs font-medium text-indigo-400 bg-indigo-500/10 border border-indigo-500/15 px-3 py-1.5 rounded-full">
-                <Store className="h-3.5 w-3.5" />
-                470+ Order
-              </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a href="https://dsc.gg/etershop" target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm">
+                <PixelIcon name="chat" size={14} /> Discord
+              </a>
+              <a href="https://bit.ly/EterShopGrupWa" target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm">
+                <PixelIcon name="chat" size={14} /> Grup WhatsApp
+              </a>
+              <a href="https://wa.me/c/6285175224481" target="_blank" rel="noopener noreferrer" className="px-btn px-btn-gold px-btn-sm">
+                <PixelIcon name="phone" size={14} /> WhatsApp Admin
+              </a>
             </div>
           </div>
 
-          {/* ── Navigasi ── */}
-          <div>
-            <h3 className="font-semibold text-white mb-4 text-xs tracking-widest uppercase text-slate-400">Navigasi</h3>
-            <ul className="space-y-3 text-sm">
-              <li>
-                <Link href="/topup" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <Zap className="h-3.5 w-3.5" /> Top Up & PPOB
-                </Link>
-              </li>
-              <li>
-                <Link href="/shop" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <LayoutGrid className="h-3.5 w-3.5" /> Katalog Produk
-                </Link>
-              </li>
-              <li>
-                <Link href="/topup/track" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <MapPin className="h-3.5 w-3.5" /> Lacak Pesanan
-                </Link>
-              </li>
-              <li>
-                <Link href="/faq" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <HelpCircle className="h-3.5 w-3.5" /> FAQ
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <FileText className="h-3.5 w-3.5" /> Syarat & Ketentuan
-                </Link>
-              </li>
+          <nav aria-labelledby="footer-jelajah">
+            <h2 id="footer-jelajah" className="mb-4 font-pixel text-lg text-gold">Jelajah</h2>
+            <ul className="space-y-1">
+              {explore.map(l => (
+                <li key={l.href}>
+                  <Link href={l.href} className="inline-flex min-h-10 items-center gap-2 text-sm text-[#E8D9B5] hover:text-white hover:underline underline-offset-4">
+                    <PixelIcon name="arrow" rotate={180} size={10} /> {l.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
-          </div>
+          </nav>
 
-          {/* ── Layanan PPOB ── */}
           <div>
-            <h3 className="font-semibold text-white mb-4 text-xs tracking-widest uppercase text-slate-400">Layanan</h3>
-            <ul className="space-y-3 text-sm">
+            <h2 className="mb-4 font-pixel text-lg text-gold">Bantuan</h2>
+            <ul className="space-y-1">
+              {help.map(l => (
+                <li key={l.href}>
+                  <Link href={l.href} className="inline-flex min-h-10 items-center gap-2 text-sm text-[#E8D9B5] hover:text-white hover:underline underline-offset-4">
+                    <PixelIcon name="arrow" rotate={180} size={10} /> {l.label}
+                  </Link>
+                </li>
+              ))}
               <li>
-                <Link href="/topup" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <LayoutGrid className="h-3.5 w-3.5" /> Top Up Game
-                </Link>
-              </li>
-              <li>
-                <Link href="/topup" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <Smartphone className="h-3.5 w-3.5" /> Pulsa & Data
-                </Link>
-              </li>
-              <li>
-                <Link href="/topup" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <Zap className="h-3.5 w-3.5" /> Token PLN
-                </Link>
-              </li>
-              <li>
-                <Link href="/topup" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <Wallet className="h-3.5 w-3.5" /> E-Wallet
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* ── Kontak ── */}
-          <div>
-            <h3 className="font-semibold text-white mb-4 text-xs tracking-widest uppercase text-slate-400">Kontak & Komunitas</h3>
-            <ul className="space-y-3 text-sm">
-              <li>
-                <Link href="https://dsc.gg/etershop" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <MessageSquare className="h-3.5 w-3.5" /> Discord Server
-                </Link>
-              </li>
-              <li>
-                <Link href="https://bit.ly/EterShopGrupWa" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <Phone className="h-3.5 w-3.5" /> Grup WhatsApp
-                </Link>
-              </li>
-              <li>
-                <Link href="https://wa.me/c/6285175224481" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-500 hover:text-violet-400 transition-colors">
-                  <Phone className="h-3.5 w-3.5" /> WhatsApp Admin
-                </Link>
+                <a href="mailto:cs.etershop@proton.me" className="inline-flex min-h-10 items-center gap-2 text-sm text-[#E8D9B5] hover:text-white hover:underline underline-offset-4">
+                  <PixelIcon name="mail" size={12} /> cs.etershop@proton.me
+                </a>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-600 gap-3">
-          <p>&copy; {year} EterShop. All rights reserved.</p>
-          <p className="flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-            Teraman, Termurah Se-Isekai &mdash; Transaksi Aman & Bergaransi
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t-[3px] border-[#2E2216]/60 pt-6 text-sm text-[#E8D9B5] sm:flex-row sm:items-center">
+          <p>&copy; {year} EterShop. Hak cipta dilindungi.</p>
+          <p className="flex items-center gap-2">
+            <Sprite name="chestGold" size={24} />
+            470+ order sukses sejak buka
           </p>
         </div>
+        <p className="mt-4 text-xs leading-relaxed text-[#CDBB94]">
+          EterShop tidak berafiliasi dengan Mojang Studios atau Microsoft. Minecraft adalah merek dagang milik Mojang Synergies AB.
+        </p>
       </div>
     </footer>
   )

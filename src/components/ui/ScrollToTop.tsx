@@ -1,28 +1,28 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ArrowUp } from 'lucide-react'
+import { PixelIcon } from '@/components/pixel/PixelIcon'
 
 export function ScrollToTop() {
-  const [visible, setVisible] = useState(false)
+  const [show, setShow] = useState(false)
 
   useEffect(() => {
-    const handleScroll = () => setVisible(window.scrollY > 400)
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    const onScroll = () => setShow(window.scrollY > 600)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const scrollUp = () => window.scrollTo({ top: 0, behavior: 'smooth' })
-
-  if (!visible) return null
+  if (!show) return null
 
   return (
     <button
-      onClick={scrollUp}
-      aria-label="Scroll ke atas"
-      className="fixed bottom-6 right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-emerald-500 text-white shadow-lg shadow-cyan-500/30 hover:scale-110 hover:shadow-cyan-500/50 transition-all"
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label="Kembali ke atas"
+      className="px-btn px-btn-cream px-btn-icon fixed bottom-28 right-4 z-40 md:bottom-6 md:right-6"
     >
-      <ArrowUp className="h-5 w-5" />
+      <PixelIcon name="arrow" rotate={90} size={18} />
     </button>
   )
 }

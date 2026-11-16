@@ -1,27 +1,26 @@
 /**
  * @file src/app/topup/[game]/CheckoutClient.tsx
- * @description Interactive checkout page for a specific game's topup packages.
- * Uses Midtrans Core API QRIS — fully headless, no Snap popup.
+ * @description Checkout for one game/brand as a 3-step quest. Midtrans Core API QRIS, headless.
+ * Payment, polling, voucher and nickname logic are unchanged from the previous version.
  */
 
 "use client";
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  CheckCircle2, ShieldCheck, Zap, ArrowLeft,
-  BellRing, Info, Flame, ChevronDown,
-  Ticket, Check, X, Gem, QrCode, Clock, RefreshCcw, AlertCircle, Download
-} from "lucide-react";
 import { formatRupiah, slugifyBrand } from "@/lib/utils";
 // @ts-ignore
 import type { TopupProduct, GameConfig } from "@prisma/client";
 import { validateVoucher } from "@/app/admin/vouchers/voucher-actions";
 import { validateNickname } from "./validator-actions";
 import { QRCodeCanvas } from "qrcode.react";
+import { PixelIcon } from "@/components/pixel/PixelIcon";
+import { Sprite, type SpriteName } from "@/components/pixel/PixelArt";
+import { PixelDialog } from "@/components/pixel/PixelDialog";
+import { PixelCover } from "@/components/pixel/PixelCover";
+import { achievement } from "@/lib/toastStore";
 
 // ─────────────────────────────────────────────
 // TYPES & CONSTANTS
@@ -41,51 +40,46 @@ interface QrisData {
   amount: number;
 }
 
-/**
- * Games that require a Zone/Server ID in addition to the player's Game ID.
- */
-const GAMES_REQUIRING_ZONE_ID = new Set([
-  "MOBILE LEGENDS",
-  "MAGIC CHESS",
-  "ARENA OF VALOR",
-]);
+/** Games that require a Zone/Server ID in addition to the player's Game ID. */
+const GAMES_REQUIRING_ZONE_ID = new Set(["MOBILE LEGENDS", "MAGIC CHESS", "ARENA OF VALOR"]);
 
-/**
- * Curated hero/background metadata for known game brands.
- */
+/** Curated hero/background metadata for known game brands. */
 const GAME_DISPLAY_META: Record<string, { img: string; title: string; ctg: string; bg: string; dev: string }> = {
   "MOBILE LEGENDS": { img: "/games/mobile-legends.png", title: "Mobile Legends", ctg: "MOBA", bg: "/games/promo_ml.png", dev: "Moonton" },
   "FREE FIRE": { img: "/games/free-fire.png", title: "Free Fire", ctg: "Battle Royale", bg: "/games/promo_ff.png", dev: "Garena" },
   "VALORANT": { img: "/games/valorant.png", title: "Valorant", ctg: "FPS", bg: "/games/promo_valo.png", dev: "Riot Games" },
-  "GENSHIN IMPACT": { img: "/games/default.png", title: "Genshin Impact", ctg: "RPG", bg: "/games/default.png", dev: "HoYoverse" },
-  "PUBG MOBILE": { img: "/games/default.png", title: "PUBG Mobile", ctg: "Battle Royale", bg: "/games/default.png", dev: "Krafton" },
+  "GENSHIN IMPACT": { img: "", title: "Genshin Impact", ctg: "RPG", bg: "", dev: "HoYoverse" },
+  "PUBG MOBILE": { img: "", title: "PUBG Mobile", ctg: "Battle Royale", bg: "", dev: "Krafton" },
 };
 
 function resolveCheckoutMeta(brand: string, category?: string) {
   const key = brand.trim().toUpperCase();
   const curated = GAME_DISPLAY_META[key];
-
-  let defaultImg = "/games/default.png";
-  let defaultTitle = brand;
-  let defaultCtg = category || "Games";
-  let defaultDev = "Service Provider";
-
-  if (category === "Pulsa") { defaultImg = "/games/pulsa.png"; defaultDev = "Telekomunikasi"; }
-  else if (category === "PLN") { defaultImg = "/games/pln.png"; defaultDev = "Energi"; }
-  else if (category === "E-Money") { defaultImg = "/games/emoney.png"; defaultDev = "Fintech"; }
+  let defaultDev = "Layanan digital";
+  if (category === "Pulsa") defaultDev = "Operator seluler";
+  else if (category === "PLN") defaultDev = "Listrik prabayar";
+  else if (category === "E-Money") defaultDev = "Dompet digital";
 
   return {
     slug: slugifyBrand(brand),
-    img: curated?.img ?? defaultImg,
-    title: curated?.title ?? defaultTitle,
-    ctg: curated?.ctg ?? defaultCtg,
-    bg: curated?.bg ?? defaultImg,
+    img: curated?.img ?? "",
+    title: curated?.title ?? brand,
+    ctg: curated?.ctg ?? (category || "Games"),
+    bg: curated?.bg ?? "",
     dev: curated?.dev ?? defaultDev,
   };
 }
 
+function spriteForTopup(category: string): SpriteName {
+  if (category === "PLN") return "torch";
+  if (category === "Pulsa") return "monitor";
+  if (category === "E-Money") return "gold";
+  if (category === "Voucher") return "chestGold";
+  return "diamond";
+}
+
 // ─────────────────────────────────────────────
-// QRIS COUNTDOWN TIMER COMPONENT
+// QRIS COUNTDOWN
 // ─────────────────────────────────────────────
 function QrisCountdown({ expiredAt, onExpire }: { expiredAt: string; onExpire: () => void }) {
   const [remaining, setRemaining] = useState(0);
@@ -109,28 +103,23 @@ function QrisCountdown({ expiredAt, onExpire }: { expiredAt: string; onExpire: (
 
   return (
     <div className="w-full">
-      <div className="flex justify-between items-center mb-2">
-        <span className="text-xs text-slate-400 font-medium flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5" /> QR kedaluwarsa dalam
+      <div className="mb-2.5 flex items-center justify-between">
+        <span className="flex items-center gap-2 text-sm text-ink-2">
+          <PixelIcon name="clock" size={14} /> QR berlaku
         </span>
-        <span className={`text-sm font-black tabular-nums ${isUrgent ? "text-rose-400 animate-pulse" : "text-white"}`}>
+        <span className={`font-sans font-extrabold text-xl tabular ${isUrgent ? "text-redstone" : "text-ink"}`} aria-label={`Sisa ${mins} menit ${secs} detik`}>
           {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
         </span>
       </div>
-      <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-        <motion.div
-          className={`h-full rounded-full transition-colors ${isUrgent ? "bg-rose-500" : "bg-emerald-500"}`}
-          initial={{ width: "100%" }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.5 }}
-        />
+      <div className={`px-bar ${isUrgent ? "" : "px-bar-gold"}`} aria-hidden="true">
+        <span style={{ width: `${pct}%`, ...(isUrgent ? { background: "repeating-linear-gradient(90deg,#B8322A 0 14px,#8C241E 14px 16px)" } : {}) }} />
       </div>
     </div>
   );
 }
 
 // ─────────────────────────────────────────────
-// QRIS MODAL COMPONENT
+// QRIS MODAL
 // ─────────────────────────────────────────────
 function QrisModal({
   qrisData,
@@ -142,10 +131,8 @@ function QrisModal({
   onSuccess: (orderId: string) => void;
 }) {
   const [pollStatus, setPollStatus] = useState<"polling" | "paid" | "expired">("polling");
-  const [pollCount, setPollCount] = useState(0);
-  const [imgError, setImgError] = useState(false);
   const pollRef = useRef<NodeJS.Timeout | null>(null);
-  const MAX_POLLS = 225; // 225 × 2s = 7.5 min safety cut-off (QR lasts 15min, user can refresh)
+  const MAX_POLLS = 225; // 225 x 2s = 7.5 min safety cut-off (QR lasts 15 min)
 
   const stopPolling = useCallback(() => {
     if (pollRef.current) clearInterval(pollRef.current);
@@ -159,21 +146,18 @@ function QrisModal({
   const downloadQR = () => {
     const canvas = document.getElementById("qris-canvas") as HTMLCanvasElement;
     if (canvas) {
-      const url = canvas.toDataURL("image/png");
       const a = document.createElement("a");
-      a.href = url;
+      a.href = canvas.toDataURL("image/png");
       a.download = `QRIS-${qrisData.orderId}.png`;
       a.click();
     }
   };
 
   useEffect(() => {
+    let count = 0;
     const poll = async () => {
       try {
-        const res = await fetch(
-          `/api/check-payment-status?order_id=${qrisData.orderId}&t=${Date.now()}`,
-          { cache: "no-store" }
-        );
+        const res = await fetch(`/api/check-payment-status?order_id=${qrisData.orderId}&t=${Date.now()}`, { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           const st: string = data.status;
@@ -182,260 +166,158 @@ function QrisModal({
             setPollStatus("paid");
             setTimeout(() => onSuccess(qrisData.orderId), 1000);
           } else if (st === "FAILED") {
-            // Usually means payment was received but Digiflazz immediately rejected it.
-            // Route to result page to show FAILED receipt and CS Refund contact.
+            // Payment received but provider rejected: route to the result page (FAILED receipt + CS contact)
             stopPolling();
-            setPollStatus("expired"); // triggers error ui on modal briefly
+            setPollStatus("expired");
             setTimeout(() => onSuccess(qrisData.orderId), 1000);
           }
         }
       } catch {
-        // silently ignore network blips
+        // ignore network blips
       }
-      setPollCount((c) => {
-        if (c + 1 >= MAX_POLLS) {
-          stopPolling();
-          setPollStatus("expired");
-        }
-        return c + 1;
-      });
+      count += 1;
+      if (count >= MAX_POLLS) {
+        stopPolling();
+        setPollStatus("expired");
+      }
     };
-
-    // Start polling after 3s (give Midtrans time to settle)
     const delayTimer = setTimeout(() => {
       pollRef.current = setInterval(poll, 2000);
     }, 3000);
-
     return () => {
       clearTimeout(delayTimer);
       stopPolling();
     };
-  }, [qrisData.orderId, stopPolling, onSuccess, onClose]);
+  }, [qrisData.orderId, stopPolling, onSuccess]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[99999] bg-black/80 backdrop-blur-md flex flex-col items-center justify-end md:justify-center p-0 md:p-4"
-    >
-      <motion.div
-        initial={{ y: "100%", opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: "100%", opacity: 0 }}
-        transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-sm bg-[#0f1923] border-t md:border border-white/10 rounded-t-[2.5rem] md:rounded-[2rem] overflow-hidden shadow-[0_-20px_60px_rgba(0,0,0,0.6)] md:shadow-[0_40px_80px_rgba(0,0,0,0.8)] max-h-[90vh] flex flex-col"
-      >
-        <div className="overflow-y-auto no-scrollbar pb-6 flex-1">
-          {/* Top accent bar */}
-          <div className="h-1.5 md:h-1 w-full bg-gradient-to-r from-pink-500 via-rose-400 to-orange-400" />
-
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-gradient-to-br from-pink-500 to-rose-600 rounded-xl flex items-center justify-center shadow-lg shadow-pink-500/30">
-              <QrCode className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <p className="text-white font-black text-base leading-tight">Bayar dengan QRIS</p>
-              <p className="text-slate-500 text-[10px] font-medium tracking-widest uppercase">Scan & Pay</p>
-            </div>
-          </div>
-          {pollStatus === "polling" && (
-            <button
-              onClick={onClose}
-              className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-all"
-            >
-              <X className="w-4 h-4" />
+    <PixelDialog open onClose={onClose} labelledBy="qris-title" closeOnEscape={pollStatus !== "paid"} align="bottom" className="w-full max-w-sm">
+      <div className="px-panel flex max-h-[92vh] flex-col">
+        <div className="flex items-center justify-between gap-3 bg-gold px-4 py-2">
+          <h2 id="qris-title" className="flex items-center gap-2 font-pixel text-xl text-ink">
+            <PixelIcon name="qr" size={18} /> Bayar dengan QRIS
+          </h2>
+          {pollStatus !== "paid" && (
+            <button type="button" onClick={onClose} aria-label="Tutup pembayaran" className="grid h-11 w-11 place-items-center text-ink hover:bg-black/10">
+              <PixelIcon name="close" size={14} />
             </button>
           )}
         </div>
 
-        {/* Amount */}
-        <div className="mx-6 mb-4 bg-white/[0.04] border border-white/5 rounded-2xl px-4 py-3 flex items-center justify-between">
-          <span className="text-slate-400 text-xs font-bold uppercase tracking-widest">Total</span>
-          <span className="text-white font-black text-xl tracking-tight">{formatRupiah(qrisData.amount)}</span>
-        </div>
+        <div className="overflow-y-auto px-5 pb-5 pt-5">
+          <div className="px-slot flex items-center justify-between px-4 py-3">
+            <span className="text-sm text-ink-2">Total bayar</span>
+            <span className="font-sans font-extrabold text-2xl tabular">{formatRupiah(qrisData.amount)}</span>
+          </div>
 
-        {/* QR Code Area */}
-        <div className="px-6 pb-4">
-          <div className="relative bg-white rounded-2xl p-4 flex items-center justify-center overflow-hidden" style={{ minHeight: 264 }}>
-            {/* Animated scanning line overlay when polling */}
-            {pollStatus === "polling" && (
-              <motion.div
-                className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-pink-500 to-transparent z-10"
-                animate={{ top: ["10%", "90%", "10%"] }}
-                transition={{ duration: 2.5, repeat: Infinity, ease: "linear" }}
+          <div className="relative mx-auto mt-6 grid h-[256px] w-[256px] place-items-center bg-white" style={{ boxShadow: "0 0 0 3px #2E2216" }}>
+            {qrisData.qrString ? (
+              <QRCodeCanvas
+                id="qris-canvas"
+                value={qrisData.qrString}
+                size={228}
+                level="Q"
+                includeMargin={false}
+                imageSettings={{ src: "/payment/qris.png", x: undefined, y: undefined, height: 48, width: 90, excavate: true }}
               />
+            ) : (
+              <p className="p-6 text-center text-sm text-ink-2">QR gagal dimuat. Pastikan channel QRIS sudah aktif, lalu buat pesanan baru.</p>
             )}
 
             {pollStatus === "paid" && (
-              <motion.div
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                className="absolute inset-0 bg-emerald-500/10 backdrop-blur-sm flex flex-col items-center justify-center z-20 rounded-2xl"
-              >
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: [0, 1.2, 1] }}
-                  transition={{ delay: 0.1, duration: 0.5 }}
-                  className="w-20 h-20 rounded-full bg-emerald-500 flex items-center justify-center shadow-2xl shadow-emerald-500/50"
-                >
-                  <CheckCircle2 className="w-10 h-10 text-white" />
-                </motion.div>
-                <p className="mt-4 text-emerald-700 font-black text-lg">Pembayaran Diterima!</p>
-                <p className="text-emerald-600 text-sm font-medium mt-1">Mengalihkan...</p>
-              </motion.div>
-            )}
-
-            {pollStatus === "expired" && (
-              <div className="absolute inset-0 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center z-20 rounded-2xl">
-                <AlertCircle className="w-12 h-12 text-rose-500 mb-3" />
-                <p className="text-rose-600 font-black text-base">QR Kadaluarsa</p>
-                <p className="text-slate-500 text-xs mt-1 font-medium">Silakan buat transaksi baru</p>
+              <div className="absolute inset-0 grid place-items-center bg-[#E8F5DF]/95 text-center">
+                <div>
+                  <Sprite name="chestGold" size={72} />
+                  <p className="mt-3 font-pixel text-xl text-grass-d">Pembayaran diterima!</p>
+                  <p className="text-sm text-ink-2">Mengalihkan ke status pesanan...</p>
+                </div>
               </div>
             )}
-
-            {/* QRIS Rendered by react-qr-code directly from qris string */}
-            <div className="bg-white p-3 rounded-2xl flex items-center justify-center shadow-inner relative z-10 w-[240px] h-[240px]">
-              {qrisData.qrString ? (
-                 <QRCodeCanvas 
-                    id="qris-canvas"
-                    value={qrisData.qrString} 
-                    size={220} 
-                    level="Q" 
-                    includeMargin={false}
-                    imageSettings={{
-                      src: "/payment/qris.png",
-                      x: undefined,
-                      y: undefined,
-                      height: 48,
-                      width: 90,
-                      excavate: true,
-                    }}
-                 />
-              ) : (
-                <div className="text-center p-4">
-                  <QrCode className="w-16 h-16 mx-auto text-gray-300 mb-3" />
-                  <p className="text-gray-400 text-xs mt-2">Gagal memuat QR Code. Pastikan channel QRIS sudah aktif.</p>
+            {pollStatus === "expired" && (
+              <div className="absolute inset-0 grid place-items-center bg-redstone-l/95 text-center">
+                <div>
+                  <PixelIcon name="clock" size={40} className="mx-auto text-redstone" />
+                  <p className="mt-3 font-pixel text-xl text-redstone">QR kedaluwarsa</p>
+                  <p className="text-sm text-ink-2">Tutup lalu buat pesanan baru.</p>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
-          
+
           {qrisData.qrString && pollStatus === "polling" && (
-            <button 
-              onClick={downloadQR}
-              className="mx-auto mt-4 w-full max-w-[240px] bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 rounded-xl py-2.5 text-xs font-bold text-slate-300 hover:text-white transition-all flex items-center justify-center gap-2"
-            >
-              <Download className="w-4 h-4" /> Unduh QR Code
+            <button type="button" onClick={downloadQR} className="px-btn px-btn-cream mx-auto mt-6 flex w-full max-w-[256px]">
+              <PixelIcon name="download" size={14} /> Simpan gambar QR
             </button>
           )}
 
-          {/* Payment Instructions */}
-          <div className="mt-5 bg-white/[0.03] border border-white/5 rounded-2xl p-4">
-            <p className="text-white text-xs font-bold mb-2">Cara Pembayaran:</p>
-            <ol className="text-slate-400 text-[11px] leading-relaxed space-y-1.5 list-decimal list-inside marker:text-pink-500">
-              <li>Buka aplikasi E-Wallet/M-Banking Anda (GoPay, OVO, Dana, ShopeePay, BCA, dll).</li>
-              <li>Pilih menu <strong>Scan QR</strong>.</li>
-              <li>Scan kode QR di atas atau gunakan gambar QR yang telah diunduh dari galeri.</li>
-              <li>Selesaikan pembayaran, saldo akan otomatis masuk!</li>
+          <div className="mt-6" role="status" aria-live="polite">
+            {pollStatus === "polling" && <QrisCountdown expiredAt={qrisData.expiredAt} onExpire={handleExpire} />}
+            <p className={`mt-4 flex items-center justify-center gap-2 text-sm font-semibold ${pollStatus === "polling" ? "text-ink-2" : pollStatus === "paid" ? "text-grass-d" : "text-redstone"}`}>
+              {pollStatus === "polling" && (<><PixelIcon name="refresh" size={14} className="animate-spin [animation-timing-function:steps(8)]" /> Menunggu pembayaranmu...</>)}
+              {pollStatus === "paid" && (<><PixelIcon name="check" size={14} /> Pembayaran berhasil, item sedang dikirim</>)}
+              {pollStatus === "expired" && (<><PixelIcon name="alert" size={14} /> QR sudah tidak berlaku</>)}
+            </p>
+          </div>
+
+          <div className="px-flat mt-6 bg-panel-2 p-4">
+            <p className="mb-2 font-pixel text-base">Cara bayar</p>
+            <ol className="list-inside list-decimal space-y-1.5 text-sm text-ink-2 marker:font-pixel marker:text-ink">
+              <li>Buka GoPay, OVO, DANA, ShopeePay, atau m-banking.</li>
+              <li>Pilih menu <strong className="text-ink">Scan QR</strong>.</li>
+              <li>Scan kode di atas, atau unggah gambar QR yang sudah disimpan.</li>
+              <li>Selesaikan pembayaran. Halaman ini otomatis lanjut.</li>
             </ol>
           </div>
-        </div>
 
-        {/* Countdown & Status */}
-        <div className="px-6 pb-4 space-y-3">
-          {pollStatus === "polling" && (
-            <QrisCountdown expiredAt={qrisData.expiredAt} onExpire={handleExpire} />
-          )}
-
-          {/* Polling status indicator */}
-          <div className={`flex items-center justify-center gap-2 text-xs font-bold py-2.5 rounded-xl ${
-            pollStatus === "polling" ? "text-blue-400 bg-blue-500/10" :
-            pollStatus === "paid" ? "text-emerald-400 bg-emerald-500/10" :
-            "text-rose-400 bg-rose-500/10"
-          }`}>
-            {pollStatus === "polling" && (
-              <>
-                <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
-                Menunggu konfirmasi pembayaran...
-              </>
-            )}
-            {pollStatus === "paid" && (
-              <>
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Pembayaran Berhasil! Sedang diproses...
-              </>
-            )}
-            {pollStatus === "expired" && (
-              <>
-                <AlertCircle className="w-3.5 h-3.5" />
-                QR Kode sudah tidak berlaku.
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="border-t border-white/5 px-6 py-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-slate-500 text-[10px]">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              <span>Transaksi diproses aman oleh <span className="text-slate-400 font-bold">Midtrans</span></span>
-            </div>
-            {/* QRIS Logo */}
-            <img src="/payment/qris.png" alt="QRIS" className="h-6 object-contain opacity-60" onError={(e) => (e.currentTarget.style.display = "none")} />
-          </div>
-
-          {/* Supported apps */}
-          <p className="text-[10px] text-slate-600 text-center mt-3 leading-relaxed">
-            Scan dengan GoPay · OVO · DANA · ShopeePay · BCA · Jago · dan semua e-wallet yang mendukung QRIS
+          <p className="mt-4 flex items-center gap-2 text-xs text-ink-2">
+            <PixelIcon name="shield" size={12} className="shrink-0 text-grass-d" /> Pembayaran diproses oleh Midtrans. EterShop tidak menyimpan data rekeningmu.
           </p>
 
-          {/* Cancel button — only when polling */}
           {pollStatus === "polling" && (
-            <button
-              onClick={onClose}
-              className="w-full mt-3 py-2.5 rounded-xl border border-white/10 text-slate-500 hover:text-white hover:border-white/20 text-xs font-bold transition-all"
-            >
-              Batalkan Transaksi
+            <button type="button" onClick={onClose} className="mt-4 w-full min-h-11 text-sm text-ink-2 underline underline-offset-4 hover:text-redstone">
+              Batalkan dan kembali
             </button>
           )}
-
-          {/* New transaction button — when expired */}
           {pollStatus === "expired" && (
-            <button
-              onClick={onClose}
-              className="w-full mt-3 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 text-xs font-bold transition-all flex items-center justify-center gap-2"
-            >
-              <RefreshCcw className="w-3.5 h-3.5" /> Tutup & Buat Pesanan Baru
+            <button type="button" onClick={onClose} className="px-btn px-btn-red mt-4 w-full">
+              <PixelIcon name="refresh" size={14} /> Tutup & buat pesanan baru
             </button>
           )}
         </div>
-        </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </PixelDialog>
   );
 }
 
 // ─────────────────────────────────────────────
-// HERO ICON (small game cover in banner)
-// Shows image if available, falls back to letter gradient
+// HERO ICON
 // ─────────────────────────────────────────────
-function HeroIcon({ src, alt, brand }: { src: string; alt: string; brand: string }) {
+function HeroIcon({ src, alt, sprite }: { src: string; alt: string; sprite: SpriteName }) {
   const [imgError, setImgError] = useState(false);
-  if (!src || imgError) {
-    const initial = brand.trim()[0]?.toUpperCase() || "?";
-    return (
-      <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden border-2 border-white/10 shadow-xl shadow-black/40 shrink-0 bg-gradient-to-br from-violet-900 to-indigo-950 flex items-center justify-center">
-        <span className="text-white/60 font-black text-2xl">{initial}</span>
-      </div>
-    );
-  }
   return (
-    <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden border-2 border-white/10 shadow-xl shadow-black/40 shrink-0">
-      <Image src={src} alt={alt} fill className="object-cover" onError={() => setImgError(true)} />
+    <span className="px-panel relative block h-20 w-20 shrink-0 overflow-hidden md:h-24 md:w-24">
+      {!src || imgError ? (
+        <PixelCover kind={sprite} ratio="1/1" className="h-full w-full" />
+      ) : (
+        <Image src={src} alt={alt} fill sizes="96px" className="object-cover" onError={() => setImgError(true)} />
+      )}
+    </span>
+  );
+}
+
+function StepHeader({ n, title, done, hint }: { n: number; title: string; done: boolean; hint?: string }) {
+  return (
+    <div className="mb-6 flex items-center gap-4">
+      <span className={`px-slot grid h-12 w-12 shrink-0 place-items-center font-pixel text-2xl ${done ? "is-selected" : ""}`} aria-hidden="true">
+        {done ? <PixelIcon name="check" size={20} className="text-grass-d" /> : n}
+      </span>
+      <div>
+        <h2 className="font-pixel text-2xl leading-tight">
+          <span className="sr-only">Langkah {n}: </span>{title}
+          {done && <span className="sr-only"> (selesai)</span>}
+        </h2>
+        {hint && <p className="text-sm text-ink-2">{hint}</p>}
+      </div>
     </div>
   );
 }
@@ -448,15 +330,25 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
 
   const category = products[0]?.category || "Games";
   const isGame = category === "Games";
+  const sprite = spriteForTopup(category);
 
   const meta = useMemo(() => {
     const fallback = resolveCheckoutMeta(brand, category);
     if (!config) return fallback;
-    return { ...fallback, title: config.title || brand, bg: config.imageUrl || fallback.bg };
+    return { ...fallback, title: config.title || brand, img: config.iconUrl || config.imageUrl || fallback.img, bg: config.imageUrl || fallback.bg };
   }, [brand, config, category]);
 
   const needsZoneId = isGame && GAMES_REQUIRING_ZONE_ID.has(brand.trim().toUpperCase());
   const canCheckNickname = isGame;
+
+  // "MOBILELEGEND - 86 Diamond" -> "86 Diamond" when the prefix is just the brand name
+  const brandKey = brand.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const shortName = (name: string) => {
+    const i = name.indexOf(" - ");
+    if (i < 0) return name;
+    const prefix = name.slice(0, i).toLowerCase().replace(/[^a-z0-9]/g, "");
+    return prefix && (brandKey.startsWith(prefix) || prefix.startsWith(brandKey.slice(0, 6))) ? name.slice(i + 3) : name;
+  };
 
   const [gameId, setGameId] = useState("");
   const [zoneId, setZoneId] = useState("");
@@ -466,20 +358,19 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
   const [nickError, setNickError] = useState("");
   const [selectedSku, setSelectedSku] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isVoucherLoading, setIsVoucherLoading] = useState(false);
   const [voucherCode, setVoucherCode] = useState("");
   const [voucherError, setVoucherError] = useState("");
   const [voucherDiscount, setVoucherDiscount] = useState(0);
   const [isVoucherApplied, setIsVoucherApplied] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [showHowTo, setShowHowTo] = useState(false);
-  const [toastMsg, setToastMsg] = useState<{ name: string; item: string } | null>(null);
-
-  // QRIS State
+  const [formError, setFormError] = useState<string | null>(null);
   const [qrisData, setQrisData] = useState<QrisData | null>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
 
   const handleCheckNickname = async () => {
-    if (!gameId || gameId.length < 5) return setNickError("Masukkan ID Game valid!");
-    if (needsZoneId && !zoneId) return setNickError("Masukkan Zone ID!");
+    if (!gameId || gameId.length < 5) return setNickError("Masukkan User ID yang valid (minimal 5 digit).");
+    if (needsZoneId && !zoneId) return setNickError("Masukkan Zone ID juga.");
     setIsCheckingNick(true);
     setIsRetrying(false);
     setNickError("");
@@ -488,10 +379,12 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
       const timeoutIndicator = setTimeout(() => setIsRetrying(true), 6000);
       const res = await validateNickname(brand, gameId, zoneId);
       clearTimeout(timeoutIndicator);
-      if (res.success && res.nickname) setNickname(res.nickname);
-      else setNickError(res.message || "Gagal cek nickname. Cek ID kembali.");
+      if (res.success && res.nickname) {
+        setNickname(res.nickname);
+        achievement({ title: "Akun ditemukan", detail: res.nickname, sprite: "diamond" });
+      } else setNickError(res.message || "Nickname tidak ditemukan. Cek lagi ID-nya.");
     } catch {
-      setNickError("Layanan pengecekan sedang gangguan.");
+      setNickError("Layanan cek nickname sedang gangguan. Kamu tetap bisa lanjut bayar.");
     } finally {
       setIsCheckingNick(false);
       setIsRetrying(false);
@@ -501,500 +394,376 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
   const selectedProduct = useMemo(() => products.find((p) => p.sku === selectedSku) ?? null, [products, selectedSku]);
 
   const groupedProducts = useMemo(() => {
-    const groups: { label: string; items: TopupProduct[]; icon: any }[] = [
-      { label: "Top Up Game", items: [], icon: Zap },
-      { label: "Membership & Paket", items: [], icon: Ticket },
+    const groups: { label: string; items: TopupProduct[] }[] = [
+      { label: "Top Up", items: [] },
+      { label: "Membership & Paket", items: [] },
     ];
     const membershipKws = ["weekly", "monthly", "pass", "membership", "paket", "bundle", "card", "season"];
     products.forEach((p: TopupProduct) => {
       const name = p.name.toLowerCase();
       const sku = p.sku.toLowerCase();
       const isMembership = membershipKws.some((kw) => name.includes(kw) || sku.includes(kw));
-      if (isMembership) groups[1].items.push(p);
-      else groups[0].items.push(p);
+      (isMembership ? groups[1] : groups[0]).items.push(p);
     });
     return groups.filter((g) => g.items.length > 0);
   }, [products]);
 
-  // Social proof toasts
-  useEffect(() => {
-    const names = ["Andi", "Rizky", "Budi", "Sarah", "Dimas", "Alya", "Kevin"];
-    let isMounted = true;
-    const showToast = () => {
-      if (!isMounted || products.length === 0) return;
-      const randomName = names[Math.floor(Math.random() * names.length)];
-      const randomProduct = products[Math.floor(Math.random() * products.length)];
-      setToastMsg({ name: randomName, item: randomProduct.name });
-      setTimeout(() => { if (isMounted) setToastMsg(null); }, 4000);
-    };
-    const intervalId = setInterval(showToast, Math.random() * 15000 + 10000);
-    return () => { isMounted = false; clearInterval(intervalId); };
-  }, [products]);
+  const idDone = !!gameId && (!needsZoneId || !!zoneId);
+  const nominalDone = !!selectedSku;
+  const isValidToPay = idDone && nominalDone;
+  const questProgress = (Number(idDone) + Number(nominalDone)) / 3;
 
-  // ── PAYMENT HANDLER (Core API QRIS) ──────────
+  const basePrice = selectedProduct?.isFlashSale && selectedProduct?.flashSalePrice ? selectedProduct.flashSalePrice : selectedProduct?.price ?? 0;
+  const finalPrice = Math.max(0, basePrice - voucherDiscount);
+
+  // ── PAYMENT HANDLER (Core API QRIS) ──
   const handlePayment = async () => {
-    if (!gameId || !selectedSku) return alert("Harap masukkan ID Game dan pilih nominal!");
-    if (needsZoneId && !zoneId) return alert("Harap masukkan Zone ID!");
-
+    setCheckoutError(null);
+    if (!gameId || !selectedSku) {
+      setFormError(!gameId ? `Isi ${isGame ? "User ID" : "nomor tujuan"} dulu di langkah 1.` : "Pilih nominal dulu di langkah 2.");
+      return;
+    }
+    if (needsZoneId && !zoneId) {
+      setFormError("Isi Zone ID dulu di langkah 1.");
+      return;
+    }
+    setFormError(null);
     setIsLoading(true);
     try {
       const res = await fetch("/api/create-transaction", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sku: selectedSku,
-          gameId,
-          zoneId,
-          voucherCode: isVoucherApplied ? voucherCode : null,
-        }),
+        body: JSON.stringify({ sku: selectedSku, gameId, zoneId, voucherCode: isVoucherApplied ? voucherCode : null }),
       });
-
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal membuat transaksi.");
-
-      // Show QRIS modal with returned data
-      setQrisData({
-        orderId: data.orderId,
-        qrString: data.qrString,
-        qrImageUrl: data.qrImageUrl,
-        expiredAt: data.expiredAt,
-        amount: data.amount,
-      });
+      setQrisData({ orderId: data.orderId, qrString: data.qrString, qrImageUrl: data.qrImageUrl, expiredAt: data.expiredAt, amount: data.amount });
     } catch (e: any) {
-      setCheckoutError(e.message || "Gagal memproses transaksi. Silakan coba lagi.");
-      setTimeout(() => setCheckoutError(null), 8000);
+      const msg = e.message || "Gagal memproses transaksi. Silakan coba lagi.";
+      setCheckoutError(msg);
+      achievement({ title: "Pesanan gagal dibuat", detail: msg, tone: "error" });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleQrisSuccess = useCallback(
-    (orderId: string) => {
-      setQrisData(null);
-      router.push(`/topup/success?order_id=${orderId}`);
-    },
-    [router]
-  );
-
-  const handleQrisClose = useCallback(() => {
+  const handleQrisSuccess = useCallback((orderId: string) => {
     setQrisData(null);
-  }, []);
+    router.push(`/topup/success?order_id=${orderId}`);
+  }, [router]);
+
+  const handleQrisClose = useCallback(() => setQrisData(null), []);
 
   const handleVoucher = async () => {
     setVoucherError("");
     setVoucherDiscount(0);
     setIsVoucherApplied(false);
     if (!voucherCode.trim()) return;
-    if (!selectedProduct) return setVoucherError("Pilih nominal terlebih dahulu!");
-    setIsLoading(true);
+    if (!selectedProduct) return setVoucherError("Pilih nominal dulu, baru pasang voucher.");
+    setIsVoucherLoading(true);
     try {
       const res = await validateVoucher(voucherCode.trim(), selectedProduct.price);
       if (res.success) {
         setVoucherDiscount(res.discount || 0);
         setIsVoucherApplied(true);
+        achievement({ title: "Voucher terpasang", detail: `Hemat ${formatRupiah(res.discount || 0)}`, sprite: "gold" });
       } else {
         setVoucherError(res.message || "Voucher tidak valid.");
       }
     } catch {
       setVoucherError("Gagal memvalidasi voucher.");
     } finally {
-      setIsLoading(false);
+      setIsVoucherLoading(false);
     }
   };
 
-  const isValidToPay = !!selectedSku && !!gameId && (!needsZoneId || !!zoneId);
-  const basePrice = (selectedProduct?.isFlashSale && selectedProduct?.flashSalePrice)
-    ? selectedProduct.flashSalePrice
-    : selectedProduct?.price ?? 0;
-  const finalPrice = Math.max(0, basePrice - voucherDiscount);
+  const idLabel = isGame ? "User ID" : "No. HP / ID pelanggan";
 
-  // ────────────────────────────────────────────
-  // RENDER
-  // ────────────────────────────────────────────
   return (
     <>
-      {/* QRIS Payment Modal */}
-      <AnimatePresence>
-        {qrisData && (
-          <QrisModal
-            qrisData={qrisData}
-            onClose={handleQrisClose}
-            onSuccess={handleQrisSuccess}
-          />
-        )}
-      </AnimatePresence>
+      {qrisData && <QrisModal qrisData={qrisData} onClose={handleQrisClose} onSuccess={handleQrisSuccess} />}
 
-      {/* Checkout Error Toast */}
-      <AnimatePresence>
-        {checkoutError && (
-          <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] w-full max-w-md px-4">
-            <motion.div
-              initial={{ opacity: 0, y: 50, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="bg-rose-500 text-white p-4 rounded-2xl shadow-2xl flex items-start gap-3 border border-rose-400"
-            >
-              <AlertCircle className="w-6 h-6 shrink-0" />
-              <div className="flex-1">
-                <p className="font-black text-sm">Gagal Membuat Pesanan</p>
-                <p className="text-xs mt-0.5 opacity-90 leading-relaxed">{checkoutError}</p>
+      {/* HERO */}
+      <section className="relative overflow-hidden border-b-[3px] border-ink bg-grass-d">
+        {meta.bg ? (
+          <Image src={meta.bg} alt="" fill priority sizes="100vw" className="object-cover opacity-35 mix-blend-luminosity" />
+        ) : (
+          <PixelCover kind={sprite} ratio="16/9" className="absolute inset-0 h-full w-full opacity-60" />
+        )}
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#2D6914_0%,rgb(45_105_20/0.85)_55%,rgb(45_105_20/0.55)_100%)]" />
+        <div className="container relative mx-auto px-4 pb-10 pt-6">
+          <Link href="/topup" className="inline-flex min-h-11 items-center gap-2 font-pixel text-base text-white hover:text-gold">
+            <PixelIcon name="arrow" size={12} /> Semua game
+          </Link>
+          <div className="mt-4 flex items-end gap-5">
+            <HeroIcon src={meta.img} alt={meta.title} sprite={sprite} />
+            <div className="min-w-0">
+              <div className="mb-2 flex flex-wrap gap-2">
+                <span className="px-chip bg-panel">{meta.ctg}</span>
+                {products.some((p: TopupProduct) => p.isFlashSale) && (
+                  <span className="px-chip bg-redstone text-white"><PixelIcon name="fire" size={10} /> Flash sale</span>
+                )}
               </div>
-              <button 
-                onClick={() => setCheckoutError(null)}
-                className="p-1 hover:bg-white/10 rounded-lg transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* HERO BANNER */}
-      <div className="relative w-full h-48 md:h-64 overflow-hidden rounded-t-3xl md:rounded-3xl mb-8">
-        <div
-          className="absolute inset-0 bg-cover bg-center scale-105"
-          style={{ backgroundImage: `url(${meta.bg})`, filter: "brightness(0.35) saturate(0.7)" }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#09090f] via-[#09090f]/50 to-transparent" />
-        {/* Ambient violet glow */}
-        <div className="absolute inset-0 bg-gradient-to-br from-violet-900/20 to-indigo-900/10" />
-        <div className="absolute bottom-0 left-0 p-6 md:p-8 flex items-end gap-4">
-          <HeroIcon src={meta.img} alt={meta.title} brand={brand} />
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded-full border border-violet-500/20">{meta.ctg}</span>
-              {products.some((p: TopupProduct) => p.isFlashSale) && (
-                <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 flex items-center gap-1 animate-pulse">
-                  <Flame className="w-3 h-3" /> Flash Sale
-                </span>
-              )}
+              <h1 className="px-title text-4xl text-white md:text-5xl" style={{ textShadow: "3px 3px 0 #1D4A0C" }}>{meta.title}</h1>
+              <p className="mt-1 text-sm text-[#E8F5DF]">{meta.dev}</p>
             </div>
-            <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">{meta.title}</h1>
-            <p className="text-slate-400 text-xs font-medium mt-1">{meta.dev}</p>
           </div>
         </div>
-        <Link href="/topup" className="absolute top-4 left-4 md:top-6 md:left-6 w-9 h-9 rounded-full bg-black/40 backdrop-blur-sm border border-white/10 flex items-center justify-center text-slate-300 hover:text-white hover:bg-black/60 transition-all">
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* LEFT COLUMN */}
-        <div className="flex flex-col gap-6">
-
-          {/* STEP 1: ID INPUT */}
-          <motion.div
-            initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }}
-            className="bg-[#0f0e1a] border border-white/[0.06] rounded-3xl p-5 md:p-8 shadow-xl"
+      <div className="container mx-auto px-4 pt-10">
+        {/* QUEST BAR */}
+        <div className="px-flat bg-panel-2 p-4 md:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-2 font-pixel text-lg">
+              <Sprite name="chestGold" size={22} /> Quest: top up {meta.title}
+            </p>
+            <p className="font-pixel text-base text-ink-2" aria-live="polite">
+              {Number(idDone) + Number(nominalDone)}/3 langkah
+            </p>
+          </div>
+          <div
+            className="px-bar"
+            role="progressbar"
+            aria-label="Progres pesanan"
+            aria-valuemin={0}
+            aria-valuemax={3}
+            aria-valuenow={Number(idDone) + Number(nominalDone)}
           >
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-violet-600 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-lg shadow-violet-600/30">1</div>
-              <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight">ID {isGame ? "Game" : "Tujuan"}</h2>
-            </div>
+            <span style={{ width: `${questProgress * 100}%` }} />
+          </div>
+          <ol className="mt-3 grid grid-cols-3 gap-2 text-xs sm:text-sm">
+            {[["Isi ID", idDone], ["Pilih nominal", nominalDone], ["Bayar QRIS", false]].map(([t, d]) => (
+              <li key={t as string} className={`flex items-center gap-1.5 ${d ? "font-semibold text-grass-d" : "text-ink-2"}`}>
+                <PixelIcon name={d ? "check" : "chevron"} rotate={d ? 0 : 270} size={10} /> {t as string}
+              </li>
+            ))}
+          </ol>
+        </div>
 
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-xs font-black uppercase tracking-widest text-slate-500">
-                  {isGame ? "User ID" : "No. HP / ID Pelanggan"}
-                </label>
-                <div className="flex gap-2">
+        <div className="mt-10 grid gap-10 lg:grid-cols-[1.35fr_1fr]">
+          <div className="space-y-10">
+            {/* STEP 1 */}
+            <section className="px-panel p-5 md:p-7" aria-labelledby="step1">
+              <div id="step1"><StepHeader n={1} title={isGame ? "Masukkan ID akun" : "Masukkan nomor tujuan"} done={idDone} hint={isGame ? "Item dikirim ke akun ini. Pastikan benar." : undefined} /></div>
+
+              <div className={`grid gap-4 ${needsZoneId ? "sm:grid-cols-[1fr_9rem]" : ""}`}>
+                <div>
+                  <label htmlFor="game-id" className="mb-2 block text-sm font-semibold">{idLabel}</label>
                   <input
-                    type="text" value={gameId} onChange={(e) => { setGameId(e.target.value); setNickname(""); setNickError(""); }}
-                    placeholder={isGame ? "Contoh: 123456789" : "Nomor tujuan"}
-                    className="flex-1 bg-[#09090f] border border-white/10 rounded-2xl py-3.5 px-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-violet-500/40 focus:ring-2 focus:ring-violet-500/10 transition-all font-mono"
+                    id="game-id"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={gameId}
+                    onChange={(e) => { setGameId(e.target.value.trim()); setNickname(""); setNickError(""); setFormError(null); }}
+                    placeholder={isGame ? "Contoh: 123456789" : "Contoh: 081234567890"}
+                    aria-invalid={!!nickError || undefined}
+                    aria-describedby={nickError ? "nick-error" : undefined}
+                    className="px-input font-mono text-lg"
                   />
-                  {needsZoneId && (
-                    <input
-                      type="text" value={zoneId} onChange={(e) => { setZoneId(e.target.value); setNickname(""); }}
-                      placeholder="Zone ID"
-                      className="w-24 md:w-32 bg-[#09090f] border border-white/10 rounded-2xl py-3.5 px-3 text-white placeholder:text-slate-600 focus:outline-none focus:border-violet-500/40 focus:ring-2 focus:ring-violet-500/10 transition-all font-mono"
-                    />
-                  )}
                 </div>
+                {needsZoneId && (
+                  <div>
+                    <label htmlFor="zone-id" className="mb-2 block text-sm font-semibold">Zone ID</label>
+                    <input
+                      id="zone-id"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={zoneId}
+                      onChange={(e) => { setZoneId(e.target.value.trim()); setNickname(""); setFormError(null); }}
+                      placeholder="1234"
+                      className="px-input font-mono text-lg"
+                    />
+                  </div>
+                )}
               </div>
 
               {canCheckNickname && (
-                <button
-                  onClick={handleCheckNickname}
-                  disabled={isCheckingNick || !gameId}
-                  className="w-full py-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-violet-500/30 text-white font-bold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                >
+                <button type="button" onClick={handleCheckNickname} disabled={isCheckingNick || !gameId} className="px-btn px-btn-cream mt-5 w-full">
                   {isCheckingNick ? (
-                    <><Loader2 className="w-4 h-4" />{isRetrying ? "Mencoba ulang..." : "Mengecek..."}</>
+                    <><PixelIcon name="refresh" size={14} className="animate-spin [animation-timing-function:steps(8)]" /> {isRetrying ? "Mencoba ulang..." : "Mengecek..."}</>
                   ) : (
-                    <><Gem className="w-4 h-4 text-violet-400" /> Cek Nickname</>
+                    <><PixelIcon name="search" size={14} /> Cek nickname</>
                   )}
                 </button>
               )}
 
-              <AnimatePresence>
+              <div aria-live="polite">
                 {nickname && (
-                  <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                    className="flex items-center gap-3 bg-violet-500/10 border border-violet-500/20 p-3 rounded-2xl"
-                  >
-                    <CheckCircle2 className="w-5 h-5 text-violet-400 shrink-0" />
+                  <div className="px-slot is-selected mt-5 flex items-center gap-3 p-3">
+                    <Sprite name="diamond" size={28} />
                     <div>
-                      <p className="text-[10px] text-violet-400/80 font-bold uppercase tracking-widest">Nickname terverifikasi</p>
-                      <p className="text-white font-black text-sm mt-0.5">{nickname}</p>
+                      <p className="text-xs text-ink-2">Akun terverifikasi</p>
+                      <p className="font-pixel text-lg leading-tight">{nickname}</p>
                     </div>
-                  </motion.div>
-                )}
-                {nickError && (
-                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-rose-500 text-xs font-bold flex items-center gap-1.5 ml-1">
-                    <Info className="w-3.5 h-3.5" /> {nickError}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-
-              <button onClick={() => setShowHowTo(!showHowTo)} className="text-[10px] text-slate-500 hover:text-white transition-colors flex items-center gap-1 font-bold mt-1">
-                <Info className="w-3 h-3" /> Cara menemukan User ID <ChevronDown className={`w-3 h-3 transition-transform ${showHowTo ? "rotate-180" : ""}`} />
-              </button>
-              <AnimatePresence>
-                {showHowTo && (
-                  <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
-                    className="bg-[#0a0f16] border border-white/5 rounded-2xl p-4 text-slate-400 text-xs leading-relaxed space-y-1.5 overflow-hidden"
-                  >
-                    <p className="font-bold text-white text-[11px] mb-2">Cara menemukan User ID:</p>
-                    <p>• <span className="text-white font-bold">Mobile Legends:</span> Buka profil → salin angka sebelum ( ) sebagai User ID, dan angka di dalam ( ) sebagai Zone ID.</p>
-                    <p>• <span className="text-white font-bold">Free Fire:</span> Buka profil akun → salin angka 9-10 digit di bawah nama.</p>
-                    <p>• <span className="text-white font-bold">PUBG Mobile:</span> Buka profil → lihat Character ID di bawah nama.</p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.div>
-
-          {/* STEP 2: SELECT PRODUCT */}
-          <motion.div
-            initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.1 }}
-            className="bg-[#0f0e1a] border border-white/[0.06] rounded-3xl p-5 md:p-8 shadow-xl flex-1"
-          >
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-lg shadow-indigo-600/30">2</div>
-              <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight">Pilih Nominal</h2>
-            </div>
-
-            {groupedProducts.map(({ label, items, icon: GroupIcon }) => (
-              <div key={label} className="mb-6 last:mb-0">
-                <div className="flex items-center gap-2 mb-3">
-                  <GroupIcon className="w-4 h-4 text-slate-500" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{label}</span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {items.map((p: TopupProduct) => {
-                    const isSelected = selectedSku === p.sku;
-                    const isGangguan = p.isGangguan;
-                    return (
-                      <button
-                        key={p.sku}
-                        onClick={() => { if (!isGangguan) { setSelectedSku(p.sku); setVoucherDiscount(0); setIsVoucherApplied(false); } }}
-                        disabled={isGangguan}
-                        className={`relative flex flex-col items-center justify-center p-3 rounded-2xl border transition-all min-h-[72px] overflow-hidden ${
-                          isGangguan
-                            ? "opacity-50 cursor-not-allowed border-white/5 bg-[#0a0f16]"
-                            : isSelected
-                            ? "bg-gradient-to-br from-violet-600/20 to-indigo-600/10 border-violet-500/40 shadow-xl shadow-violet-500/15 scale-[1.03]"
-                            : "bg-[#0a0f16] border-white/5 hover:border-white/20 hover:bg-white/[0.03] active:scale-95"
-                        }`}
-                      >
-                        {isGangguan && (
-                          <span className="absolute top-1 right-1 text-[9px] font-bold text-rose-400 bg-rose-500/20 px-1.5 py-0.5 rounded-full border border-rose-500/30">🔴 Gangguan</span>
-                        )}
-                        {isSelected && !isGangguan && (
-                          <div className="absolute top-1.5 right-1.5 w-4 h-4 bg-violet-500 rounded-full flex items-center justify-center shadow-lg shadow-violet-500/50">
-                            <Check className="w-2.5 h-2.5 text-white" />
-                          </div>
-                        )}
-                        {p.isFlashSale && p.flashSalePrice && (
-                          <span className="absolute top-1 left-1 text-[8px] font-black text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded-full border border-amber-500/30 uppercase tracking-wide flex items-center gap-0.5">
-                            <Flame className="w-2 h-2" /> FS
-                          </span>
-                        )}
-                        <span className="text-white font-bold text-sm md:text-base mb-1 z-10 leading-tight text-center">{p.name}</span>
-                        {p.isFlashSale && p.flashSalePrice ? (
-                          <div className="font-semibold z-10 flex flex-col text-xs md:text-sm items-center">
-                            <span className="text-rose-400 line-through text-[10px] md:text-xs">{formatRupiah(p.price)}</span>
-                            <span className="text-amber-400 font-extrabold drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]">{formatRupiah(p.flashSalePrice)}</span>
-                          </div>
-                        ) : (
-                          <span className={`font-semibold z-10 text-xs md:text-sm transition-colors ${isSelected ? "text-violet-400" : "text-slate-400"}`}>{formatRupiah(p.price)}</span>
-                        )}
-                        <div className={`absolute inset-0 bg-gradient-to-br from-violet-600/10 to-transparent transition-opacity duration-300 ${isSelected ? "opacity-100" : "opacity-0"}`} />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </motion.div>
-        </div>
-
-        {/* RIGHT COLUMN */}
-        <div className="flex flex-col gap-6">
-
-          {/* STEP 3: PAYMENT METHOD (QRIS Only) */}
-          <motion.div
-            initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4, delay: 0.2 }}
-            className="bg-[#0f0e1a] border border-white/[0.06] rounded-3xl p-5 md:p-8 shadow-xl"
-          >
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-emerald-600 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-lg shadow-emerald-600/20">3</div>
-              <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight">Pembayaran</h2>
-            </div>
-
-            {/* QRIS Selected Card */}
-            <div className="bg-gradient-to-r from-pink-500/20 to-rose-500/10 border border-pink-500/40 rounded-2xl p-4 flex items-center gap-4 relative overflow-hidden shadow-lg shadow-pink-500/10">
-              <div className="absolute left-0 top-0 h-full w-1.5 bg-pink-500 rounded-l-2xl" />
-              <div className="w-14 h-10 bg-white/10 border border-white/10 rounded-xl flex items-center justify-center p-1.5 ml-2">
-                <img src="/payment/qris.png" alt="QRIS" className="object-contain h-full" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-              </div>
-              <div className="flex-1">
-                <p className="text-white font-black text-base">QRIS</p>
-                <p className="text-pink-300/70 text-[10px] uppercase font-bold tracking-widest">GoPay · OVO · DANA · ShopeePay · dan semua e-wallet</p>
-              </div>
-              <div className="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow shrink-0">
-                <Check className="w-3 h-3 text-pink-600" />
-              </div>
-            </div>
-
-            <div className="mt-4 flex items-center gap-2.5 text-xs text-slate-500 bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>Scan QR Code menggunakan aplikasi e-wallet atau mobile banking apapun yang mendukung QRIS.</span>
-            </div>
-
-            {/* VOUCHER SECTION */}
-            <div className="mt-8 pt-8 border-t border-white/5">
-              <label className="text-xs font-black uppercase tracking-widest text-slate-500 ml-1 block mb-3">Promo / Voucher</label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <input
-                    type="text" value={voucherCode} onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
-                    placeholder="KODE PROMO"
-                    className="w-full bg-[#0a0f16] border border-white/10 rounded-2xl py-3 px-4 text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50 uppercase font-black tracking-widest text-sm transition-all"
-                  />
-                </div>
-                <button
-                  onClick={handleVoucher}
-                  disabled={isLoading || !voucherCode}
-                  className="bg-white hover:bg-slate-200 disabled:opacity-50 text-black font-black px-6 rounded-2xl text-xs transition-all flex items-center gap-2"
-                >
-                  {isLoading ? <Loader2 className="w-4 h-4" /> : "CEK"}
-                </button>
-              </div>
-              {voucherError && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-rose-500 text-[10px] font-bold mt-2 ml-1">{voucherError}</motion.p>}
-              {isVoucherApplied && (
-                <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-                  className="flex items-center gap-2 text-emerald-400 text-[10px] font-bold mt-2 ml-1 bg-emerald-500/10 w-fit px-2 py-1 rounded-lg border border-emerald-500/20"
-                >
-                  <CheckCircle2 className="w-3 h-3" /> Voucher berhasil diterapkan! Potongan {formatRupiah(voucherDiscount)}
-                </motion.div>
-              )}
-            </div>
-          </motion.div>
-
-          {/* ORDER SUMMARY */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.3 }}
-            className="bg-[#0f0e1a] border border-white/[0.06] rounded-3xl p-8 shadow-xl relative overflow-hidden"
-          >
-            <div className="relative z-10 space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-white tracking-tight">Ringkasan</h3>
-                <ShieldCheck className="w-5 h-5 text-emerald-500" />
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Produk</span>
-                  <span className="text-white font-medium text-right max-w-[150px] truncate">{selectedProduct?.name || "—"}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Pembayaran</span>
-                  <span className="text-white font-medium flex items-center gap-1.5">
-                    <QrCode className="w-3.5 h-3.5 text-pink-400" /> QRIS
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Harga Dasar</span>
-                  <span className="text-white font-medium">{formatRupiah(basePrice)}</span>
-                </div>
-                {isVoucherApplied && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-emerald-500">Diskon Voucher</span>
-                    <span className="text-emerald-500 font-bold">-{formatRupiah(voucherDiscount)}</span>
                   </div>
                 )}
-                <div className="h-px bg-white/5 my-4" />
-                <div className="flex justify-between items-end">
-                  <span className="text-slate-500 text-xs pb-1">Total Pembayaran</span>
-                  <span className="text-2xl font-black text-white">{formatRupiah(finalPrice)}</span>
-                </div>
+                {nickError && (
+                  <p id="nick-error" className="mt-4 flex items-start gap-2 text-sm font-semibold text-redstone">
+                    <PixelIcon name="alert" size={14} className="mt-0.5 shrink-0" /> {nickError}
+                  </p>
+                )}
               </div>
 
-              {/* PAY BUTTON */}
-              <button
-                onClick={handlePayment}
-                disabled={!isValidToPay || isLoading}
-                className={`w-full py-5 rounded-2xl font-black text-lg transition-all flex items-center justify-center gap-3 shadow-xl ${
-                  isValidToPay && !isLoading
-                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-violet-600/30 active:scale-95"
-                    : "bg-white/5 text-slate-600 cursor-not-allowed"
-                }`}
-              >
-                {isLoading ? <Loader2 className="w-6 h-6" /> : <QrCode className="w-6 h-6" />}
-                {isLoading ? "Membuat QR Code..." : "BAYAR PAKAI QRIS"}
-              </button>
+              {isGame && (
+                <details className="mt-5 group">
+                  <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink-2 hover:text-ink">
+                    <PixelIcon name="info" size={14} /> Cara menemukan User ID
+                    <PixelIcon name="chevron" size={10} className="transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="px-slot mt-3 space-y-2 p-4 text-sm leading-relaxed text-ink-2">
+                    <p><strong className="text-ink">Mobile Legends:</strong> buka profil. Angka sebelum tanda kurung adalah User ID, angka di dalam kurung adalah Zone ID.</p>
+                    <p><strong className="text-ink">Free Fire:</strong> buka profil, salin angka 9-10 digit di bawah nama.</p>
+                    <p><strong className="text-ink">PUBG Mobile:</strong> buka profil, lihat Character ID di bawah nama.</p>
+                  </div>
+                </details>
+              )}
+            </section>
 
-              <p className="text-[10px] text-center text-slate-600 mt-4 leading-relaxed">
-                Dengan menekan tombol di atas, Anda menyetujui{" "}
-                <Link href="/terms#pembayaran" className="text-slate-400 underline underline-offset-2 hover:text-violet-400 transition-colors">
-                  Syarat &amp; Ketentuan
-                </Link>
-                {" "}kami. Proses pengiriman umumnya 5 detik hingga maks. 5 menit. Jika lebih, hubungi{" "}
-                <a href="mailto:cs.etershop@proton.me" className="text-slate-400 underline underline-offset-2 hover:text-violet-400 transition-colors">
-                  cs.etershop@proton.me
-                </a>.
-              </p>
+            {/* STEP 2 */}
+            <section className="px-panel p-5 md:p-7" aria-labelledby="step2">
+              <div id="step2"><StepHeader n={2} title="Pilih nominal" done={nominalDone} hint="Ketuk slot untuk memilih." /></div>
+
+              {groupedProducts.map(({ label, items }) => (
+                <div key={label} className="mb-8 last:mb-0">
+                  {groupedProducts.length > 1 && <h3 className="mb-4 font-pixel text-lg text-ink-2">{label}</h3>}
+                  <div role="group" aria-label={label} className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    {items.map((p: TopupProduct) => {
+                      const isSelected = selectedSku === p.sku;
+                      const flash = p.isFlashSale && p.flashSalePrice;
+                      return (
+                        <button
+                          key={p.sku}
+                          type="button"
+                          onClick={() => { if (!p.isGangguan) { setSelectedSku(p.sku); setVoucherDiscount(0); setIsVoucherApplied(false); setFormError(null); } }}
+                          disabled={p.isGangguan}
+                          aria-pressed={isSelected}
+                          className="px-slot hover-bob relative flex min-h-[112px] flex-col items-center justify-center gap-1.5 p-3 pt-4 text-center"
+                        >
+                          {p.isGangguan && <span className="px-chip absolute left-1.5 top-1.5 bg-redstone-l text-redstone">Gangguan</span>}
+                          {flash && !p.isGangguan && <span className="px-chip absolute left-1.5 top-1.5 bg-redstone text-white"><PixelIcon name="fire" size={9} /> Promo</span>}
+                          <span className="bob-target"><Sprite name={sprite} size={28} /></span>
+                          <span className="text-sm font-bold leading-tight">{shortName(p.name)}</span>
+                          {flash ? (
+                            <span className="flex flex-col items-center leading-tight">
+                              <span className="text-xs text-ink-2 line-through tabular">{formatRupiah(p.price)}</span>
+                              <span className="font-sans font-extrabold text-base text-redstone tabular">{formatRupiah(p.flashSalePrice!)}</span>
+                            </span>
+                          ) : (
+                            <span className={`text-sm font-semibold tabular ${isSelected ? "text-gold-d" : "text-ink-2"}`}>{formatRupiah(p.price)}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </section>
+          </div>
+
+          {/* STEP 3 + SUMMARY */}
+          <div>
+            <div ref={summaryRef} className="space-y-10 lg:sticky lg:top-24">
+              <section className="px-panel p-5 md:p-7" aria-labelledby="step3">
+                <div id="step3"><StepHeader n={3} title="Bayar" done={false} hint="QRIS: semua e-wallet dan m-banking." /></div>
+
+                <div className="px-slot is-selected flex items-center gap-4 p-3">
+                  <span className="grid h-10 w-16 place-items-center bg-white" style={{ boxShadow: "0 0 0 2px #2E2216" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/payment/qris.png" alt="QRIS" className="h-6 object-contain" />
+                  </span>
+                  <div className="flex-1">
+                    <p className="font-pixel text-lg leading-tight">QRIS</p>
+                    <p className="text-xs text-ink-2">GoPay, OVO, DANA, ShopeePay, m-banking</p>
+                  </div>
+                  <PixelIcon name="check" size={16} className="text-grass-d" />
+                </div>
+
+                <div className="mt-6">
+                  <label htmlFor="voucher" className="mb-2 block text-sm font-semibold">Kode voucher (opsional)</label>
+                  <div className="flex gap-4">
+                    <input
+                      id="voucher"
+                      type="text"
+                      value={voucherCode}
+                      onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                      placeholder="KODEPROMO"
+                      aria-invalid={!!voucherError || undefined}
+                      aria-describedby={voucherError ? "voucher-error" : undefined}
+                      className="px-input font-pixel tracking-wide"
+                    />
+                    <button type="button" onClick={handleVoucher} disabled={isVoucherLoading || !voucherCode} className="px-btn px-btn-cream">
+                      {isVoucherLoading ? <PixelIcon name="refresh" size={14} className="animate-spin" /> : "Pakai"}
+                    </button>
+                  </div>
+                  <div aria-live="polite">
+                    {voucherError && <p id="voucher-error" className="mt-3 text-sm font-semibold text-redstone">{voucherError}</p>}
+                    {isVoucherApplied && (
+                      <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-grass-d">
+                        <PixelIcon name="check" size={12} /> Voucher terpasang, hemat {formatRupiah(voucherDiscount)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              <section className="px-panel bg-gold-l p-5 md:p-7" aria-labelledby="summary-title">
+                <h2 id="summary-title" className="font-pixel text-2xl">Ringkasan</h2>
+                <dl className="mt-4 space-y-3 text-sm">
+                  <div className="flex justify-between gap-4"><dt className="text-ink-2">Item</dt><dd className="text-right font-semibold">{selectedProduct ? shortName(selectedProduct.name) : "Belum dipilih"}</dd></div>
+                  <div className="flex justify-between gap-4"><dt className="text-ink-2">Tujuan</dt><dd className="break-all text-right font-mono font-semibold">{gameId ? `${gameId}${zoneId ? ` (${zoneId})` : ""}` : "Belum diisi"}</dd></div>
+                  {nickname && <div className="flex justify-between gap-4"><dt className="text-ink-2">Nickname</dt><dd className="text-right font-semibold">{nickname}</dd></div>}
+                  <div className="flex justify-between gap-4"><dt className="text-ink-2">Harga</dt><dd className="tabular">{formatRupiah(basePrice)}</dd></div>
+                  {isVoucherApplied && <div className="flex justify-between gap-4 text-grass-d"><dt>Voucher</dt><dd className="font-semibold tabular">-{formatRupiah(voucherDiscount)}</dd></div>}
+                  <div className="flex items-end justify-between gap-4 border-t-[3px] border-dashed border-ink/30 pt-3">
+                    <dt className="font-pixel text-lg">Total</dt>
+                    <dd className="font-sans font-extrabold text-3xl tabular">{formatRupiah(finalPrice)}</dd>
+                  </div>
+                </dl>
+
+                {(formError || checkoutError) && (
+                  <p role="alert" className="mt-5 flex items-start gap-2 bg-redstone-l p-3 text-sm font-semibold text-redstone" style={{ boxShadow: "0 0 0 2px #B8322A" }}>
+                    <PixelIcon name="alert" size={14} className="mt-0.5 shrink-0" /> {formError || checkoutError}
+                  </p>
+                )}
+
+                <button type="button" onClick={handlePayment} aria-disabled={!isValidToPay || isLoading} disabled={isLoading} className="px-btn mt-6 w-full text-xl" style={{ minHeight: 60 }}>
+                  {isLoading ? (<><PixelIcon name="refresh" size={18} className="animate-spin" /> Membuat QR...</>) : (<><PixelIcon name="qr" size={20} /> Bayar {finalPrice > 0 ? <span className="font-sans font-extrabold">{formatRupiah(finalPrice)}</span> : "pakai QRIS"}</>)}
+                </button>
+
+                <p className="mt-4 text-xs leading-relaxed text-ink-2">
+                  Dengan membayar, kamu menyetujui{" "}
+                  <Link href="/terms#pembayaran" className="font-semibold text-ink underline underline-offset-2">Syarat & Ketentuan</Link>.
+                  Item umumnya terkirim 5 detik sampai 5 menit. Lebih dari itu, hubungi{" "}
+                  <a href="mailto:cs.etershop@proton.me" className="font-semibold text-ink underline underline-offset-2">cs.etershop@proton.me</a>.
+                </p>
+              </section>
             </div>
-
-            {/* Decorative glows */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-pink-500/5 blur-3xl -z-10" />
-            <div className="absolute bottom-0 left-0 w-32 h-32 bg-rose-500/5 blur-3xl -z-10" />
-          </motion.div>
+          </div>
         </div>
       </div>
 
-      {/* SOCIAL PROOF TOAST */}
-      <AnimatePresence>
-        {toastMsg && (
-          <motion.div
-            initial={{ opacity: 0, x: 50, scale: 0.9 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: 50, scale: 0.9 }}
-            className="fixed bottom-6 right-6 z-50 bg-[#1a2333]/90 backdrop-blur-xl border border-white/10 p-4 rounded-2xl shadow-2xl flex items-center gap-4 max-w-sm"
-          >
-            <div className="w-10 h-10 bg-gradient-to-br from-violet-500 to-indigo-500 rounded-full flex items-center justify-center text-white font-bold shadow-lg">
-              <BellRing className="w-5 h-5" />
+      {/* Mobile sticky pay bar, sits above the hotbar */}
+      {nominalDone && !qrisData && (
+        <div className="fixed inset-x-0 bottom-[84px] z-40 border-y-[3px] border-ink bg-gold-l px-4 py-2.5 lg:hidden">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="truncate text-xs text-ink-2">{selectedProduct ? shortName(selectedProduct.name) : ""}</p>
+              <p className="font-sans font-extrabold text-xl leading-tight tabular">{formatRupiah(finalPrice)}</p>
             </div>
-            <div>
-              <div className="text-white text-xs font-bold">{toastMsg.name} baru saja membeli</div>
-              <div className="text-violet-400 text-[10px] font-black uppercase tracking-widest mt-0.5">{toastMsg.item}</div>
-              <div className="text-slate-500 text-[9px] mt-1">1 menit yang lalu • Verified ✅</div>
-            </div>
-            <button onClick={() => setToastMsg(null)} className="ml-2 text-slate-500 hover:text-white">
-              <X className="w-4 h-4" />
+            <button
+              type="button"
+              onClick={() => (isValidToPay ? handlePayment() : document.getElementById("game-id")?.focus())}
+              disabled={isLoading}
+              className="px-btn"
+            >
+              {isValidToPay ? (<><PixelIcon name="qr" size={16} /> Bayar</>) : "Lengkapi ID"}
             </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </>
-  );
-}
-
-function Loader2({ className }: { className?: string }) {
-  return (
-    <svg className={`animate-spin ${className}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-    </svg>
   );
 }

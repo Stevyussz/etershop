@@ -16,9 +16,9 @@ import type { Metadata } from "next";
 export const revalidate = 60; // ISR: re-fetch data at most once per minute
 
 export const metadata: Metadata = {
-  title: "Top Up Game & PPOB Termurah — Teraman Se-Isekai | EterShop",
+  title: "Top Up Game & PPOB Termurah, Teraman Se-Isekai",
   description:
-    "Top up game favoritmu sekarang! Mobile Legends, Free Fire, Valorant, Token PLN, Pulsa, E-Wallet — harga paling murah se-isekai. Proses otomatis cepat, 24 jam, via QRIS, GoPay, DANA & ShopeePay.",
+    "Top up game favoritmu sekarang! Mobile Legends, Free Fire, Valorant, Token PLN, Pulsa, E-Wallet dengan harga paling murah se-isekai. Proses otomatis cepat, 24 jam, via QRIS, GoPay, DANA & ShopeePay.",
   keywords: [
     "top up game termurah", "beli diamond ml murah", "topup ff murah", "topup valorant murah",
     "token pln instan", "pulsa murah semua operator", "top up ewallet", "topup gopay murah",
@@ -26,8 +26,8 @@ export const metadata: Metadata = {
     "EterShop topup", "beli diamond online", "top up game instan", "PPOB instan online"
   ],
   openGraph: {
-    title: "Top Up Game & PPOB — Teraman, Termurah Se-Isekai | EterShop",
-    description: "Platform top up terpercaya. ML, FF, PLN, Pulsa, E-Wallet — harga paling miring se-jagad. Proses otomatis 24 jam.",
+    title: "Top Up Game & PPOB: Teraman, Termurah Se-Isekai | EterShop",
+    description: "Platform top up terpercaya. ML, FF, PLN, Pulsa, E-Wallet, harga paling miring se-jagad. Proses otomatis 24 jam.",
     type: "website",
     url: "https://etershop.vercel.app/topup",
     images: [{ url: "/logo.jpg", width: 1200, height: 630, alt: "EterShop Top Up PPOB" }],
@@ -45,14 +45,14 @@ export const metadata: Metadata = {
 
 
 export default async function TopupPage() {
-  let brands: { brand: string }[] = [];
+  let brands: { brand: string; category: string }[] = [];
   let configs: any[] = [];
 
   try {
     // 1. Get all active brands from products
     brands = await prisma.topupProduct.findMany({
       where: { isActive: true },
-      select: { brand: true },
+      select: { brand: true, category: true },
       distinct: ["brand"],
       orderBy: { brand: "asc" },
     });

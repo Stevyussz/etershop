@@ -13,13 +13,9 @@
  */
 
 import Link from "next/link";
-import {
-  CheckCircle2, ChevronRight, Home, TicketCheck,
-  Clock, XCircle, Zap, RefreshCcw, AlertTriangle,
-  MessageSquare, Phone
-} from "lucide-react";
 import prisma from "@/lib/prisma";
-import { formatRupiah, formatDate } from "@/lib/utils";
+import { PixelIcon } from "@/components/pixel/PixelIcon";
+import { Sprite } from "@/components/pixel/PixelArt";
 import AutoRefresh from "./AutoRefresh";
 import RefreshButton from "./RefreshButton";
 import PremiumInvoice from "@/components/shared/PremiumInvoice";
@@ -60,7 +56,8 @@ export default async function TopupSuccessPage({ searchParams }: PageProps) {
     }
   }
 
-  const status = transaction?.status ?? (params.pending === "true" ? "PENDING" : "SUCCESS");
+  // Never show success without a real transaction record
+  const status = transaction?.status ?? "PENDING";
   const isSuccess = status === "SUCCESS";
   const isFailed = status === "FAILED";
   const isProcessing = status === "PAID"; // Payment done, awaiting Digiflazz
@@ -71,172 +68,96 @@ export default async function TopupSuccessPage({ searchParams }: PageProps) {
   const shouldAutoRefresh = isWaiting;
 
   const statusConfig = {
-    SUCCESS: {
-      border: "border-emerald-500/30",
-      bg: "from-emerald-900/20",
-      iconBg: "bg-emerald-500/10",
-      ping: "border-emerald-400/40",
-      icon: <CheckCircle2 className="w-14 h-14 text-emerald-400 drop-shadow-[0_0_20px_rgba(52,211,153,0.8)]" />,
-      title: "Transaksi Berhasil! 🎉",
-      desc: "Item sudah otomatis terkirim ke akun game kamu.",
-    },
-    PAID: {
-      border: "border-blue-500/30",
-      bg: "from-blue-900/20",
-      iconBg: "bg-blue-500/10",
-      ping: "border-blue-400/40",
-      icon: <RefreshCcw className="w-14 h-14 text-blue-400 animate-spin" />,
-      title: "Sedang Diproses ⚡",
-      desc: "Pembayaran diterima. Sistem sedang mengirim item ke akunmu secara otomatis...",
-    },
-    PENDING: {
-      border: "border-yellow-500/30",
-      bg: "from-yellow-900/10",
-      iconBg: "bg-yellow-500/10",
-      ping: "border-yellow-400/40",
-      icon: <Clock className="w-14 h-14 text-yellow-400 animate-pulse" />,
-      title: "Verifikasi Pembayaran ⏳",
-      desc: "Sedang menunggu konfirmasi sistem. Jika Anda sudah membayar, status akan berubah otomatis dalam beberapa detik.",
-    },
-    FAILED: {
-      border: "border-red-500/30",
-      bg: "from-red-900/20",
-      iconBg: "bg-red-500/10",
-      ping: "border-red-400/30",
-      icon: <XCircle className="w-14 h-14 text-red-400" />,
-      title: "Transaksi Gagal",
-      desc: "Terjadi kendala saat memproses pesanan. Hubungi CS kami untuk refund.",
-    },
+    SUCCESS: { sprite: "chestGold" as const, title: "Quest selesai!", desc: "Item sudah terkirim ke akunmu. Cek di dalam game.", bar: 3, tone: "bg-[#E8F5DF]" },
+    PAID: { sprite: "diamond" as const, title: "Item sedang dikirim", desc: "Pembayaran diterima. Sistem sedang mengirim item ke akunmu.", bar: 2, tone: "bg-gold-l" },
+    PENDING: { sprite: "chest" as const, title: "Menunggu konfirmasi bayar", desc: "Kalau kamu sudah bayar, status berubah otomatis dalam beberapa detik.", bar: 1, tone: "bg-panel" },
+    FAILED: { sprite: "chestOpen" as const, title: "Transaksi gagal", desc: "Ada kendala saat memproses pesanan. Admin akan bantu cek atau proses refund.", bar: 3, tone: "bg-redstone-l" },
   };
 
   const cfg = statusConfig[status as keyof typeof statusConfig] ?? statusConfig.PENDING;
 
   return (
-    <div className="min-h-screen bg-[#0a0f16] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Active status poller — polls /api/check-payment-status every 1.5s */}
+    <div className="container mx-auto px-4 pt-12">
       {shouldAutoRefresh && orderId && <AutoRefresh orderId={orderId} intervalMs={1500} />}
 
-      {/* Ambient background */}
-      <div className={`absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] ${cfg.bg} via-[#0a0f16] to-[#0a0f16]`} />
+      <div className="mx-auto max-w-xl">
+        <section className={`px-panel ${cfg.tone} p-6 text-center md:p-8`} aria-live="polite">
+          <div className="px-slot mx-auto grid h-28 w-28 place-items-center">
+            <span style={isProcessing ? { animation: "px-bob 600ms steps(2) infinite" } : undefined}>
+              <Sprite name={cfg.sprite} size={72} />
+            </span>
+          </div>
+          <h1 className="px-title px-title-shadow mt-6 text-4xl print-hide">{cfg.title}</h1>
+          <p className="mx-auto mt-3 max-w-md text-ink-2 print-hide">{cfg.desc}</p>
 
-      <div className={`bg-[#111823]/90 backdrop-blur-2xl border rounded-[2.5rem] p-8 md:p-12 text-center max-w-lg w-full relative z-10 shadow-2xl ${cfg.border}`}>
+          <div className="mx-auto mt-6 max-w-sm print-hide">
+            <div className={`px-bar ${isFailed ? "" : "px-bar-gold"}`} role="progressbar" aria-label="Status pesanan" aria-valuemin={0} aria-valuemax={3} aria-valuenow={cfg.bar}>
+              <span style={{ width: `${(cfg.bar / 3) * 100}%`, ...(isFailed ? { background: "repeating-linear-gradient(90deg,#B8322A 0 14px,#8C241E 14px 16px)" } : {}) }} />
+            </div>
+            <ol className="mt-2 grid grid-cols-3 text-xs text-ink-2">
+              <li className={cfg.bar >= 1 ? "font-semibold text-ink" : ""}>Dipesan</li>
+              <li className={cfg.bar >= 2 ? "font-semibold text-ink" : ""}>Dibayar</li>
+              <li className={cfg.bar >= 3 ? "font-semibold text-ink" : ""}>{isFailed ? "Gagal" : "Terkirim"}</li>
+            </ol>
+          </div>
+        </section>
 
-        {/* Status Icon */}
-        <div className={`w-24 h-24 rounded-full ${cfg.iconBg} flex items-center justify-center mx-auto mb-8 relative`}>
-          <div className={`absolute inset-0 animate-ping rounded-full border-2 ${cfg.ping} opacity-60`} />
-          {cfg.icon}
-        </div>
+        {!transaction && (
+          <p className="px-flat mt-8 flex items-start gap-3 bg-panel-2 p-4 text-sm print-hide">
+            <PixelIcon name="info" size={16} className="mt-0.5 shrink-0" />
+            <span>Data pesanan belum ketemu. Cek nomor pesananmu di <Link href="/topup/track" className="font-semibold underline underline-offset-4">Lacak Pesanan</Link>, atau hubungi admin kalau kamu sudah bayar.</span>
+          </p>
+        )}
 
-        {/* Title & Description */}
-        <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-3 print-hide">{cfg.title}</h1>
-        <p className="text-slate-400 text-base mb-8 font-medium leading-relaxed print-hide">{cfg.desc}</p>
-
-        {/* Premium Invoice Component */}
-        <div className="mb-8">
+        <div className="mt-10">
           <PremiumInvoice transaction={transaction} showPrintButton={isSuccess || isFailed} />
         </div>
 
-        {/* Interactive Actions / States (Hidden on print) */}
-        <div className="print-hide text-left">
-          {transaction && (
-            <>
-
-              {/* PAID — processing indicator */}
-              {isProcessing && (
-                <>
-                  <div className="h-px bg-white/5" />
-                  <div className="flex items-start gap-2 text-xs text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-2.5 rounded-xl">
-                    <RefreshCcw className="w-3 h-3 animate-spin shrink-0 mt-0.5" />
-                    <span>Diamond sedang dikirim ke akunmu... Halaman ini akan <strong>otomatis update</strong> begitu selesai. Jangan tutup atau tinggalkan halaman ini!</span>
-                  </div>
-                </>
-              )}
-
-              {/* FAILED — error message & CS link */}
-              {isFailed && (
-                <>
-                  <div className="h-px bg-white/5" />
-                  <div className="mt-4 flex flex-col gap-4">
-                    <div className="flex items-start gap-3 text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-3 py-3 rounded-xl ring-1 ring-red-500/20">
-                      <MessageSquare className="w-4 h-4 shrink-0 mt-0.5" />
-                      <div className="space-y-1">
-                        <p className="font-bold text-white">Jangan khawatir ya!</p>
-                        <p className="leading-relaxed opacity-80">
-                          Kendala transaksi Anda akan kami bantu sampai selesai. Tim kami akan segera memproses pengecekan manual atau pengembalian dana.
-                        </p>
-                      </div>
-                    </div>
-
-                    {transaction && (
-                      <Link
-                        href={`https://wa.me/6285175224481?text=${encodeURIComponent(
-                          `Halo Admin EterShop, saya ingin bertanya mengenai pesanan saya dengan Order ID: ${transaction.orderId}.\n\nStatus: GAGAL\nProduk: ${transaction.productName}\n\nMohon bantuannya ya untuk pengecekan!`
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full flex items-center justify-center gap-2 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-bold transition-all shadow-lg hover:shadow-emerald-500/25"
-                      >
-                        <Phone className="w-4 h-4" /> Hubungi CS WhatsApp
-                      </Link>
-                    )}
-                  </div>
-                </>
-              )}
-              {/* PENDING — manual check button */}
-              {isPending && (
-                <>
-                  <div className="h-px bg-white/5" />
-                  <div className="flex flex-col gap-2.5">
-                    <div className="flex items-center gap-2 text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 px-3 py-2.5 rounded-xl">
-                      <Clock className="w-3 h-3 animate-pulse shrink-0" />
-                      Status: Belum terbaca. Webhook mungkin sedang tertunda.
-                    </div>
-                    <RefreshButton />
-                  </div>
-                </>
-              )}
-            </>
-          )}
-        </div>
-
-        {/* Action Buttons — hidden while PAID to prevent user from navigating away */}
-        {isWaiting ? (
-          // Lock user on page while order is processing — do NOT show navigation buttons
-          <div className="w-full py-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex flex-col items-center gap-2 text-center px-4">
-            <div className="flex items-center gap-2 text-amber-400 font-black text-sm">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              JANGAN TINGGALKAN HALAMAN INI
-            </div>
-            <p className="text-amber-400/70 text-xs leading-relaxed">
-              Sistem sedang mengirim item ke akunmu secara otomatis.<br/>
-              Halaman ini akan berubah ke <strong className="text-white">Transaksi Berhasil</strong> dalam beberapa detik.
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Link
-              href="/topup"
-              className="flex-1 py-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-2xl font-bold transition-all shadow-lg flex justify-center items-center gap-2"
-            >
-              Top Up Lagi <ChevronRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/"
-              className="flex-1 py-3.5 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-2xl font-bold transition-all flex items-center justify-center gap-2"
-            >
-              <Home className="w-4 h-4" /> Beranda
-            </Link>
+        {transaction && (
+          <div className="mt-8 space-y-4 print-hide">
+            {isProcessing && (
+              <p className="px-flat flex items-start gap-3 bg-gold-l p-4 text-sm">
+                <PixelIcon name="warning" size={16} className="mt-0.5 shrink-0 text-gold-d" />
+                <span><strong>Jangan tutup halaman ini dulu.</strong> Halaman akan berubah sendiri begitu item terkirim.</span>
+              </p>
+            )}
+            {isPending && (
+              <div className="space-y-4">
+                <p className="px-flat flex items-start gap-3 bg-panel-2 p-4 text-sm">
+                  <PixelIcon name="info" size={16} className="mt-0.5 shrink-0" />
+                  <span>Status belum terbaca. Konfirmasi dari bank atau e-wallet kadang tertunda 1 sampai 3 menit.</span>
+                </p>
+                <RefreshButton />
+              </div>
+            )}
+            {isFailed && (
+              <div className="px-flat space-y-4 bg-redstone-l p-4">
+                <p className="text-sm"><strong>Tenang, ini kami bantu sampai beres.</strong> Kirim nomor pesanan ke admin untuk dicek manual atau diproses refund.</p>
+                <a
+                  href={`https://wa.me/6285175224481?text=${encodeURIComponent(`Halo Admin EterShop, saya ingin bertanya mengenai pesanan saya dengan Order ID: ${transaction.orderId}.\n\nStatus: GAGAL\nProduk: ${transaction.productName}\n\nMohon bantuannya ya untuk pengecekan!`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-btn w-full"
+                >
+                  <PixelIcon name="chat" size={16} /> Hubungi CS via WhatsApp
+                </a>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Track Link — only shown when fully resolved, not while processing */}
+        {!isWaiting && (
+          <div className="mt-10 flex flex-col gap-4 sm:flex-row print-hide">
+            <Link href="/topup" className="px-btn flex-1"><PixelIcon name="bolt" size={16} /> Top up lagi</Link>
+            <Link href="/" className="px-btn px-btn-cream flex-1"><PixelIcon name="home" size={16} /> Beranda</Link>
+          </div>
+        )}
         {orderId && !isWaiting && (
-          <Link
-            href={`/topup/track?orderId=${encodeURIComponent(orderId)}`}
-            className="mt-4 block text-sm text-slate-600 hover:text-slate-300 transition-colors"
-          >
-            Lacak status pesanan ini →
-          </Link>
+          <p className="mt-6 text-center print-hide">
+            <Link href={`/topup/track?orderId=${encodeURIComponent(orderId)}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">
+              <PixelIcon name="map" size={14} /> Lacak pesanan ini
+            </Link>
+          </p>
         )}
       </div>
     </div>

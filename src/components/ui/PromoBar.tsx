@@ -1,70 +1,72 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { X, Tag } from 'lucide-react'
+import { PixelIcon } from '@/components/pixel/PixelIcon'
 
 interface PromoBarProps {
   ramadhanMode?: boolean
   customTexts?: string[]
 }
 
+const defaultPromos = [
+  'Diskon hingga 44% untuk produk digital pilihan',
+  'Harga sudah final, tanpa biaya layanan tambahan',
+  'Garansi uang kembali, S&K berlaku',
+]
+
+const ramadhanPromos = [
+  'Promo Ramadhan: diskon hingga 78% untuk semua layanan',
+  'Bonus konsultasi gratis dan prioritas pengerjaan selama Ramadhan',
+  'Paket website Ramadhan mulai Rp 30rb',
+]
+
 export function PromoBar({ ramadhanMode, customTexts }: PromoBarProps) {
   const [visible, setVisible] = useState(false)
+  const [paused, setPaused] = useState(false)
   const [index, setIndex] = useState(0)
 
-  const defaultPromos = [
-    { id: 1, text: 'Diskon hingga 44% untuk semua produk digital!' },
-    { id: 2, text: 'Gratis biaya layanan — semua order!' },
-    { id: 3, text: 'Garansi uang kembali S&K Berlaku' },
-  ]
-
-  const ramadhanPromos = [
-    { id: 1, text: '🌙 PROMO RAMADHAN: Diskon hingga 78% untuk semua layanan!' },
-    { id: 2, text: '✨ Bonus Konsultasi GRATIS & Prioritas Pengerjaan di bulan suci.' },
-    { id: 3, text: '🕋 Paket Website Ramadhan mulai dari Rp 30rb saja!' },
-  ]
-
-  const customPromos = (customTexts ?? [])
-    .filter(Boolean)
-    .map((text, i) => ({ id: i + 100, text }))
-
-  // Priority: custom > ramadhan > default
-  const promos = customPromos.length > 0
-    ? customPromos
-    : ramadhanMode
-    ? ramadhanPromos
-    : defaultPromos
+  const custom = (customTexts ?? []).filter(Boolean)
+  const promos = custom.length > 0 ? custom : ramadhanMode ? ramadhanPromos : defaultPromos
 
   useEffect(() => {
-    const dismissed = sessionStorage.getItem('promo-dismissed')
+    let dismissed = false
+    try { dismissed = sessionStorage.getItem('promo-dismissed') === '1' } catch {}
     if (!dismissed) setVisible(true)
   }, [])
 
   useEffect(() => {
-    if (!visible) return
-    const t = setInterval(() => setIndex(i => (i + 1) % promos.length), 4000)
+    if (!visible || paused || promos.length < 2) return
+    const t = setInterval(() => setIndex(i => (i + 1) % promos.length), 5000)
     return () => clearInterval(t)
-  }, [visible, promos.length])
+  }, [visible, paused, promos.length])
 
   const dismiss = () => {
-    sessionStorage.setItem('promo-dismissed', '1')
+    try { sessionStorage.setItem('promo-dismissed', '1') } catch {}
     setVisible(false)
   }
 
   if (!visible) return null
 
   return (
-    <div className="relative bg-gradient-to-r from-violet-700 via-indigo-700 to-violet-700 text-white text-sm py-2 px-4 text-center font-medium">
-      <span className="flex items-center justify-center gap-2">
-        <Tag className="h-3.5 w-3.5 flex-shrink-0" />
-        <span key={index} className="animate-fade-in">{promos[index].text}</span>
-      </span>
+    <div
+      className="relative bg-gold px-12 py-1.5 text-center text-ink"
+      style={{ boxShadow: 'inset 0 -3px 0 0 #C98F0E' }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      <p className="flex min-h-8 items-center justify-center gap-2 text-sm font-bold" aria-live="off">
+        <PixelIcon name="coin" size={14} className="shrink-0" />
+        <span>{promos[index % promos.length]}</span>
+      </p>
       <button
+        type="button"
         onClick={dismiss}
         aria-label="Tutup promo"
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition-colors"
+        className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center text-ink hover:bg-black/10"
       >
-        <X className="h-4 w-4" />
+        <PixelIcon name="close" size={12} />
       </button>
     </div>
   )

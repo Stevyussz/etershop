@@ -1,0 +1,14 @@
+{
+  "audit_id": "etershop-storefront_20261116",
+  "target": "src/app (non-admin) + src/components",
+  "wcag_level": "AA",
+  "focus_areas": ["all"],
+  "status": "complete",
+  "started_at": "2026-11-16T00:00:00Z",
+  "completed_at": "2026-11-16T00:00:00Z",
+  "compliance_status": "failing",
+  "files_audited": 24,
+  "issues_found": { "critical": 3, "serious": 5, "moderate": 4, "minor": 2 },
+  "criteria_checked": 18,
+  "criteria_passed": 4
+}

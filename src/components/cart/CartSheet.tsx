@@ -1,203 +1,143 @@
 'use client'
 
 import { useState } from 'react'
-import { useCartStore } from '@/lib/store'
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-  SheetDescription,
-} from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import {
-  ShoppingCart, Trash2, Plus, Minus, Send,
-  PackageOpen, ShieldCheck, X, ArrowRight
-} from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useCartStore } from '@/lib/store'
+import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetDescription, SheetClose } from '@/components/ui/sheet'
+import { PixelIcon } from '@/components/pixel/PixelIcon'
+import { Sprite } from '@/components/pixel/PixelArt'
+import { formatRupiah } from '@/lib/utils'
 
 export function CartSheet() {
   const { items, removeItem, updateQuantity, clearCart, totalPrice } = useCartStore()
   const [isOpen, setIsOpen] = useState(false)
 
-  const handleCheckout = () => {
-    if (items.length === 0) return
-
-    const orderLines = items
-      .map((item) => `- ${item.title} (x${item.quantity}) — Rp ${(item.price * item.quantity).toLocaleString('id-ID')}`)
-      .join('\n')
-
-    const message =
-      `Halo EterShop! Saya ingin memesan:\n\n${orderLines}\n\n` +
-      `*Total: Rp ${totalPrice().toLocaleString('id-ID')}*\n\n` +
-      `Mohon info metode pembayarannya. Terima kasih!`
-
-    const whatsappUrl = `https://wa.me/6285175224481?text=${encodeURIComponent(message)}`
-    window.open(whatsappUrl, '_blank')
-  }
-
   const itemCount = items.reduce((total, item) => total + item.quantity, 0)
   const subtotal = totalPrice()
+
+  const handleCheckout = () => {
+    if (items.length === 0) return
+    const orderLines = items
+      .map((item) => `- ${item.title} (x${item.quantity}): ${formatRupiah(item.price * item.quantity)}`)
+      .join('\n')
+    const message =
+      `Halo EterShop! Saya ingin memesan:\n\n${orderLines}\n\n` +
+      `*Total: ${formatRupiah(subtotal)}*\n\n` +
+      `Mohon info metode pembayarannya. Terima kasih!`
+    window.open(`https://wa.me/6285175224481?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+  }
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger
-        aria-label={`Keranjang (${itemCount} item)`}
-        className="inline-flex items-center justify-center relative rounded-xl border border-cyan-500/20 bg-cyan-500/5 hover:bg-cyan-500/15 transition-colors h-9 w-9 text-cyan-400 hover:text-cyan-300 shrink-0"
+        aria-label={`Keranjang, ${itemCount} item`}
+        className="px-btn px-btn-gold px-btn-icon relative"
       >
-        <ShoppingCart className="h-5 w-5" />
+        <PixelIcon name="cart" size={20} />
         {itemCount > 0 && (
-          <span className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500 text-[11px] font-bold text-white flex items-center justify-center shadow-lg">
+          <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center bg-redstone px-1 font-sans text-xs font-bold text-white" style={{ boxShadow: '0 0 0 2px #2E2216' }}>
             {itemCount}
           </span>
         )}
       </SheetTrigger>
 
-      <SheetContent className="flex w-full flex-col bg-[#0c1526] border-l border-cyan-500/10 text-white p-0 sm:max-w-md">
-        {/* Header */}
-        <SheetHeader className="px-6 py-4 border-b border-cyan-500/10 flex-row items-center justify-between space-y-0">
-          <div className="flex items-center gap-2.5">
-            <ShoppingCart className="h-5 w-5 text-cyan-400" />
-            <SheetTitle className="text-white text-base font-bold">
-              Keranjang Belanja
-            </SheetTitle>
-            {itemCount > 0 && (
-              <span className="text-xs font-bold bg-cyan-500/15 border border-cyan-500/20 text-cyan-400 px-2 py-0.5 rounded-full">
-                {itemCount} item
-              </span>
-            )}
+      <SheetContent
+        showCloseButton={false}
+        className="flex w-full flex-col gap-0 border-l-[3px] border-ink bg-cream p-0 text-ink sm:max-w-md"
+      >
+        <div className="grass-top flex items-center justify-between gap-3 px-5 py-3 text-white">
+          <div className="flex items-center gap-3">
+            <Sprite name="chest" size={28} />
+            <SheetTitle className="font-pixel text-xl text-white">Keranjang</SheetTitle>
+            {itemCount > 0 && <span className="px-chip bg-gold-l font-sans font-bold">{itemCount} item</span>}
           </div>
-          {items.length > 0 && (
-            <button
-              onClick={() => clearCart()}
-              className="flex items-center gap-1 text-xs text-slate-400 hover:text-red-400 transition-colors"
-            >
-              <X className="h-3.5 w-3.5" />
-              Hapus Semua
-            </button>
-          )}
-        </SheetHeader>
-        <SheetDescription className="sr-only">Daftar produk di keranjang belanja kamu</SheetDescription>
+          <SheetClose aria-label="Tutup keranjang" className="grid h-11 w-11 place-items-center text-white hover:text-gold">
+            <PixelIcon name="close" size={14} />
+          </SheetClose>
+        </div>
+        <SheetDescription className="sr-only">Daftar produk Minecraft dan jasa di keranjang kamu. Checkout lewat WhatsApp admin.</SheetDescription>
 
-        {/* Items */}
-        <ScrollArea className="flex-1 px-6 py-4">
+        <div className="flex-1 overflow-y-auto px-5 pb-4 pt-8">
           {items.length === 0 ? (
-            <div className="flex h-[55vh] flex-col items-center justify-center gap-4 text-slate-400">
-              <div className="h-24 w-24 rounded-full bg-cyan-500/10 flex items-center justify-center">
-                <PackageOpen className="h-10 w-10 text-cyan-400/50" />
+            <div className="flex h-full flex-col items-center justify-center gap-4 py-10 text-center">
+              <Sprite name="chestOpen" size={96} />
+              <div>
+                <p className="font-pixel text-xl">Keranjang masih kosong</p>
+                <p className="mt-1 text-sm text-ink-2">Isi dengan skin, hosting, atau addon dari Toko Minecraft.</p>
               </div>
-              <div className="text-center">
-                <p className="font-semibold text-white mb-1">Keranjang Kosong</p>
-                <p className="text-sm text-slate-500">Tambahkan produk untuk mulai belanja.</p>
-              </div>
-              <Link
-                href="/shop"
-                onClick={() => setIsOpen(false)}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-400 border border-cyan-500/20 bg-cyan-500/5 hover:bg-cyan-500/10 px-4 py-2 rounded-full transition-all mt-2"
-              >
-                Jelajahi Produk <ArrowRight className="h-4 w-4" />
-              </Link>
+              <SheetClose render={<Link href="/shop" />} className="px-btn mt-2">
+                <PixelIcon name="pickaxe" size={16} /> Buka Toko Minecraft
+              </SheetClose>
             </div>
           ) : (
-            <div className="space-y-3">
+            <ul className="space-y-6">
               {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-start gap-3 rounded-xl border border-cyan-500/10 bg-[#080d18] p-3 group hover:border-cyan-500/20 transition-colors"
-                >
-                  {/* Thumbnail */}
-                  <div className="relative h-16 w-16 overflow-hidden rounded-lg bg-slate-800 flex-shrink-0">
+                <li key={item.id} className="px-flat flex gap-3 p-3">
+                  <div className="px-slot relative h-16 w-16 shrink-0 overflow-hidden">
                     {item.imageUrl ? (
-                      <Image src={item.imageUrl} alt={item.title} fill className="object-cover" />
+                      <Image src={item.imageUrl} alt="" fill sizes="64px" className="object-cover" />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <ShoppingCart className="h-6 w-6 text-slate-600" />
-                      </div>
+                      <div className="grid h-full place-items-center"><Sprite name="chest" size={36} /></div>
                     )}
                   </div>
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm text-white line-clamp-2 leading-tight mb-1">{item.title}</p>
-                    <p className="text-sm font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">
-                      Rp {item.price.toLocaleString('id-ID')}
-                    </p>
-
-                    {/* Qty control */}
-                    <div className="flex items-center gap-2 mt-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-sm font-semibold leading-snug">{item.title}</p>
+                    <p className="mt-0.5 font-sans font-extrabold text-base text-gold-d">{formatRupiah(item.price)}</p>
+                    <div className="mt-2 flex items-center gap-3">
                       <button
+                        type="button"
                         onClick={() => updateQuantity(item.id, item.quantity - 1)}
                         disabled={item.quantity <= 1}
-                        className="h-6 w-6 rounded-lg flex items-center justify-center border border-cyan-500/20 bg-cyan-500/5 hover:bg-cyan-500/15 text-white disabled:opacity-30 transition-colors"
+                        aria-label={`Kurangi jumlah ${item.title}`}
+                        className="px-btn px-btn-cream px-btn-sm h-9 w-9 min-w-0 p-0"
                       >
-                        <Minus className="h-3 w-3" />
+                        <PixelIcon name="minus" size={12} />
                       </button>
-                      <span className="text-sm font-bold w-5 text-center tabular-nums">{item.quantity}</span>
+                      <span className="w-6 text-center font-sans font-extrabold text-lg tabular" aria-label={`Jumlah ${item.quantity}`}>{item.quantity}</span>
                       <button
+                        type="button"
                         onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                        className="h-6 w-6 rounded-lg flex items-center justify-center border border-cyan-500/20 bg-cyan-500/5 hover:bg-cyan-500/15 text-white transition-colors"
+                        aria-label={`Tambah jumlah ${item.title}`}
+                        className="px-btn px-btn-cream px-btn-sm h-9 w-9 min-w-0 p-0"
                       >
-                        <Plus className="h-3 w-3" />
+                        <PixelIcon name="plus" size={12} />
                       </button>
-                      <span className="ml-auto text-xs text-slate-500 font-medium">
-                        Subtotal: <span className="text-slate-300">Rp {(item.price * item.quantity).toLocaleString('id-ID')}</span>
-                      </span>
                     </div>
                   </div>
-
-                  {/* Remove */}
                   <button
+                    type="button"
                     onClick={() => removeItem(item.id)}
-                    className="flex-shrink-0 h-7 w-7 flex items-center justify-center rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-all mt-0.5"
                     aria-label={`Hapus ${item.title}`}
+                    className="grid h-11 w-11 shrink-0 place-items-center text-ink-2 hover:text-redstone"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <PixelIcon name="trash" size={16} />
                   </button>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </ScrollArea>
+        </div>
 
-        {/* Footer */}
         {items.length > 0 && (
-          <div className="px-6 py-5 border-t border-cyan-500/10 space-y-4 bg-[#080d18]">
-            {/* Price breakdown */}
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm text-slate-400">
-                <span>{itemCount} item</span>
-                <span>Rp {subtotal.toLocaleString('id-ID')}</span>
+          <div className="space-y-4 border-t-[3px] border-ink bg-panel-2 px-5 py-5">
+            <dl className="space-y-1.5 text-sm">
+              <div className="flex justify-between text-ink-2"><dt>{itemCount} item</dt><dd className="tabular">{formatRupiah(subtotal)}</dd></div>
+              <div className="flex justify-between text-ink-2"><dt>Biaya layanan</dt><dd className="font-semibold text-grass-d">Gratis</dd></div>
+              <div className="flex items-end justify-between pt-2">
+                <dt className="font-pixel text-lg">Total</dt>
+                <dd className="font-sans font-extrabold text-2xl text-ink tabular">{formatRupiah(subtotal)}</dd>
               </div>
-              <div className="flex justify-between text-sm text-slate-400">
-                <span>Biaya layanan</span>
-                <span className="text-emerald-400 font-semibold">Gratis</span>
-              </div>
-              <div className="border-t border-cyan-500/10" />
-              <div className="flex justify-between font-extrabold text-base">
-                <span className="text-white">Total</span>
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">
-                  Rp {subtotal.toLocaleString('id-ID')}
-                </span>
-              </div>
-            </div>
-
-            {/* Checkout CTA */}
-            <button
-              onClick={handleCheckout}
-              className="w-full flex items-center justify-center gap-2 h-12 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 transition-all shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/40 hover:scale-[1.01]"
-            >
-              <Send className="h-4 w-4" />
-              Checkout via WhatsApp
+            </dl>
+            <button type="button" onClick={handleCheckout} className="px-btn w-full text-lg">
+              <PixelIcon name="chat" size={18} /> Pesan via WhatsApp
             </button>
-
-            {/* Trust note */}
-            <div className="flex items-center justify-center gap-1.5 text-xs text-slate-500">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-              Pembayaran aman, dibantu langsung oleh admin
-            </div>
+            <p className="text-center text-xs text-ink-2">
+              Produk Minecraft dan jasa diproses manual oleh admin. Kamu akan diarahkan ke chat WhatsApp dengan daftar pesanan ini.
+            </p>
+            <button type="button" onClick={() => clearCart()} className="mx-auto flex min-h-10 items-center gap-2 text-sm text-ink-2 underline underline-offset-4 hover:text-redstone">
+              <PixelIcon name="trash" size={12} /> Kosongkan keranjang
+            </button>
           </div>
         )}
       </SheetContent>

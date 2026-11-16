@@ -1,17 +1,24 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import prisma from '@/lib/prisma'
 import { ProductCard } from '@/components/product/ProductCard'
-import { SlidersHorizontal, ShoppingCart, ArrowRight } from 'lucide-react'
+import { PixelIcon } from '@/components/pixel/PixelIcon'
+import { Sprite, spriteForCategory } from '@/components/pixel/PixelArt'
 
 export const revalidate = 60
+
+export const metadata: Metadata = {
+  title: 'Toko Minecraft: Hosting, Skin, Addon, Realms & Jasa Website',
+  description: 'Hosting server Minecraft, skin custom, addon, Realms, jasa website komunitas dan desain logo. Pesan langsung ke admin EterShop via WhatsApp.',
+}
 
 type SortKey = 'newest' | 'price_asc' | 'price_desc' | 'featured'
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'newest', label: 'Terbaru' },
   { value: 'featured', label: 'Unggulan' },
-  { value: 'price_asc', label: 'Harga: Terendah' },
-  { value: 'price_desc', label: 'Harga: Tertinggi' },
+  { value: 'price_asc', label: 'Termurah' },
+  { value: 'price_desc', label: 'Termahal' },
 ]
 
 export default async function ShopPage(props: {
@@ -19,7 +26,7 @@ export default async function ShopPage(props: {
 }) {
   const searchParams = await props.searchParams
   const category = searchParams.category
-  const sort = (searchParams.sort as SortKey) || 'newest'
+  const sort = (SORT_OPTIONS.some(o => o.value === searchParams.sort) ? searchParams.sort : 'newest') as SortKey
   const minPrice = searchParams.min ? parseFloat(searchParams.min) : undefined
   const maxPrice = searchParams.max ? parseFloat(searchParams.max) : undefined
 
@@ -29,11 +36,11 @@ export default async function ShopPage(props: {
     sort === 'featured' ? { isFeatured: 'desc' as const } :
     { createdAt: 'desc' as const }
 
-  let categories: any[] = [];
-  let products: any[] = [];
-  let activeCategory: any = undefined;
+  let categories: any[] = []
+  let products: any[] = []
+  let loadFailed = false
   try {
-    categories = await prisma.category.findMany({ orderBy: { name: 'asc' } });
+    categories = await prisma.category.findMany({ orderBy: { name: 'asc' } })
     products = await prisma.product.findMany({
       where: {
         isActive: true,
@@ -44,148 +51,147 @@ export default async function ShopPage(props: {
       },
       include: { category: true },
       orderBy,
-    });
-    activeCategory = categories.find(c => c.slug === category);
+    })
   } catch {
-    // DB unavailable during prerender
+    loadFailed = true
   }
+  const activeCategory = categories.find(c => c.slug === category)
 
-  // Build helper to keep existing params when changing one
   function buildHref(overrides: Record<string, string | undefined>) {
     const params = new URLSearchParams()
-    const base = { category, sort, min: searchParams.min, max: searchParams.max, ...overrides }
-    Object.entries(base).forEach(([k, v]) => { if (v !== undefined) params.set(k, v) })
-    return `/shop?${params.toString()}`
+    const base = { category, sort: sort === 'newest' ? undefined : sort, min: searchParams.min, max: searchParams.max, ...overrides }
+    Object.entries(base).forEach(([k, v]) => { if (v !== undefined && v !== '') params.set(k, v) })
+    const qs = params.toString()
+    return qs ? `/shop?${qs}` : '/shop'
   }
 
   return (
-    <div className="min-h-[80vh] bg-[#080d18]">
-      {/* Page Header */}
-      <div className="border-b border-cyan-500/10 py-12 pt-20">
-        <div className="container mx-auto px-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div>
+      {/* Header: wooden shop sign */}
+      <section className="container mx-auto px-4 pt-14">
+        <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
           <div>
-            <p className="text-sm font-bold uppercase tracking-widest text-cyan-500 mb-2">Katalog</p>
-            <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-              {activeCategory ? activeCategory.name : 'Semua Produk'}
+            <p className="mb-3 flex items-center gap-2 font-pixel text-base text-grass-d">
+              <PixelIcon name="pickaxe" size={16} /> Produk & jasa Minecraft
+            </p>
+            <h1 className="px-title px-title-shadow text-4xl sm:text-5xl">
+              {activeCategory ? activeCategory.name : 'Toko Minecraft'}
             </h1>
-            <p className="mt-2 text-slate-400">
-              {products.length} produk ditemukan
+            <p className="mt-3 max-w-xl text-ink-2">
+              Hosting server, skin custom, addon, Realms, sampai website komunitas. Masukkan ke keranjang, lalu pesan lewat WhatsApp. Admin bantu sampai beres.
             </p>
           </div>
-          {/* Sort */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-sm text-slate-500">Urutkan:</span>
-            <div className="flex gap-1.5 flex-wrap">
-              {SORT_OPTIONS.map(opt => (
-                <Link
-                  key={opt.value}
-                  href={buildHref({ sort: opt.value })}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${sort === opt.value ? 'bg-cyan-500/20 border border-cyan-500/30 text-cyan-300' : 'bg-[#0c1526] border border-cyan-500/10 text-slate-400 hover:text-white hover:border-cyan-500/20'}`}
-                >
-                  {opt.label}
-                </Link>
-              ))}
-            </div>
+          <div className="hidden items-end gap-3 md:flex" aria-hidden="true">
+            <Sprite name="server" size={60} />
+            <Sprite name="shirt" size={72} />
+            <Sprite name="potion" size={60} />
+            <Sprite name="monitor" size={72} />
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="container mx-auto px-4 py-10">
-        <div className="flex flex-col md:flex-row gap-8">
-          {/* Sidebar */}
-          <aside className="w-full md:w-56 flex-shrink-0">
-            <div className="sticky top-24 space-y-6">
-              {/* Category filter */}
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <SlidersHorizontal className="h-4 w-4 text-cyan-400" />
-                  <span className="font-bold text-white text-sm">Kategori</span>
-                </div>
-                <div className="space-y-1">
+      {/* Category hotbar */}
+      <nav aria-label="Kategori produk" className="container mx-auto mt-10 px-4">
+        <ul className="no-scrollbar -mx-1 flex gap-4 overflow-x-auto px-1 py-2">
+          <li>
+            <Link
+              href={buildHref({ category: undefined })}
+              aria-current={!category ? 'page' : undefined}
+              className="px-slot flex min-h-14 items-center gap-2 whitespace-nowrap px-4 font-pixel text-base"
+            >
+              <PixelIcon name="grid" size={16} /> Semua
+            </Link>
+          </li>
+          {categories.map(cat => (
+            <li key={cat.id}>
+              <Link
+                href={buildHref({ category: cat.slug })}
+                aria-current={category === cat.slug ? 'page' : undefined}
+                className="px-slot flex min-h-14 items-center gap-2 whitespace-nowrap px-4 font-pixel text-base"
+              >
+                <Sprite name={spriteForCategory(cat.name)} size={24} /> {cat.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="container mx-auto mt-8 px-4">
+        {/* Toolbar */}
+        <div className="px-flat flex flex-col gap-4 bg-panel-2 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm font-semibold text-ink-2" id="sort-label">Urutkan</span>
+            <ul className="flex flex-wrap gap-3" aria-labelledby="sort-label">
+              {SORT_OPTIONS.map(opt => (
+                <li key={opt.value}>
                   <Link
-                    href={buildHref({ category: undefined })}
-                    className={`flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${!category ? 'bg-gradient-to-r from-cyan-500/20 to-emerald-500/20 border border-cyan-500/30 text-cyan-300' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
+                    href={buildHref({ sort: opt.value === 'newest' ? undefined : opt.value })}
+                    aria-current={sort === opt.value ? 'true' : undefined}
+                    className={`px-btn px-btn-sm ${sort === opt.value ? 'px-btn-gold' : 'px-btn-cream'}`}
                   >
-                    <span>Semua</span>
-                    {!category && <ArrowRight className="h-3.5 w-3.5" />}
+                    {opt.label}
                   </Link>
-                  {categories.map(cat => (
-                    <Link
-                      key={cat.id}
-                      href={buildHref({ category: cat.slug })}
-                      className={`flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${category === cat.slug ? 'bg-gradient-to-r from-cyan-500/20 to-emerald-500/20 border border-cyan-500/30 text-cyan-300' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
-                    >
-                      <span>{cat.name}</span>
-                      {category === cat.slug && <ArrowRight className="h-3.5 w-3.5" />}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              {/* Price range */}
-              <div>
-                <h3 className="font-bold text-white text-sm mb-3">Rentang Harga</h3>
-                <form className="space-y-2">
-                  {/* Pass hidden params */}
-                  {category && <input type="hidden" name="category" value={category} />}
-                  {sort && sort !== 'newest' && <input type="hidden" name="sort" value={sort} />}
-                  <div className="flex items-center gap-2">
-                    <input
-                      name="min"
-                      type="number"
-                      defaultValue={searchParams.min}
-                      placeholder="Min"
-                      className="w-full h-9 px-3 rounded-xl bg-[#0c1526] border border-cyan-500/20 text-white placeholder:text-slate-600 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500/40"
-                    />
-                    <span className="text-slate-500 text-xs">–</span>
-                    <input
-                      name="max"
-                      type="number"
-                      defaultValue={searchParams.max}
-                      placeholder="Max"
-                      className="w-full h-9 px-3 rounded-xl bg-[#0c1526] border border-cyan-500/20 text-white placeholder:text-slate-600 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500/40"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    formAction="/shop"
-                    className="w-full h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-bold hover:bg-cyan-500/20 transition-all"
-                  >
-                    Terapkan Filter
-                  </button>
-                  {(searchParams.min || searchParams.max) && (
-                    <Link
-                      href={buildHref({ min: undefined, max: undefined })}
-                      className="block text-center text-xs text-slate-500 hover:text-slate-300 transition-colors"
-                    >
-                      Reset harga
-                    </Link>
-                  )}
-                </form>
-              </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <form action="/shop" className="flex flex-wrap items-end gap-3">
+            {category && <input type="hidden" name="category" value={category} />}
+            {sort !== 'newest' && <input type="hidden" name="sort" value={sort} />}
+            <div>
+              <label htmlFor="min" className="mb-1.5 block text-xs font-semibold text-ink-2">Harga min (Rp)</label>
+              <input id="min" name="min" type="number" inputMode="numeric" min={0} defaultValue={searchParams.min} placeholder="0" className="px-input min-h-10 w-32 py-1.5 text-sm" />
             </div>
-          </aside>
-
-          {/* Product Grid */}
-          <main className="flex-1">
-            {products.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-72 rounded-2xl border border-cyan-500/10 bg-[#0c1526] text-slate-400">
-                <ShoppingCart className="h-12 w-12 mb-4 opacity-30" />
-                <p className="font-semibold text-white">Produk Tidak Ditemukan</p>
-                <p className="text-sm mt-1">Coba ubah filter atau kategori.</p>
-                <Link href="/shop" className="mt-6 text-sm text-cyan-400 hover:underline flex items-center gap-1">
-                  <ArrowRight className="h-3.5 w-3.5" /> Lihat semua produk
-                </Link>
-              </div>
-            ) : (
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {products.map((p: any) => (
-                  <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />
-                ))}
-              </div>
+            <div>
+              <label htmlFor="max" className="mb-1.5 block text-xs font-semibold text-ink-2">Harga maks (Rp)</label>
+              <input id="max" name="max" type="number" inputMode="numeric" min={0} defaultValue={searchParams.max} placeholder="500000" className="px-input min-h-10 w-32 py-1.5 text-sm" />
+            </div>
+            <button type="submit" className="px-btn px-btn-sm">Terapkan</button>
+            {(searchParams.min || searchParams.max) && (
+              <Link href={buildHref({ min: undefined, max: undefined })} className="min-h-10 content-center text-sm text-ink-2 underline underline-offset-4 hover:text-ink">
+                Reset harga
+              </Link>
             )}
-          </main>
+          </form>
         </div>
+
+        <p className="mt-6 text-sm text-ink-2" aria-live="polite">
+          {loadFailed ? '' : `${products.length} produk`}
+        </p>
+
+        {loadFailed ? (
+          <div className="px-flat mt-4 flex flex-col items-center gap-4 bg-redstone-l px-6 py-14 text-center">
+            <PixelIcon name="warning" size={40} className="text-redstone" />
+            <p className="font-pixel text-xl">Gagal memuat produk</p>
+            <p className="max-w-md text-sm text-ink-2">Server sedang sibuk. Muat ulang halaman sebentar lagi, atau tanya stok langsung ke admin.</p>
+            <a href="https://wa.me/c/6285175224481" target="_blank" rel="noopener noreferrer" className="px-btn">Tanya admin</a>
+          </div>
+        ) : products.length === 0 ? (
+          <div className="px-flat mt-4 flex flex-col items-center gap-4 px-6 py-14 text-center">
+            <Sprite name="chestOpen" size={96} />
+            <p className="font-pixel text-xl">Peti ini masih kosong</p>
+            <p className="max-w-md text-sm text-ink-2">Belum ada produk yang cocok dengan filter ini. Coba kategori lain atau hapus filter harga.</p>
+            <Link href="/shop" className="px-btn">Lihat semua produk</Link>
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+            {products.map((p: any) => (
+              <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />
+            ))}
+          </div>
+        )}
+
+        {/* Custom order prompt: real channel, no claims */}
+        <aside className="px-panel mt-16 grid items-center gap-6 bg-gold-l p-6 md:grid-cols-[auto_1fr_auto]">
+          <Sprite name="brush" size={64} />
+          <div>
+            <h2 className="font-pixel text-2xl">Butuh yang custom?</h2>
+            <p className="mt-1 text-sm text-ink-2">Skin remake, addon khusus server, intro 3D, atau website komunitas sesuai tema. Ceritakan idenya, admin kirim estimasi harga.</p>
+          </div>
+          <a href="https://wa.me/6285175224481?text=Halo%20EterShop%2C%20saya%20mau%20pesan%20custom%3A%20" target="_blank" rel="noopener noreferrer" className="px-btn">
+            <PixelIcon name="chat" size={16} /> Chat admin
+          </a>
+        </aside>
       </div>
     </div>
   )

@@ -2,11 +2,14 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { ShoppingCart, Star, ArrowRight, Heart, BadgePercent } from 'lucide-react'
+import { useState } from 'react'
 import { useWishlistStore } from '@/lib/wishlistStore'
 import { useCartStore } from '@/lib/store'
-import { useState } from 'react'
-import { CheckCheck } from 'lucide-react'
+import { achievement } from '@/lib/toastStore'
+import { PixelIcon } from '@/components/pixel/PixelIcon'
+import { Sprite, spriteForCategory } from '@/components/pixel/PixelArt'
+import { PixelCover } from '@/components/pixel/PixelCover'
+import { formatRupiah } from '@/lib/utils'
 
 interface Product {
   id: string
@@ -20,141 +23,97 @@ interface Product {
   category: { name: string; slug: string }
 }
 
-interface ProductCardProps {
-  product: Product
-  showQuickAdd?: boolean
-}
-
-export function ProductCard({ product, showQuickAdd = true }: ProductCardProps) {
+export function ProductCard({ product, showQuickAdd = true }: { product: Product; showQuickAdd?: boolean }) {
   const toggle = useWishlistStore(s => s.toggle)
   const isWishlisted = useWishlistStore(s => s.has(product.id))
   const addItem = useCartStore(s => s.addItem)
   const [added, setAdded] = useState(false)
 
-  const discount = product.originalPrice
+  const discount = product.originalPrice && product.originalPrice > product.price
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : 0
-
   const isOutOfStock = product.stock === 0
+  const sprite = spriteForCategory(`${product.category.name} ${product.title}`)
+  const href = `/product/${product.id}`
 
-  const handleQuickAdd = (e: React.MouseEvent) => {
-    e.preventDefault()
+  const handleQuickAdd = () => {
     if (isOutOfStock) return
     addItem({ id: product.id, title: product.title, price: product.price, imageUrl: product.imageUrl ?? null })
     setAdded(true)
+    achievement({ title: 'Masuk keranjang', detail: product.title, sprite })
     setTimeout(() => setAdded(false), 2000)
   }
 
-  const handleWishlist = (e: React.MouseEvent) => {
-    e.preventDefault()
-    toggle(product.id)
-  }
-
   return (
-    <Link
-      href={`/product/${product.id}`}
-      className="group flex flex-col rounded-2xl border border-cyan-500/10 bg-[#0c1526] overflow-hidden hover:border-cyan-500/30 hover:shadow-2xl hover:shadow-cyan-500/10 transition-all duration-300 hover:-translate-y-1"
-    >
-      {/* Image */}
-      <div className="relative aspect-video w-full overflow-hidden bg-slate-800">
+    <article className="px-panel hover-bob group flex flex-col">
+      <Link href={href} className="relative block aspect-video w-full overflow-hidden bg-slot" tabIndex={-1} aria-hidden="true">
         {product.imageUrl ? (
           <Image
             src={product.imageUrl}
-            alt={product.title}
+            alt=""
             fill
-            className="object-cover transition-transform duration-700 group-hover:scale-110"
+            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900">
-            <ShoppingCart className="h-10 w-10 text-slate-600" />
-          </div>
+          <PixelCover kind={sprite} ratio="16/9" className="h-full w-full transition-transform duration-300 group-hover:scale-105" />
         )}
-
-        {/* Overlay gradient */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0c1526] via-transparent to-transparent opacity-70" />
-
-        {/* Badges */}
-        <div className="absolute top-3 left-3 flex flex-col gap-1.5">
+        <div className="absolute left-3 top-3 flex flex-col items-start gap-2">
           {product.isFeatured && (
-            <span className="inline-flex items-center gap-1 bg-gradient-to-r from-cyan-500 to-emerald-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-lg">
-              <Star className="h-3 w-3" /> Premium
-            </span>
+            <span className="px-chip bg-gold"><PixelIcon name="crown" size={12} /> Unggulan</span>
           )}
           {discount > 0 && (
-            <span className="inline-flex items-center gap-1 bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-lg">
-              <BadgePercent className="h-3 w-3" /> -{discount}%
-            </span>
+            <span className="px-chip bg-redstone font-sans font-bold text-white">-{discount}%</span>
           )}
-          {isOutOfStock && (
-            <span className="inline-flex items-center bg-slate-700/90 text-slate-300 text-xs font-bold px-2.5 py-1 rounded-full">
-              Habis
-            </span>
-          )}
+          {isOutOfStock && <span className="px-chip bg-slot">Stok habis</span>}
         </div>
+      </Link>
 
-        {/* Wishlist button */}
-        <button
-          onClick={handleWishlist}
-          aria-label={isWishlisted ? 'Hapus dari wishlist' : 'Tambah ke wishlist'}
-          className="absolute top-3 right-3 h-8 w-8 flex items-center justify-center rounded-full bg-[#0c1526]/80 backdrop-blur-sm border border-cyan-500/20 hover:border-cyan-500/40 transition-all shadow"
-        >
-          <Heart
-            className={`h-4 w-4 transition-colors ${isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-slate-300 hover:text-rose-400'}`}
-          />
-        </button>
-      </div>
+      <div className="flex flex-1 flex-col gap-2 border-t-[3px] border-ink p-4">
+        <p className="flex items-center gap-2 text-xs font-semibold text-ink-2">
+          <Sprite name={sprite} size={16} /> {product.category.name}
+        </p>
+        <h3 className="text-lg font-extrabold leading-snug">
+          <Link href={href} className="hover:underline underline-offset-4">
+            {product.title}
+          </Link>
+        </h3>
+        <p className="line-clamp-2 flex-1 text-sm leading-relaxed text-ink-2">{product.description}</p>
 
-      {/* Body */}
-      <div className="p-5 flex flex-col flex-1">
-        <span className="text-xs text-cyan-400 font-bold tracking-widest uppercase mb-2">
-          {product.category.name}
-        </span>
-        <h3 className="font-bold text-lg text-white mb-2 line-clamp-2 leading-tight">{product.title}</h3>
-        <p className="text-slate-400 text-sm mb-4 line-clamp-2 leading-relaxed flex-1">{product.description}</p>
-
-        {/* Price row */}
-        <div className="pt-4 border-t border-cyan-500/10">
-          <div className="flex items-end justify-between gap-2">
-            <div>
-              <span className="font-extrabold text-lg text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400 block">
-                Rp {product.price.toLocaleString('id-ID')}
-              </span>
-              {product.originalPrice && (
-                <span className="text-xs text-slate-500 line-through">
-                  Rp {product.originalPrice.toLocaleString('id-ID')}
-                </span>
-              )}
-            </div>
-            {/* Stock indicator */}
-            {product.stock > 0 && product.stock <= 5 && (
-              <span className="text-xs text-orange-400 font-semibold">Sisa {product.stock}</span>
+        <div className="mt-1 flex items-end justify-between gap-2">
+          <div>
+            <p className="font-sans font-extrabold text-2xl leading-none text-ink tabular">{formatRupiah(product.price)}</p>
+            {discount > 0 && (
+              <p className="mt-1 text-xs text-ink-2 line-through tabular">{formatRupiah(product.originalPrice!)}</p>
             )}
           </div>
-
-          {/* Quick add button */}
-          {showQuickAdd && (
-            <button
-              onClick={handleQuickAdd}
-              disabled={isOutOfStock}
-              className={`mt-3 w-full flex items-center justify-center gap-2 h-9 rounded-xl text-sm font-bold transition-all ${
-                isOutOfStock
-                  ? 'bg-slate-700/50 text-slate-500 cursor-not-allowed'
-                  : added
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                  : 'bg-gradient-to-r from-cyan-500/20 to-emerald-500/20 border border-cyan-500/20 text-cyan-300 hover:from-cyan-500 hover:to-emerald-500 hover:text-white hover:border-transparent hover:shadow-lg hover:shadow-cyan-500/20'
-              }`}
-            >
-              {isOutOfStock ? (
-                'Stok Habis'
-              ) : added ? (
-                <><CheckCheck className="h-4 w-4" /> Ditambahkan!</>
-              ) : (
-                <><ShoppingCart className="h-4 w-4" /> Tambah ke Keranjang</>
-              )}
-            </button>
+          {product.stock > 0 && product.stock <= 5 && (
+            <span className="px-chip bg-redstone-l font-sans font-bold text-redstone">Sisa {product.stock}</span>
           )}
         </div>
+
+        <div className="mt-3 flex gap-3">
+          {showQuickAdd && (
+            <button
+              type="button"
+              onClick={handleQuickAdd}
+              disabled={isOutOfStock}
+              className={`px-btn flex-1 ${added ? 'px-btn-gold' : ''}`}
+            >
+              {isOutOfStock ? 'Stok habis' : added ? (<><PixelIcon name="check" size={14} /> Masuk!</>) : (<><PixelIcon name="cart" size={16} /> Keranjang</>)}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => toggle(product.id)}
+            aria-pressed={isWishlisted}
+            aria-label={isWishlisted ? `Hapus ${product.title} dari wishlist` : `Simpan ${product.title} ke wishlist`}
+            className="px-btn px-btn-cream px-btn-icon"
+          >
+            <PixelIcon name={isWishlisted ? 'heart' : 'heartOutline'} size={18} className={isWishlisted ? 'text-redstone' : ''} />
+          </button>
+        </div>
       </div>
-    </Link>
+    </article>
   )
 }
