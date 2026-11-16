@@ -29,6 +29,7 @@ export default async function ShopProductsPage() {
       features: p.features,
       processTime: p.processTime,
       soldCount: p.soldCount ?? 0,
+      paymentMode: p.paymentMode ?? "FULL",
       isFeatured: p.isFeatured,
       isActive: p.isActive,
       stock: p.stock,

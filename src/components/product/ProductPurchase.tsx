@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useCartStore } from '@/lib/store'
 import { useWishlistStore } from '@/lib/wishlistStore'
 import { achievement } from '@/lib/toastStore'
@@ -30,6 +31,7 @@ interface Props {
  * "Beli sekarang" opens WhatsApp with just this item; "Keranjang" adds it to the cart.
  */
 export function ProductPurchase({ product, variants, sprite }: Props) {
+  const router = useRouter()
   const addItem = useCartStore(s => s.addItem)
   const toggleWish = useWishlistStore(s => s.toggle)
   const mounted = useMounted()
@@ -67,6 +69,13 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
 
   const buyNow = () => {
     if (soldOut) return
+    try {
+      sessionStorage.setItem('etershop-buynow', JSON.stringify({ productId: product.id, variantIndex: vIndex >= 0 ? vIndex : null, qty }))
+    } catch {}
+    router.push('/checkout?buy=1')
+  }
+
+  const askOnWhatsApp = () => {
     const msg =
       `Halo EterShop! Saya mau beli:\n\n- ${lineTitle} (x${qty}): ${formatRupiah(total)}\n\n` +
       `Link: ${window.location.origin}/product/${product.id}\n\nMohon info cara pembayarannya. Terima kasih!`
@@ -147,7 +156,7 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
           <PixelIcon name="cart" size={18} /> Masukkan keranjang
         </button>
         <button type="button" onClick={buyNow} disabled={soldOut} className="px-btn flex-1 text-lg" style={{ minHeight: 56 }}>
-          <PixelIcon name="chat" size={18} /> Beli sekarang
+          <PixelIcon name="qr" size={18} /> Beli sekarang
         </button>
       </div>
       {soldOut && (
@@ -157,6 +166,9 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
       )}
 
       <div className="mt-4 flex flex-wrap gap-3">
+        <button type="button" onClick={askOnWhatsApp} className="px-btn px-btn-cream px-btn-sm">
+          <PixelIcon name="chat" size={14} /> Tanya via WhatsApp
+        </button>
         <button type="button" onClick={() => toggleWish(product.id)} aria-pressed={isWishlisted} className="px-btn px-btn-cream px-btn-sm">
           <PixelIcon name={isWishlisted ? 'heart' : 'heartOutline'} size={14} className={isWishlisted ? 'text-redstone' : ''} />
           {isWishlisted ? 'Di wishlist' : 'Wishlist'}

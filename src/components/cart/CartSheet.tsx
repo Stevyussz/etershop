@@ -131,12 +131,15 @@ export function CartSheet() {
                 <dd className="font-sans font-extrabold text-2xl text-ink tabular">{formatRupiah(subtotal)}</dd>
               </div>
             </dl>
-            <button type="button" onClick={handleCheckout} className="px-btn w-full text-lg">
-              <PixelIcon name="chat" size={18} /> Pesan via WhatsApp
-            </button>
+            <SheetClose render={<Link href="/checkout" />} className="px-btn w-full text-lg">
+              <PixelIcon name="qr" size={18} /> Checkout
+            </SheetClose>
             <p className="text-center text-xs text-ink-2">
-              Produk Minecraft dan jasa diproses manual oleh admin. Kamu akan diarahkan ke chat WhatsApp dengan daftar pesanan ini.
+              Bayar QRIS di website. Untuk jasa bisa DP 50% atau konsultasi dulu.
             </p>
+            <button type="button" onClick={handleCheckout} className="px-btn px-btn-cream w-full">
+              <PixelIcon name="chat" size={16} /> Pesan via WhatsApp saja
+            </button>
             <button type="button" onClick={() => clearCart()} className="mx-auto flex min-h-10 items-center gap-2 text-sm text-ink-2 underline underline-offset-4 hover:text-redstone">
               <PixelIcon name="trash" size={12} /> Kosongkan keranjang
             </button>

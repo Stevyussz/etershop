@@ -175,3 +175,17 @@ Pelanggan pilih nominal
 ---
 
 Made with ❤️ by **Stevyussz**
+## Environment variables (server)
+
+| Variable | Wajib | Fungsi |
+|---|---|---|
+| `ADMIN_PASSWORD` | Ya | Password login panel admin. Tanpa ini login admin ditolak. |
+| `ADMIN_SESSION_SECRET` | Disarankan | Teks acak panjang (min. 32 karakter) untuk menandatangani sesi admin. Kalau kosong, diturunkan dari `ADMIN_PASSWORD`. |
+| `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION` | Ya | Pembayaran QRIS (top up dan Toko Minecraft). |
+| `NEXT_PUBLIC_APP_URL` | Disarankan | URL situs, dipakai untuk link pesanan dan notifikasi Midtrans. |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Opsional | Notifikasi pesanan toko, DP, pelunasan, dan konsultasi ke Telegram. |
+
+### Notifikasi Telegram
+1. Chat **@BotFather** di Telegram, kirim `/newbot`, salin token-nya ke `TELEGRAM_BOT_TOKEN`.
+2. Kirim pesan apa saja ke bot barumu, lalu buka `https://api.telegram.org/bot<TOKEN>/getUpdates` dan salin `chat.id` ke `TELEGRAM_CHAT_ID`.
+3. Redeploy. Pesanan baru akan masuk ke chat itu.

@@ -13,6 +13,7 @@ import { PixelCover } from "@/components/pixel/PixelCover";
 import { PixelDialog } from "@/components/pixel/PixelDialog";
 import { formatRupiah } from "@/lib/utils";
 import { parseVariants, priceRange, galleryOf } from "@/lib/product";
+import { PAYMENT_MODE_INFO, type PaymentMode } from "@/lib/shopOrderStatus";
 
 export interface AdminProduct {
   id: string;
@@ -26,6 +27,7 @@ export interface AdminProduct {
   features: string | null;
   processTime: string | null;
   soldCount: number;
+  paymentMode: string;
   isFeatured: boolean;
   isActive: boolean;
   stock: number;
@@ -183,6 +185,22 @@ function ProductEditor({
                 </div>
                 <p id="e-sold-hint" className="text-xs text-ink-2">Terjual tampil di halaman produk. Isi sesuai jumlah penjualan nyata.</p>
                 {cleanVariants.length > 0 && <p className="text-xs font-semibold text-grass-d">Harga produk otomatis mengikuti varian termurah.</p>}
+
+                {/* Payment mode */}
+                <fieldset className="space-y-2 pt-2">
+                  <legend className="mb-1 text-sm font-semibold">Cara bayar di checkout</legend>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {(Object.keys(PAYMENT_MODE_INFO) as PaymentMode[]).map((m) => (
+                      <label key={m} className="px-slot flex cursor-pointer flex-col gap-0.5 p-2.5 has-[:checked]:bg-gold-l">
+                        <span className="flex items-center gap-2 text-sm font-bold">
+                          <input type="radio" name="paymentMode" value={m} defaultChecked={(product?.paymentMode ?? "FULL") === m} className="accent-[#2D6914]" />
+                          {PAYMENT_MODE_INFO[m].label}
+                        </span>
+                        <span className="text-[11px] leading-snug text-ink-2">{PAYMENT_MODE_INFO[m].hint}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
 
                 {/* Variants */}
                 <div className="space-y-3 pt-2">

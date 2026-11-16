@@ -33,6 +33,7 @@ model Product {
   features      String?                 // "What you get", one item per line
   processTime   String?                 // e.g. "1-2 hari kerja"
   soldCount     Int      @default(0)    // entered by admin from real sales
+  paymentMode   String   @default("FULL") // FULL | DP (DP 50%, full, or consult) | CONSULT (consult first)
 
   categoryId  String   @db.ObjectId
   category    Category @relation(fields: [categoryId], references: [id])
@@ -139,4 +140,44 @@ model GameConfig {
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────
+// SHOP ORDERS (Minecraft products & services, paid via QRIS)
+// ─────────────────────────────────────────────
+
+model ShopOrder {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  code          String   @unique            // ETR-XXXXXX, shown to the buyer
+  accessToken   String                       // secret in the order link so codes can't be guessed
+  customerName  String
+  whatsapp      String
+  discord       String?
+  note          String?                      // buyer's request / brief
+  itemsJson     String                       // snapshot: [{ productId, title, variant, unitPrice, qty, paymentMode }]
+  subtotal      Float                        // sum of items at order time
+  totalPrice    Float                        // final price (admin can set it after consultation)
+  paidAmount    Float    @default(0)
+  paymentPlan   String                       // FULL | DP | CONSULT
+  status        String                       // KONSULTASI | MENUNGGU_BAYAR | DIPROSES | MENUNGGU_PELUNASAN | SELESAI | DIBATALKAN
+  adminMessage  String?                      // message from admin shown on the order page
+  deliveryNote  String?                      // result link / instructions, shown once fully paid
+  stockApplied  Boolean  @default(false)     // stock & sold count already updated
+  payments      ShopPayment[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ShopPayment {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  orderId          String    @db.ObjectId
+  order            ShopOrder @relation(fields: [orderId], references: [id])
+  midtransOrderId  String    @unique         // ETR-XXXXXX-P1
+  kind             String                     // FULL | DP | SETTLEMENT
+  amount           Float
+  status           String    @default("PENDING") // PENDING | PAID | EXPIRED | FAILED
+  qrString         String?
+  expiredAt        DateTime?
+  paidAt           DateTime?
+  createdAt        DateTime  @default(now())
 }

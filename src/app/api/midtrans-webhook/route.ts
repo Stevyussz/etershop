@@ -29,6 +29,7 @@ import prisma from "@/lib/prisma";
 import crypto from "crypto";
 import { executeDigiflazzTopup } from "@/lib/digiflazz";
 import { triggerAutoRefund } from "@/lib/midtrans-refund";
+import { handleShopNotification } from "@/lib/shopOrders";
 
 // Health check — prevents 405 when the URL is opened in a browser or pinged by monitoring tools
 export async function GET() {
@@ -65,6 +66,18 @@ export async function POST(req: NextRequest) {
     if (signature_key !== expectedSignature) {
       console.warn(`[Webhook] ⚠️  INVALID SIGNATURE for order ${orderId} — possible spoofing.`);
       return NextResponse.json({ error: "Invalid signature" }, { status: 403 });
+    }
+
+    // ── Shop orders (ETR-...) have their own flow; top-up orders continue below unchanged ──
+    if (typeof order_id === "string" && order_id.startsWith("ETR-")) {
+      const result = await handleShopNotification(order_id, transaction_status, parseFloat(gross_amount));
+      if (!result.ok && result.reason === "amount_mismatch") {
+        return NextResponse.json({ error: "Amount mismatch" }, { status: 400 });
+      }
+      if (!result.ok && result.reason === "not_found") {
+        return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+      }
+      return NextResponse.json({ message: "Shop notification processed", result: result.reason }, { status: 200 });
     }
 
     // ── Idempotency Check ─────────────────────────────────────────

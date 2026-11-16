@@ -19,6 +19,7 @@ export interface ProductViewData {
   features: string | null
   processTime: string | null
   soldCount: number | null
+  paymentMode?: string | null
   isFeatured: boolean
   stock: number
   category: { name: string; slug: string }
@@ -102,7 +103,9 @@ export function ProductView({ product, related }: { product: ProductViewData; re
               <dt className="flex items-center gap-2 text-ink-2"><PixelIcon name="clock" size={12} /> Estimasi</dt>
               <dd className="font-semibold">{product.processTime || 'Dikonfirmasi admin saat pemesanan'}</dd>
               <dt className="flex items-center gap-2 text-ink-2"><PixelIcon name="coin" size={12} /> Pembayaran</dt>
-              <dd className="font-semibold">Diinfokan admin di chat WhatsApp</dd>
+              <dd className="font-semibold">
+                {product.paymentMode === 'DP' ? 'QRIS: bayar penuh, DP 50%, atau konsultasi dulu' : product.paymentMode === 'CONSULT' ? 'Konsultasi dulu, harga ditentukan admin lalu bayar QRIS' : 'QRIS (GoPay, OVO, DANA, ShopeePay, m-banking)'}
+              </dd>
               <dt className="flex items-center gap-2 text-ink-2"><PixelIcon name="shield" size={12} /> Garansi</dt>
               <dd className="font-semibold"><Link href="/terms#garansi-refund" className="underline underline-offset-4">S&K berlaku</Link></dd>
             </dl>
@@ -149,9 +152,9 @@ export function ProductView({ product, related }: { product: ProductViewData; re
               <h2 id="how-title" className="mb-4 font-pixel text-xl">Cara pesan</h2>
               <ol className="grid gap-4 sm:grid-cols-3">
                 {[
-                  ['Pilih varian & jumlah', 'Tekan Beli sekarang, atau kumpulkan dulu di keranjang.'],
-                  ['Lanjut ke WhatsApp', 'Pesanan otomatis tertulis di chat admin EterShop.'],
-                  ['Bayar & terima', 'Admin konfirmasi pembayaran lalu kirim produknya.'],
+                  ['Pilih varian & jumlah', 'Tekan Beli sekarang, atau kumpulkan dulu di keranjang lalu Checkout.'],
+                  [product.paymentMode === 'CONSULT' ? 'Kirim detail & tunggu harga' : 'Bayar QRIS', product.paymentMode === 'DP' ? 'Bayar penuh atau DP 50%. Bisa juga konsultasi dulu.' : product.paymentMode === 'CONSULT' ? 'Admin menentukan harga, lalu kamu bayar dari halaman pesanan.' : 'Scan QRIS dari e-wallet atau m-banking apa saja.'],
+                  ['Pantau & terima hasil', 'Status, pelunasan, dan hasil ada di halaman pesananmu.'],
                 ].map(([t, d], i) => (
                   <li key={t} className="flex gap-3">
                     <span className="px-slot grid h-9 w-9 shrink-0 place-items-center font-pixel text-lg">{i + 1}</span>

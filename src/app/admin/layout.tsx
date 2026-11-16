@@ -19,6 +19,7 @@ import { PixelIcon, type PixelIconName } from "@/components/pixel/PixelIcon";
 
 const NAV_LINKS: { name: string; href: string; icon: PixelIconName }[] = [
   { name: "Overview", href: "/admin", icon: "home" },
+  { name: "Pesanan Toko", href: "/admin/shop-orders", icon: "map" },
   { name: "Transaksi", href: "/admin/transactions", icon: "scroll" },
   { name: "Kasir (POS Manual)", href: "/admin/pos", icon: "cart" },
   { name: "Produk Toko", href: "/admin/shop-products", icon: "pickaxe" },

@@ -20,12 +20,12 @@ export default function AdminProductsPreview() {
           {
             id: "p1", title: "[PRATINJAU] Hosting Minecraft", description: "Contoh", price: 25000, originalPrice: 35000,
             imageUrl: "/covers/hosting-minecraft.png", images: [], variantsJson: JSON.stringify([{ name: "2GB", price: 25000 }, { name: "4GB", price: 45000 }]),
-            features: "Poin satu", processTime: "1 hari", soldCount: 0, isFeatured: true, isActive: true, stock: -1,
+            features: "Poin satu", processTime: "1 hari", soldCount: 0, paymentMode: "DP", isFeatured: true, isActive: true, stock: -1,
             categoryId: "c1", categoryName: "Hosting", createdAt: new Date(0).toISOString(),
           },
           {
             id: "p2", title: "[PRATINJAU] Skin Custom", description: "Contoh", price: 15000, originalPrice: null,
-            imageUrl: null, images: [], variantsJson: null, features: null, processTime: null, soldCount: 0,
+            imageUrl: null, images: [], variantsJson: null, features: null, processTime: null, soldCount: 0, paymentMode: "FULL",
             isFeatured: false, isActive: false, stock: 0, categoryId: "c2", categoryName: "Skin", createdAt: new Date(0).toISOString(),
           },
         ]}

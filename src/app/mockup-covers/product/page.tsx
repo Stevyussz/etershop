@@ -26,6 +26,7 @@ const SAMPLE: ProductViewData = {
   features: "Contoh poin pertama\nContoh poin kedua\nContoh poin ketiga",
   processTime: "1-2 hari kerja",
   soldCount: 0,
+  paymentMode: "DP",
   isFeatured: true,
   stock: -1,
   category: { name: "Hosting", slug: "hosting" },

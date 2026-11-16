@@ -187,6 +187,7 @@ function readProductForm(formData: FormData) {
     stock,
     isFeatured: formData.get("isFeatured") === "on",
     isActive: formData.get("isActive") !== "off",
+    paymentMode: ["FULL", "DP", "CONSULT"].includes(String(formData.get("paymentMode"))) ? String(formData.get("paymentMode")) : "FULL",
   };
 }
 
