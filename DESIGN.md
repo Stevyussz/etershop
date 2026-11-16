@@ -48,7 +48,7 @@ Dial: ENERGY 3 / RHYTHM 2 / MOTION 2
 ## Tata letak
 - `/` adalah beranda nyata dengan dua pintu (Top Up dan Toko Minecraft), bukan redirect.
 - Mobile: hotbar navigasi tetap di bawah layar (5 slot), target sentuh minimal 44px.
-- Admin tetap tema gelap lamanya; aturan di dokumen ini hanya untuk halaman pembeli.
+- Admin memakai tema terang yang sama: sidebar papan kayu, top bar rumput, panel bertakik. Field form admin dipaksa putih lewat `.admin-scope` di globals.css.
 
 ## Cover katalog (mockup)
 - `components/pixel/PixelCover.tsx` menyusun "box art" dari tile blok + sprite item. Dipakai otomatis saat produk/game tidak punya gambar (kartu produk, halaman produk, tile Top Up, beranda, hero checkout).
