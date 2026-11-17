@@ -230,3 +230,21 @@ model Popup {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
+
+/// Reviews can only be written from a finished order page (verified buyers only).
+model Review {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  orderId      String   @db.ObjectId
+  productId    String                      // "" for custom items without a catalog product
+  productTitle String
+  variant      String?
+  name         String                      // buyer name, shown masked
+  rating       Int                         // 1..5
+  comment      String?
+  isHidden     Boolean  @default(false)    // hidden by admin
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([orderId, productId])
+  @@index([productId, isHidden, createdAt])
+}

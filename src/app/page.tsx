@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import prisma from '@/lib/prisma'
+import { ratingsFor } from '@/lib/reviews'
 import { slugifyBrand, formatRupiah } from '@/lib/utils'
 import { ProductCard } from '@/components/product/ProductCard'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
@@ -31,7 +32,8 @@ export default async function Home() {
       prisma.gameConfig.findMany({ where: { isPopular: true }, take: 8 }),
       prisma.topupProduct.findFirst({ where: { isActive: true }, orderBy: { price: 'asc' }, select: { price: true } }),
     ])
-    featured = f
+    const ratings = await ratingsFor(f.map((x) => x.id))
+    featured = f.map((x) => ({ ...x, rating: ratings[x.id] }))
     categories = c as any
     popularGames = g
     minTopup = cheapest?.price ?? null

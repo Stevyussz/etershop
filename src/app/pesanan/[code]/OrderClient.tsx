@@ -10,6 +10,7 @@ import { ShopQrisModal, type ShopQris } from "@/components/payment/ShopQrisModal
 import { OrderChat, type ChatMsg } from "@/components/chat/OrderChat";
 import { achievement } from "@/lib/toastStore";
 import { saveOrderHistory } from "@/lib/orderHistory";
+import { OrderReviews } from "@/components/review/OrderReviews";
 import { formatRupiah, formatDate } from "@/lib/utils";
 import { STATUS_INFO, PLAN_INFO, dpAmount, remainingOf, type OrderStatus, type PaymentPlan } from "@/lib/shopOrderStatus";
 
@@ -20,7 +21,7 @@ export interface OrderView {
   customerName: string;
   whatsapp: string;
   note: string | null;
-  items: { title: string; variant: string | null; unitPrice: number; qty: number }[];
+  items: { productId?: string; title: string; variant: string | null; unitPrice: number; qty: number }[];
   subtotal: number;
   totalPrice: number;
   voucherCode?: string | null;
@@ -161,6 +162,10 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
             )}
             {order.deliveryNote && !fullyPaid && (
               <p className="px-flat bg-gold-l p-4 text-sm">Hasil sudah disiapkan admin. Lunasi sisa pembayaran untuk membukanya.</p>
+            )}
+
+            {order.status === "SELESAI" && order.items.length > 0 && (
+              <OrderReviews code={order.code} token={token} items={order.items.map((i) => ({ productId: i.productId ?? "", title: i.title, variant: i.variant }))} />
             )}
 
             <OrderChat

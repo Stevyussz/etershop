@@ -34,11 +34,19 @@ const SAMPLE: ProductViewData = {
 };
 
 const RELATED = [
-  { ...SAMPLE, id: "000000000000000000000001", title: "[PRATINJAU] Skin Custom", imageUrl: "/covers/skin-minecraft.png", variantsJson: null, price: 15000, originalPrice: null, category: { name: "Skin", slug: "skin" } },
+  { ...SAMPLE, id: "000000000000000000000001", title: "[PRATINJAU] Skin Custom", imageUrl: "/covers/skin-minecraft.png", variantsJson: null, price: 15000, originalPrice: null, rating: { avg: 4.8, count: 12 }, category: { name: "Skin", slug: "skin" } },
   { ...SAMPLE, id: "000000000000000000000002", title: "[PRATINJAU] Addon Custom", imageUrl: null, variantsJson: null, price: 30000, originalPrice: 40000, category: { name: "Addon", slug: "addon" } },
 ];
 
-export default function ProductPreview() {
+const REVIEWS = [
+  { id: "r1", name: "C****h A.", rating: 5, comment: "[PRATINJAU] Contoh ulasan bintang lima.", variant: "2GB", createdAt: new Date(0).toISOString() },
+  { id: "r2", name: "B**i", rating: 4, comment: "[PRATINJAU] Contoh ulasan bintang empat.", variant: null, createdAt: new Date(0).toISOString() },
+  { id: "r3", name: "D**a S.", rating: 5, comment: null, variant: "4GB", createdAt: new Date(0).toISOString() },
+];
+
+export default async function ProductPreview(props: { searchParams: Promise<{ r?: string }> }) {
   if (process.env.ENABLE_MOCKUPS !== "1") notFound();
-  return <ProductView product={SAMPLE} related={RELATED} />;
+  const { r } = await props.searchParams;
+  const empty = r === "0";
+  return <ProductView product={SAMPLE} related={RELATED} reviews={empty ? [] : REVIEWS} summary={empty ? { avg: 0, count: 0, dist: [0, 0, 0, 0, 0] } : { avg: 4.7, count: 3, dist: [0, 0, 0, 1, 2] }} />;
 }

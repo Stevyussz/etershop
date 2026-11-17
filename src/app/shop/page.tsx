@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import prisma from '@/lib/prisma'
 import { ProductCard } from '@/components/product/ProductCard'
+import { ratingsFor } from '@/lib/reviews'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite, spriteForCategory } from '@/components/pixel/PixelArt'
 import { PageHero } from '@/components/pixel/PageHero'
@@ -63,7 +64,8 @@ export default async function ShopPage(props: {
       }),
     ])
     categories = c as any
-    products = p
+    const ratings = await ratingsFor(p.map((x) => x.id))
+    products = p.map((x) => ({ ...x, rating: ratings[x.id] }))
   } catch {
     loadFailed = true
   }

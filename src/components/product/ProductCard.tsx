@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useWishlistStore } from '@/lib/wishlistStore'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
+import { PixelStar } from '@/components/review/Stars'
 import { spriteForCategory } from '@/components/pixel/PixelArt'
 import { PixelCover } from '@/components/pixel/PixelCover'
 import { formatRupiah } from '@/lib/utils'
@@ -24,6 +25,7 @@ export interface CardProduct {
   variantsJson?: string | null
   flashSaleEndsAt?: string | Date | null
   createdAt?: string | Date | null
+  rating?: { avg: number; count: number }
   category: { name: string; slug: string }
 }
 
@@ -97,7 +99,11 @@ export function ProductCard({ product }: { product: CardProduct }) {
         </p>
         {discount > 0 && <p className="text-xs text-ink-2 line-through tabular">{formatRupiah(product.originalPrice!)}</p>}
         <p className="flex items-center justify-between gap-2 text-xs text-ink-2">
-          <span className="truncate">{product.category.name}</span>
+          {product.rating && product.rating.count > 0 ? (
+            <span className="flex items-center gap-1 truncate font-semibold text-ink"><PixelStar size={12} /> {product.rating.avg.toFixed(1).replace('.', ',')} <span className="font-normal text-ink-2">({product.rating.count})</span></span>
+          ) : (
+            <span className="truncate">{product.category.name}</span>
+          )}
           {sold > 0 && <span className="shrink-0">{shortCount(sold)} terjual</span>}
         </p>
         {low && (

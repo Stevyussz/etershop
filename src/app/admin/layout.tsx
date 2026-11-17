@@ -29,6 +29,7 @@ const NAV_GROUPS: { title: string | null; accent: string; links: NavLink[] }[] =
       { name: "Pesanan Toko", href: "/admin/shop-orders", icon: "map" },
       { name: "Produk Toko", href: "/admin/shop-products", icon: "pickaxe" },
       { name: "Kategori Toko", href: "/admin/categories", icon: "grid" },
+      { name: "Ulasan", href: "/admin/reviews", icon: "crown" },
     ],
   },
   {

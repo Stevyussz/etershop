@@ -2,6 +2,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ProductCard } from '@/components/product/ProductCard'
 import { ProductGallery } from '@/components/product/ProductGallery'
+import { ProductReviews } from '@/components/review/ProductReviews'
+import type { PublicReview, RatingSummary } from '@/lib/reviews'
 import { ProductPurchase } from '@/components/product/ProductPurchase'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite, spriteForCategory } from '@/components/pixel/PixelArt'
@@ -27,7 +29,7 @@ export interface ProductViewData {
 }
 
 /** Marketplace-style product detail. Pure view: data comes from the page (or the mockup route). */
-export function ProductView({ product, related }: { product: ProductViewData; related: any[] }) {
+export function ProductView({ product, related, reviews = [], summary }: { product: ProductViewData; related: any[]; reviews?: PublicReview[]; summary?: RatingSummary }) {
   const sprite = spriteForCategory(`${product.category.name} ${product.title}`)
   const images = galleryOf(product)
   const variants = parseVariants(product.variantsJson)
@@ -55,6 +57,7 @@ export function ProductView({ product, related }: { product: ProductViewData; re
               url: `https://etershop.vercel.app/product/${product.id}`,
             },
             brand: { '@type': 'Brand', name: 'EterShop' },
+            ...(summary && summary.count > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: summary.avg.toFixed(1), reviewCount: summary.count, bestRating: 5, worstRating: 1 } } : {}),
           }),
         }}
       />
@@ -187,10 +190,12 @@ export function ProductView({ product, related }: { product: ProductViewData; re
             </div>
             <div className="px-flat bg-gold-l p-4 text-sm">
               <p className="font-pixel text-lg">Ada pertanyaan?</p>
-              <p className="mt-1 text-ink-2">Tanya spesifikasi atau minta versi custom sebelum beli. Admin balas di WhatsApp.</p>
+              <p className="mt-1 text-ink-2">Tanya spesifikasi atau minta versi custom sebelum beli. Pakai tombol "Tanya dulu", admin balas di chat.</p>
             </div>
           </aside>
         </div>
+
+        {summary && <ProductReviews reviews={reviews} summary={summary} />}
 
         {related.length > 0 && (
           <section className="mt-16" aria-labelledby="related-title">

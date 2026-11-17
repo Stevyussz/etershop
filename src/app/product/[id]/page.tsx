@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import prisma from '@/lib/prisma'
+import { reviewsForProduct, ratingsFor } from '@/lib/reviews'
 import { ProductView } from '@/components/product/ProductView'
 
 export const revalidate = 60
@@ -45,6 +46,7 @@ export default async function ProductPage(props: {
   const params = await props.params;
   let product = null;
   let related: any[] = [];
+  let reviewData: Awaited<ReturnType<typeof reviewsForProduct>> | null = null;
 
   try {
     product = await prisma.product.findUnique({
@@ -59,6 +61,9 @@ export default async function ProductPage(props: {
         orderBy: [{ isFeatured: 'desc' }, { soldCount: 'desc' }],
         take: 4,
       });
+      const [rv, ratings] = await Promise.all([reviewsForProduct(product.id).catch(() => null), ratingsFor(related.map((r) => r.id))]);
+      reviewData = rv;
+      related = related.map((r) => ({ ...r, rating: ratings[r.id] }));
     }
   } catch {
     // DB unavailable
@@ -66,5 +71,5 @@ export default async function ProductPage(props: {
 
   if (!product || !product.isActive) notFound();
 
-  return <ProductView product={{ ...product, images: product.images ?? [] }} related={related} />
+  return <ProductView product={{ ...product, images: product.images ?? [] }} related={related} reviews={reviewData?.reviews ?? []} summary={reviewData?.summary} />
 }
