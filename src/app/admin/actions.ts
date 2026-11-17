@@ -320,10 +320,16 @@ export async function updateSiteSettings(formData: FormData): Promise<ActionResu
   const bannerItemsJson = (formData.get("bannerItemsJson") as string) || null;
   // Custom promo bar texts (JSON string from hidden input)
   const promoBarTextsJson = (formData.get("promoBarTextsJson") as string) || null;
+  const promoBarTone = ["promo", "info", "warning"].includes(String(formData.get("promoBarTone"))) ? String(formData.get("promoBarTone")) : "promo";
+  const promoBarLinkRaw = ((formData.get("promoBarLink") as string) || "").trim();
+  if (promoBarLinkRaw && !/^(\/|https?:\/\/)/.test(promoBarLinkRaw)) throw new UserError("Link promo bar harus diawali / atau https://");
+  const promoBarLink = promoBarLinkRaw || null;
+  const promoBarEndsRaw = ((formData.get("promoBarEndsAt") as string) || "").trim();
+  const promoBarEndsAt = promoBarEndsRaw && Number.isFinite(new Date(promoBarEndsRaw).getTime()) ? new Date(promoBarEndsRaw) : null;
 
   const updateData = {
     popupImageUrl, popupLink, popupActive, ramadhanMode, countdownEnd, showLiveSales,
-    bannerItemsJson, promoBarTextsJson,
+    bannerItemsJson, promoBarTextsJson, promoBarTone, promoBarLink, promoBarEndsAt,
   };
 
   await prisma.siteSettings.upsert({

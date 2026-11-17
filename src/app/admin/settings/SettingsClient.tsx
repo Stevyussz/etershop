@@ -294,6 +294,15 @@ export default function SettingsClient({
     try { return JSON.parse(settings?.promoBarTextsJson || "[]"); } catch { return []; }
   })();
   const [promoTexts, setPromoTexts] = useState<string[]>(parsedPromos);
+  const [promoTone, setPromoTone] = useState<string>(settings?.promoBarTone ?? "promo");
+  const [promoLink, setPromoLink] = useState<string>(settings?.promoBarLink ?? "");
+  const [promoEnds, setPromoEnds] = useState<string>(settings?.promoBarEndsAt ? new Date(settings.promoBarEndsAt).toISOString() : "");
+  const localDT = (v: string) => {
+    if (!v) return "";
+    const d = new Date(v);
+    const p2 = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  };
 
   // Other toggles
   const [ramadhanMode, setRamadhanMode] = useState(settings?.ramadhanMode ?? false);
@@ -371,6 +380,9 @@ export default function SettingsClient({
         {/* ── Hidden JSON fields ── */}
         <input type="hidden" name="bannerItemsJson" value={JSON.stringify(banners)} readOnly />
         <input type="hidden" name="promoBarTextsJson" value={JSON.stringify(promoTexts.filter(Boolean))} readOnly />
+        <input type="hidden" name="promoBarTone" value={promoTone} readOnly />
+        <input type="hidden" name="promoBarLink" value={promoLink} readOnly />
+        <input type="hidden" name="promoBarEndsAt" value={promoEnds} readOnly />
 
         {/* ── SECTION 1: Hero Banner Slider ── */}
         <Section
@@ -430,7 +442,7 @@ export default function SettingsClient({
           iconColor="text-gold-d"
           iconBg="bg-gold-l"
           title="Popup Promo"
-          subtitle="Banner popup yang muncul saat pengunjung membuka toko (satu kali per sesi)."
+          subtitle="Popup gambar lama (dipakai hanya jika belum ada popup di menu Popup & Pengumuman). Untuk flash sale, voucher, dan pengumuman bertemplate, buka menu Popup & Pengumuman."
           badge={
             <div
               onClick={() => setPopupActive(!popupActive)}
@@ -497,6 +509,24 @@ export default function SettingsClient({
           subtitle="Teks yang bergantian tampil di strip promo bagian atas halaman. Jika kosong, akan menggunakan teks default."
         >
           <PromoTextEditor texts={promoTexts} onChange={setPromoTexts} />
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <div>
+              <label htmlFor="pb-tone" className="mb-1 block text-xs font-semibold">Tipe & warna</label>
+              <select id="pb-tone" value={promoTone} onChange={(e) => setPromoTone(e.target.value)} className="px-input">
+                <option value="promo">Promo (emas)</option>
+                <option value="info">Info (teal)</option>
+                <option value="warning">Penting (merah)</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="pb-link" className="mb-1 block text-xs font-semibold">Link (opsional)</label>
+              <input id="pb-link" value={promoLink} onChange={(e) => setPromoLink(e.target.value)} placeholder="/shop atau https://..." className="px-input" />
+            </div>
+            <div>
+              <label htmlFor="pb-ends" className="mb-1 block text-xs font-semibold">Hitung mundur sampai (opsional)</label>
+              <input id="pb-ends" type="datetime-local" value={localDT(promoEnds)} onChange={(e) => setPromoEnds(e.target.value ? new Date(e.target.value).toISOString() : "")} className="px-input" />
+            </div>
+          </div>
           <p className="text-[11px] text-ink-2 mt-3 flex items-center gap-1.5">
             <Info className="w-3.5 h-3.5 shrink-0" />
             Teks berganti setiap 4 detik. Kosongkan semua untuk menggunakan teks default bawaan sistem.

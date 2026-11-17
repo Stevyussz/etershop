@@ -43,7 +43,7 @@ const NAV_GROUPS: { title: string | null; accent: string; links: NavLink[] }[] =
       { name: "Manager Harga", href: "/admin/settings/prices", icon: "coin" },
     ],
   },
-  { title: "Situs", accent: "#E8D9B5", links: [{ name: "Pengaturan Situs", href: "/admin/settings", icon: "shield" }] },
+  { title: "Situs", accent: "#E8D9B5", links: [{ name: "Popup & Pengumuman", href: "/admin/popups", icon: "gift" }, { name: "Pengaturan Situs", href: "/admin/settings", icon: "shield" }] },
 ];
 const NAV_LINKS: NavLink[] = NAV_GROUPS.flatMap((g) => g.links);
 

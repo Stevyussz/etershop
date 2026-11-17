@@ -533,3 +533,13 @@
 .px-on-fire { animation: px-burn 1s steps(4) infinite; }
 
 .px-urgent-bar > span { animation: px-heat 1s steps(4) infinite; }
+
+/* Loot rays behind the voucher chest */
+@keyframes px-rays-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.px-loot-rays {
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(242 179 24 / 0.32) 0deg 10deg, transparent 10deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 20%, transparent 68%);
+  animation: px-rays-spin 14s steps(56) infinite;
+}

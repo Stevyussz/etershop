@@ -57,6 +57,9 @@ model SiteSettings {
   bannerItemsJson   String?  // [{image, label, title, subtitle, link}]
   // Custom promo bar messages (JSON string: string[])
   promoBarTextsJson String?  // ["Text 1", "Text 2"]
+  promoBarTone      String   @default("promo") // promo | info | warning
+  promoBarLink      String?
+  promoBarEndsAt    DateTime?                  // optional countdown shown in the bar
 
   // Global Price Markup Settings
   globalMarkupType    String   @default("TIERED") // PERCENT, FIXED, or TIERED (legacy)
@@ -196,4 +199,28 @@ model ShopMessage {
   createdAt    DateTime  @default(now())
 
   @@index([orderId, createdAt])
+}
+
+/// Templated popups (flash sale, voucher, notice, image) scheduled from the admin.
+model Popup {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  kind        String    @default("NOTICE")   // FLASH | VOUCHER | NOTICE | IMAGE
+  title       String
+  body        String?
+  ctaText     String?
+  ctaLink     String?
+  imageUrl    String?
+  productId   String?   @db.ObjectId          // FLASH: product to feature
+  voucherCode String?
+  tone        String    @default("info")     // NOTICE: info | warning | clock
+  countdownTo DateTime?                        // optional countdown (FLASH falls back to the product's flash sale end)
+  startAt     DateTime?
+  endAt       DateTime?
+  pages       String    @default("all")      // all | home | shop | topup
+  frequency   String    @default("session")  // session | day | always
+  delaySec    Int       @default(3)
+  isActive    Boolean   @default(true)
+  priority    Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }

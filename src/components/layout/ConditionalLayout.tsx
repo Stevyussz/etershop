@@ -7,7 +7,7 @@ import { Footer } from '@/components/layout/Footer'
 import { MobileHotbar } from '@/components/layout/MobileHotbar'
 import { ScrollToTop } from '@/components/ui/ScrollToTop'
 import { PromoBar } from '@/components/ui/PromoBar'
-import { PopupOverlay } from '@/components/ui/PopupOverlay'
+import { PopupManager } from '@/components/popup/PopupManager'
 import { LiveSalesToast } from '@/components/ui/LiveSalesToast'
 import { AchievementToasts } from '@/components/pixel/AchievementToast'
 
@@ -39,7 +39,7 @@ export default function ConditionalLayout({
       >
         Lompat ke konten
       </a>
-      <PromoBar ramadhanMode={settings?.ramadhanMode} customTexts={customPromoTexts} />
+      <PromoBar ramadhanMode={settings?.ramadhanMode} customTexts={customPromoTexts} tone={settings?.promoBarTone} link={settings?.promoBarLink} endsAt={settings?.promoBarEndsAt} />
       <Navbar />
       <main id="konten" className="flex-1 pb-20 md:pb-0">
         {children}
@@ -48,11 +48,7 @@ export default function ConditionalLayout({
       <MobileHotbar />
       <ScrollToTop />
       <AchievementToasts />
-      <PopupOverlay
-        imageUrl={settings?.popupImageUrl}
-        link={settings?.popupLink}
-        active={settings?.popupActive}
-      />
+      <PopupManager />
       <LiveSalesToast active={settings?.showLiveSales} />
     </MotionConfig>
   );
