@@ -36,6 +36,7 @@ export async function upsertVoucher(data: any) {
     }
     
     // Handle specific type conversions
+    rest.scope = ["TOPUP", "SHOP", "ALL"].includes(rest.scope) ? rest.scope : "TOPUP";
     rest.discountValue = Number(rest.discountValue) || 0;
     rest.minPurchase = Number(rest.minPurchase) || 0;
     rest.usageLimit = Number(rest.usageLimit);
@@ -89,7 +90,7 @@ export async function deleteVoucher(id: string) {
 }
 
 /** Validates a voucher code on the storefront */
-export async function validateVoucher(code: string, amount: number) {
+export async function validateVoucher(code: string, amount: number, scope: "TOPUP" | "SHOP" = "TOPUP") {
   try {
     if (!code || !code.trim()) return { success: false, message: "Kode kosong." };
     
@@ -100,6 +101,10 @@ export async function validateVoucher(code: string, amount: number) {
     });
 
     if (!voucher) return { success: false, message: "Kode voucher tidak valid atau sudah nonaktif." };
+    const vScope = voucher.scope || "TOPUP";
+    if (vScope !== "ALL" && vScope !== scope) {
+      return { success: false, message: scope === "SHOP" ? "Voucher ini khusus untuk Top Up." : "Voucher ini khusus untuk Toko Minecraft." };
+    }
 
     // Expiry check
     if (voucher.expiryDate && new Date(voucher.expiryDate).getTime() < new Date().getTime()) {

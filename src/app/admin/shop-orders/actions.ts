@@ -9,7 +9,7 @@ import { verifyAdmin } from "@/lib/auth";
 import { notifyAdmin, escapeHtml } from "@/lib/telegram";
 import { formatRupiah } from "@/lib/utils";
 import { remainingOf, type OrderStatus } from "@/lib/shopOrderStatus";
-import { applyStock, appUrl, parseItems } from "@/lib/shopOrders";
+import { applyStock, appUrl, parseItems, countVoucherOnce } from "@/lib/shopOrders";
 import { emailPriceSet, emailOrderCompleted, emailPaymentReceived } from "@/lib/shopEmails";
 import { listMessages, postAdminMessage, cleanBody, telegramWebhookSecret, type ChatMessage } from "@/lib/shopChat";
 
@@ -100,6 +100,7 @@ export async function recordManualPayment(id: string, amount: number): Promise<R
       data: { paidAmount: { increment: value }, status: ["PERTANYAAN", "KONSULTASI", "MENUNGGU_BAYAR"].includes(order.status) ? "DIPROSES" : order.status },
     });
     await applyStock(id);
+    await countVoucherOnce(id);
     await emailPaymentReceived(updated, value);
     await notifyAdmin([`📝 Pembayaran manual dicatat ${escapeHtml(order.code)}: ${formatRupiah(value)}`, `Sisa ${formatRupiah(remainingOf(updated))}`]);
     return `Pembayaran ${formatRupiah(value)} dicatat.`;

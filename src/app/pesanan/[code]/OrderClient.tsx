@@ -23,6 +23,8 @@ export interface OrderView {
   items: { title: string; variant: string | null; unitPrice: number; qty: number }[];
   subtotal: number;
   totalPrice: number;
+  voucherCode?: string | null;
+  discount?: number;
   paidAmount: number;
   paymentPlan: PaymentPlan;
   status: OrderStatus;
@@ -193,7 +195,9 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
               <h2 id="paybox" className="font-pixel text-2xl">Pembayaran</h2>
               {!isQuestion && <dl className="mt-4 space-y-2 text-sm">
                 <div className="flex justify-between"><dt className="text-ink-2">Cara bayar</dt><dd className="font-semibold">{PLAN_INFO[order.paymentPlan]?.short}</dd></div>
-                {order.totalPrice !== order.subtotal && <div className="flex justify-between"><dt className="text-ink-2">Harga awal</dt><dd className="tabular line-through">{formatRupiah(order.subtotal)}</dd></div>}
+                {order.voucherCode && (order.discount ?? 0) > 0 ? (
+                  <div className="flex justify-between"><dt className="flex items-center gap-1.5 text-ink-2"><PixelIcon name="tag" size={12} /> Voucher <span className="font-mono font-bold text-grass-d">{order.voucherCode}</span></dt><dd className="font-bold tabular text-grass-d">-{formatRupiah(order.discount!)}</dd></div>
+                ) : order.totalPrice !== order.subtotal && <div className="flex justify-between"><dt className="text-ink-2">Harga awal</dt><dd className="tabular line-through">{formatRupiah(order.subtotal)}</dd></div>}
                 <div className="flex justify-between"><dt className="text-ink-2">{awaitingPrice ? "Estimasi" : "Total"}</dt><dd className="font-bold tabular">{formatRupiah(order.totalPrice)}</dd></div>
                 <div className="flex justify-between"><dt className="text-ink-2">Sudah dibayar</dt><dd className="font-bold tabular text-grass-d">{formatRupiah(order.paidAmount)}</dd></div>
                 <div className="flex items-end justify-between border-t-[3px] border-dashed border-ink/30 pt-3"><dt className="font-pixel text-lg">Sisa</dt><dd className="text-3xl font-extrabold tabular">{formatRupiah(remaining)}</dd></div>

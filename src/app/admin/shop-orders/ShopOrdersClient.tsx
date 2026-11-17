@@ -13,7 +13,7 @@ import { STATUS_INFO, PLAN_INFO, remainingOf, type OrderStatus, type PaymentPlan
 export interface AdminOrder {
   id: string; code: string; accessToken: string; customerName: string; whatsapp: string; discord: string | null; email?: string | null; note: string | null;
   items: { title: string; variant: string | null; unitPrice: number; qty: number }[];
-  subtotal: number; totalPrice: number; paidAmount: number; paymentPlan: string; status: OrderStatus;
+  subtotal: number; totalPrice: number; paidAmount: number; voucherCode?: string | null; discount?: number; paymentPlan: string; status: OrderStatus;
   adminMessage: string | null; deliveryNote: string | null; createdAt: string; updatedAt: string; unread?: number;
   payments: { id: string; kind: string; amount: number; status: string; paidAt: string | null }[];
 }
@@ -124,6 +124,7 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
           <section className="px-flat p-4 text-sm">
             <p className="mb-2 font-pixel text-lg">Isi pesanan</p>
             <ul className="space-y-1">{order.items.map((i, k) => <li key={k} className="flex justify-between gap-3"><span>{i.title}{i.variant ? ` (${i.variant})` : ""} x{i.qty}</span><span className="tabular">{formatRupiah(i.unitPrice * i.qty)}</span></li>)}</ul>
+            {order.voucherCode && <p className="mt-2 text-xs font-semibold text-grass-d">🎟️ Voucher {order.voucherCode} · -{formatRupiah(order.discount ?? 0)}</p>}
             {order.note && <><p className="mt-3 text-xs font-semibold text-ink-2">Catatan pembeli</p><p className="whitespace-pre-line">{order.note}</p></>}
           </section>
 

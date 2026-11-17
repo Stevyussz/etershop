@@ -543,3 +543,36 @@
   mask-image: radial-gradient(circle, #000 20%, transparent 68%);
   animation: px-rays-spin 14s steps(56) infinite;
 }
+
+/* Voucher feedback: wrong code shakes, valid code bursts coins and slams the discount in */
+@keyframes px-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(4px); }
+}
+.px-shake { animation: px-shake 0.36s steps(5) both; }
+
+@keyframes px-coin-fly {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 1; }
+  55% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 1; }
+  100% { transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 90px)) scale(0.8); opacity: 0; }
+}
+.px-coin { left: -11px; top: -11px; opacity: 0; animation: px-coin-fly 0.9s steps(9) both; }
+
+@keyframes px-chest-burst {
+  0% { transform: scale(0.2) translateY(20px); opacity: 0; }
+  30% { transform: scale(1.25) translateY(-6px); opacity: 1; }
+  60% { transform: scale(1) translateY(0); opacity: 1; }
+  100% { transform: scale(0.9) translateY(-20px); opacity: 0; }
+}
+.px-burst-chest { animation: px-chest-burst 0.9s steps(8) both; }
+
+@keyframes px-slam {
+  0% { transform: scale(2.4) rotate(-8deg); opacity: 0; }
+  40% { transform: scale(0.9) rotate(2deg); opacity: 1; }
+  70% { transform: scale(1.08) rotate(0); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.px-slam { animation: px-slam 0.5s steps(5) 0.15s both; }

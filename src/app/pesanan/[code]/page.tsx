@@ -48,6 +48,8 @@ export default async function OrderPage(props: { params: Promise<{ code: string 
         note: order.note,
         items: parseItems(order.itemsJson),
         subtotal: order.subtotal,
+        voucherCode: order.voucherCode,
+        discount: order.discount,
         totalPrice: order.totalPrice,
         paidAmount: order.paidAmount,
         paymentPlan: order.paymentPlan as "FULL" | "DP" | "CONSULT",

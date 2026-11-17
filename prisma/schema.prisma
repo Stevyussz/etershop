@@ -80,6 +80,7 @@ model Voucher {
   minPurchase   Float    @default(0)
   maxDiscount   Float?   // Cap for percentage discounts
   usageLimit    Int      @default(-1) // -1 for unlimited
+  scope         String   @default("TOPUP") // TOPUP | SHOP | ALL (old vouchers read as TOPUP)
   usedCount     Int      @default(0)
   isActive      Boolean  @default(true)
   expiryDate    DateTime?
@@ -165,6 +166,9 @@ model ShopOrder {
   totalPrice    Float                        // final price (admin can set it after consultation)
   paidAmount    Float    @default(0)
   paymentPlan   String                       // FULL | DP | CONSULT
+  voucherCode   String?                      // shop voucher applied at checkout
+  discount      Float    @default(0)         // voucher discount (subtotal - discount = totalPrice)
+  voucherCounted Boolean @default(false)     // voucher usage counted once, on first payment
   status        String                       // KONSULTASI | MENUNGGU_BAYAR | DIPROSES | MENUNGGU_PELUNASAN | SELESAI | DIBATALKAN
   adminMessage  String?                      // message from admin shown on the order page
   deliveryNote  String?                      // result link / instructions, shown once fully paid

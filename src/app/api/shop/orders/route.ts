@@ -1,5 +1,6 @@
 import { isValidEmail } from "@/lib/email";
 import { emailOrderCreated } from "@/lib/shopEmails";
+import { shopVoucherDiscount } from "@/lib/shopOrders";
 /**
  * POST /api/shop/orders: creates a shop order from a cart.
  * Prices come from the database; the response returns the order code and the secret link token.
@@ -46,13 +47,24 @@ export async function POST(req: NextRequest) {
     if (plan === "CONSULT" && (!note || note.length < 10)) throw new OrderError("Ceritakan detail pesananmu (minimal 10 huruf) supaya admin bisa menentukan harga.");
 
     const subtotal = items.reduce((n, i) => n + i.unitPrice * i.qty, 0);
+    // Voucher is re-validated here: the client's discount is never trusted
+    let voucherCode: string | null = null;
+    let discount = 0;
+    const rawVoucher = String(body.voucherCode ?? "").trim();
+    if (rawVoucher) {
+      if (plan === "CONSULT") throw new OrderError("Voucher bisa dipakai untuk pesanan yang harganya sudah pasti (bayar penuh atau DP).");
+      const v = await shopVoucherDiscount(rawVoucher, subtotal);
+      if (!v.ok) throw new OrderError(`Voucher: ${v.message}`);
+      voucherCode = v.code;
+      discount = v.discount;
+    }
     const code = newOrderCode();
     const token = newToken();
     const order = await prisma.shopOrder.create({
       data: {
         code, accessToken: token, customerName, whatsapp, discord, email, note,
         itemsJson: JSON.stringify(items),
-        subtotal, totalPrice: subtotal, paymentPlan: plan,
+        subtotal, totalPrice: subtotal - discount, voucherCode, discount, paymentPlan: plan,
         status: plan === "CONSULT" ? "KONSULTASI" : "MENUNGGU_BAYAR",
       },
     });
@@ -64,7 +76,7 @@ export async function POST(req: NextRequest) {
         `${plan === "CONSULT" ? "💬 <b>Permintaan konsultasi</b>" : "🛒 <b>Pesanan baru</b>"} ${escapeHtml(order.code)}`,
         `${escapeHtml(customerName)} · WA ${escapeHtml(whatsapp)}${discord ? ` · Discord ${escapeHtml(discord)}` : ""}`,
         items.map((i) => `• ${escapeHtml(i.title)}${i.variant ? ` (${escapeHtml(i.variant)})` : ""} x${i.qty} = ${formatRupiah(i.unitPrice * i.qty)}`).join("\n"),
-        `Total ${formatRupiah(subtotal)} · ${PLAN_INFO[plan].short}`,
+        `Total ${formatRupiah(subtotal - discount)} · ${PLAN_INFO[plan].short}${voucherCode ? ` · 🎟️ ${escapeHtml(voucherCode)} (-${formatRupiah(discount)})` : ""}`,
         note ? `Catatan: ${escapeHtml(note.slice(0, 500))}` : null,
         plan === "CONSULT" ? "Tentukan harga di admin supaya pembeli bisa bayar." : "Menunggu pembayaran QRIS.",
       ],

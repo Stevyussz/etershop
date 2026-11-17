@@ -26,6 +26,7 @@ interface Voucher {
   usedCount: number;
   isActive: boolean;
   expiryDate?: Date | string | null;
+  scope?: string;
 }
 
 export default function VoucherManagerClient({ initialVouchers }: { initialVouchers: Voucher[] }) {
@@ -82,6 +83,7 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
       minPurchase: 0,
       usageLimit: -1,
       isActive: true,
+      scope: "TOPUP",
     });
     setIsModalOpen(true);
   };
@@ -157,6 +159,7 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
                           <Tag className="w-4 h-4 text-gold-d" />
                         </div>
                         <span className="text-ink font-black tracking-tight">{v.code}</span>
+                        <span className={`px-chip font-sans text-[10px] font-bold ${(v.scope ?? "TOPUP") === "SHOP" ? "bg-[#E8F5DF] text-grass-d" : (v.scope ?? "TOPUP") === "ALL" ? "bg-gold-l text-gold-d" : "bg-[#DDF0F7] text-diamond-d"}`}>{(v.scope ?? "TOPUP") === "SHOP" ? "Toko" : (v.scope ?? "TOPUP") === "ALL" ? "Semua" : "Top Up"}</span>
                       </div>
                     </td>
                     <td className="py-4 px-6 text-ink font-bold">
@@ -242,6 +245,14 @@ export default function VoucherManagerClient({ initialVouchers }: { initialVouch
                   />
                 </div>
 
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Berlaku untuk</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[{ v: "TOPUP", t: "Top Up" }, { v: "SHOP", t: "Toko Minecraft" }, { v: "ALL", t: "Semua" }].map((o) => (
+                      <button key={o.v} type="button" aria-pressed={(editingVoucher?.scope ?? "TOPUP") === o.v} onClick={() => setEditingVoucher({ ...editingVoucher, scope: o.v })} className="px-slot min-h-11 px-3 text-sm font-bold">{o.t}</button>
+                    ))}
+                  </div>
+                </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Tipe Potongan</label>

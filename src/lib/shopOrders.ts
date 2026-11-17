@@ -9,6 +9,7 @@ import { parseVariants } from "@/lib/product";
 import { createQrisCharge, getMidtransStatus } from "@/lib/midtrans";
 import { notifyAdmin, escapeHtml } from "@/lib/telegram";
 import { emailPaymentReceived } from "@/lib/shopEmails";
+import { validateVoucher } from "@/app/admin/vouchers/voucher-actions";
 import { formatRupiah } from "@/lib/utils";
 import { allowedPlans, dpAmount, remainingOf, type PaymentMode, type PaymentPlan } from "@/lib/shopOrderStatus";
 
@@ -164,6 +165,7 @@ export async function applyPaidPayment(midtransOrderId: string, grossAmount: num
   const nextStatus = order.status === "SELESAI" || order.status === "DIBATALKAN" ? order.status : "DIPROSES";
   await prisma.shopOrder.update({ where: { id: order.id }, data: { status: nextStatus } });
   await applyStock(order.id);
+  await countVoucherOnce(order.id);
   await emailPaymentReceived(order, payment.amount);
 
   const items = parseItems(order.itemsJson);
@@ -200,4 +202,22 @@ export async function refreshPaymentFromMidtrans(midtransOrderId: string) {
   if (!s) return null;
   await handleShopNotification(midtransOrderId, s.status, s.grossAmount);
   return s.status;
+}
+
+/** Shop voucher: discount on the subtotal, keeping at least Rp 1.000 to pay (QRIS minimum). */
+export async function shopVoucherDiscount(code: string, subtotal: number) {
+  const r = await validateVoucher(code, subtotal, "SHOP");
+  if (!r.success) return { ok: false as const, message: r.message || "Voucher tidak bisa dipakai." };
+  const discount = Math.max(0, Math.min(Math.floor(r.discount ?? 0), subtotal - 1000));
+  if (discount <= 0) return { ok: false as const, message: "Total belanja terlalu kecil untuk voucher ini." };
+  return { ok: true as const, discount, code: code.trim().toUpperCase() };
+}
+
+/** Counts a voucher use exactly once per order (on the first payment). */
+export async function countVoucherOnce(orderId: string) {
+  const order = await prisma.shopOrder.findUnique({ where: { id: orderId } });
+  if (!order?.voucherCode || order.voucherCounted) return;
+  const claimed = await prisma.shopOrder.updateMany({ where: { id: orderId, voucherCounted: false }, data: { voucherCounted: true } });
+  if (claimed.count === 0) return;
+  await prisma.voucher.updateMany({ where: { code: order.voucherCode }, data: { usedCount: { increment: 1 } } });
 }

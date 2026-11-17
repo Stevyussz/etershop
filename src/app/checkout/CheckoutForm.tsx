@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/lib/store";
 import { PageHero } from "@/components/pixel/PageHero";
+import { VoucherBox, CountTo, type AppliedVoucher } from "./VoucherBox";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 import { formatRupiah } from "@/lib/utils";
@@ -87,7 +88,13 @@ export default function CheckoutForm() {
   }, [key, source]);
 
   const subtotal = quote?.subtotal ?? 0;
-  const payNow = plan === "DP" ? dpAmount(subtotal) : plan === "CONSULT" ? 0 : subtotal;
+  const [voucher, setVoucher] = useState<AppliedVoucher | null>(null);
+  // A voucher is checked against this exact cart; drop it when the cart or plan changes
+  useEffect(() => { setVoucher(null); }, [subtotal]);
+  useEffect(() => { if (plan === "CONSULT") setVoucher(null); }, [plan]);
+  const discount = voucher?.discount ?? 0;
+  const total = subtotal - discount;
+  const payNow = plan === "DP" ? dpAmount(total) : plan === "CONSULT" ? 0 : total;
   const hasService = useMemo(() => !!quote?.items.some((i) => i.paymentMode !== "FULL"), [quote]);
 
   const submit = async (e: React.FormEvent) => {
@@ -100,7 +107,7 @@ export default function CheckoutForm() {
       const res = await fetch("/api/shop/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: lines, customerName: name, whatsapp: wa, discord, email, note, plan }),
+        body: JSON.stringify({ items: lines, customerName: name, whatsapp: wa, discord, email, note, plan, voucherCode: voucher?.code ?? "" }),
       });
       const d = await res.json();
       if (!res.ok) { setError(d.error || "Gagal membuat pesanan."); setSubmitting(false); return; }
@@ -184,7 +191,7 @@ export default function CheckoutForm() {
                 <div role="radiogroup" aria-labelledby="co-plan" className="grid gap-4">
                   {quote.plans.map((p) => {
                     const active = plan === p;
-                    const now = p === "DP" ? dpAmount(subtotal) : p === "CONSULT" ? 0 : subtotal;
+                    const now = p === "DP" ? dpAmount(total) : p === "CONSULT" ? 0 : total;
                     return (
                       <button key={p} type="button" role="radio" aria-checked={active} onClick={() => setPlan(p)} className={`px-slot flex items-center gap-4 p-4 text-left ${active ? "is-selected" : ""}`}>
                         <span className="grid h-6 w-6 shrink-0 place-items-center bg-white" style={{ boxShadow: "0 0 0 2px #2E2216" }}>{active && <span className="block h-3 w-3 bg-grass-d" />}</span>
@@ -192,7 +199,7 @@ export default function CheckoutForm() {
                           <span className="block font-bold">{PLAN_INFO[p].label}</span>
                           <span className="text-sm text-ink-2">
                             {p === "FULL" && `Bayar ${formatRupiah(now)} via QRIS, pesanan langsung diproses.`}
-                            {p === "DP" && `Bayar ${formatRupiah(now)} sekarang, sisa ${formatRupiah(subtotal - now)} dilunasi sebelum hasil akhir dikirim.`}
+                            {p === "DP" && `Bayar ${formatRupiah(now)} sekarang, sisa ${formatRupiah(total - now)} dilunasi sebelum hasil akhir dikirim.`}
                             {p === "CONSULT" && "Kirim detail dulu. Admin tentukan harga, lalu kamu bayar dari halaman pesanan."}
                           </span>
                         </span>
@@ -214,12 +221,18 @@ export default function CheckoutForm() {
                     </li>
                   ))}
                 </ul>
+                <div className="mt-4 border-t-[3px] border-dashed border-ink/30 pt-4">
+                  <VoucherBox items={lines} applied={voucher} onApplied={setVoucher}
+                    disabled={plan === "CONSULT"} disabledHint="Voucher bisa dipakai kalau pilih bayar penuh atau DP (harga sudah pasti)." />
+                </div>
                 <dl className="mt-4 space-y-2 border-t-[3px] border-dashed border-ink/30 pt-4 text-sm">
-                  <div className="flex justify-between"><dt className="text-ink-2">Total pesanan</dt><dd className="font-bold tabular">{formatRupiah(subtotal)}</dd></div>
-                  {plan === "DP" && <div className="flex justify-between"><dt className="text-ink-2">Sisa (dilunasi nanti)</dt><dd className="tabular">{formatRupiah(subtotal - payNow)}</dd></div>}
+                  <div className="flex justify-between"><dt className="text-ink-2">Total pesanan</dt><dd className={`tabular ${discount > 0 ? "text-ink-2 line-through" : "font-bold"}`}>{formatRupiah(subtotal)}</dd></div>
+                  {discount > 0 && <div className="flex justify-between font-semibold text-grass-d"><dt>Hemat voucher</dt><dd className="tabular">-{formatRupiah(discount)}</dd></div>}
+                  {discount > 0 && <div className="flex justify-between"><dt className="text-ink-2">Total setelah voucher</dt><dd className="font-bold tabular"><CountTo value={total} /></dd></div>}
+                  {plan === "DP" && <div className="flex justify-between"><dt className="text-ink-2">Sisa (dilunasi nanti)</dt><dd className="tabular">{formatRupiah(total - payNow)}</dd></div>}
                   <div className="flex items-end justify-between pt-1">
-                    <dt className="font-pixel text-lg">{plan === "CONSULT" ? "Bayar sekarang" : "Bayar sekarang"}</dt>
-                    <dd className="text-3xl font-extrabold tabular">{formatRupiah(payNow)}</dd>
+                    <dt className="font-pixel text-lg">Bayar sekarang</dt>
+                    <dd className="text-3xl font-extrabold tabular"><CountTo value={payNow} /></dd>
                   </div>
                 </dl>
 
