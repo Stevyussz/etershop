@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { setupErrorMessage } from "@/lib/midtrans";
 import { appBaseUrl } from "@/lib/site";
 import { generateOrderId } from "@/lib/utils";
 import { validateVoucher } from "@/app/admin/vouchers/voucher-actions";
@@ -136,7 +137,7 @@ export async function POST(req: NextRequest) {
         const errMsg = midtransData?.error_messages?.join(", ") || midtransData?.status_message || "Unknown error";
         console.error("[CoreAPI] Midtrans charge failed:", JSON.stringify(midtransData));
         return NextResponse.json(
-          { error: `Gagal membuat transaksi: ${errMsg}` },
+          { error: (await setupErrorMessage(errMsg)) ?? `Gagal membuat transaksi: ${errMsg}` },
           { status: 400 }
         );
       }

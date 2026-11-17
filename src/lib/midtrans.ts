@@ -75,3 +75,25 @@ export async function getMidtransStatus(orderId: string): Promise<{ status: stri
     return null;
   }
 }
+
+let lastChannelAlert = 0;
+
+/**
+ * Turns a Midtrans setup error (channel not activated, wrong key) into a buyer-friendly message
+ * and pings the admin on Telegram (at most every 30 minutes per server instance).
+ * Returns null for ordinary errors.
+ */
+export async function setupErrorMessage(raw: string): Promise<string | null> {
+  const setup = /not activated|not enabled|unauthori[sz]ed|access denied|merchant/i.test(raw);
+  if (!setup) return null;
+  if (Date.now() - lastChannelAlert > 30 * 60 * 1000) {
+    lastChannelAlert = Date.now();
+    const { notifyAdmin, escapeHtml } = await import("@/lib/telegram");
+    await notifyAdmin([
+      "⚠️ <b>QRIS gagal dibuat: setting Midtrans</b>",
+      `Pesan Midtrans: <code>${escapeHtml(raw.slice(0, 200))}</code>`,
+      "Pembeli tidak bisa bayar sampai ini dibereskan. Cek Midtrans dashboard (Production): aktifkan QRIS dan pastikan Server Key production terpasang di Vercel.",
+    ]).catch(() => {});
+  }
+  return "Pembayaran QRIS sedang tidak tersedia sementara. Admin sudah diberi tahu otomatis; coba lagi nanti atau tanya admin lewat chat.";
+}

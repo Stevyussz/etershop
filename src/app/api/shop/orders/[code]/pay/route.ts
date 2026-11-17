@@ -3,6 +3,7 @@
  * Body: { t: accessToken, kind: "FULL" | "DP" | "SETTLEMENT" }
  */
 import { NextRequest, NextResponse } from "next/server";
+import { setupErrorMessage } from "@/lib/midtrans";
 import prisma from "@/lib/prisma";
 import { createOrderPayment, OrderError } from "@/lib/shopOrders";
 import { timingSafeEqual } from "@/lib/session";
@@ -28,7 +29,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
     });
   } catch (e) {
     if (e instanceof OrderError) return NextResponse.json({ error: e.message }, { status: 400 });
-    const msg = e instanceof Error && e.message.startsWith("Gagal membuat QRIS") ? e.message : "Gagal membuat QRIS. Coba lagi.";
+    const raw = e instanceof Error ? e.message : "";
+    const msg = (await setupErrorMessage(raw)) ?? (raw.startsWith("Gagal membuat QRIS") ? raw : "Gagal membuat QRIS. Coba lagi.");
     console.error("[ShopPay] create failed:", e);
     return NextResponse.json({ error: msg }, { status: 502 });
   }
