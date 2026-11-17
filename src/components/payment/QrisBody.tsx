@@ -20,12 +20,12 @@ const COINS = Array.from({ length: 14 }, (_, i) => {
 });
 
 /** Draws a shareable PNG: brand header, amount, the QR and the order code. */
-function exportReceipt(canvasId: string, amount: number, code: string) {
+async function exportReceipt(canvasId: string, amount: number, code: string) {
   const qr = document.getElementById(canvasId) as HTMLCanvasElement | null;
   if (!qr) return;
   const pixel = getComputedStyle(document.querySelector(".font-pixel") ?? document.body).fontFamily;
   const sans = getComputedStyle(document.body).fontFamily;
-  const W = 720, H = 1040, c = document.createElement("canvas");
+  const W = 720, H = 1080, c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
   g.fillStyle = "#F7EFDC"; g.fillRect(0, 0, W, H);
@@ -42,10 +42,12 @@ function exportReceipt(canvasId: string, amount: number, code: string) {
   g.fillStyle = "#FFFFFF"; g.fillRect(X - 8, Y - 8, S + 16, S + 16);
   g.imageSmoothingEnabled = false;
   g.drawImage(qr, X + 12, Y + 12, S - 24, S - 24);
-  g.font = `600 26px ${sans}`; g.fillStyle = "#2E2216"; g.fillText(`Pesanan ${code}`, W / 2, Y + S + 70);
+  const mark = await new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = "/payment/qris.png"; });
+  if (mark) { const mh = 40, mw = (mark.width / mark.height) * mh; g.drawImage(mark, (W - mw) / 2, Y + S + 30, mw, mh); }
+  g.font = `600 26px ${sans}`; g.fillStyle = "#2E2216"; g.fillText(`Pesanan ${code}`, W / 2, Y + S + 108);
   g.font = `500 22px ${sans}`; g.fillStyle = "#5C4A36";
-  g.fillText("Buka e-wallet / m-banking, pilih Scan QR,", W / 2, Y + S + 120);
-  g.fillText("lalu ambil gambar ini dari galeri.", W / 2, Y + S + 152);
+  g.fillText("Buka e-wallet / m-banking, pilih Scan QR,", W / 2, Y + S + 150);
+  g.fillText("lalu ambil gambar ini dari galeri.", W / 2, Y + S + 182);
   const a = document.createElement("a");
   a.href = c.toDataURL("image/png");
   a.download = `QRIS-EterShop-${code}.png`;
@@ -105,10 +107,10 @@ export function QrisBody({ amount, qrString, expiredAt, state, code, canvasId, o
         {(["left-0 top-0 border-l-[5px] border-t-[5px]", "right-0 top-0 border-r-[5px] border-t-[5px]", "left-0 bottom-0 border-l-[5px] border-b-[5px]", "right-0 bottom-0 border-r-[5px] border-b-[5px]"]).map((pos) => (
           <span key={pos} aria-hidden="true" className={`absolute z-10 h-7 w-7 ${pos} ${state === "paid" ? "border-grass" : urgent && state === "waiting" ? "border-redstone" : "border-gold"}`} />
         ))}
-        <div className="relative m-2.5 grid h-[248px] w-[248px] place-items-center overflow-hidden bg-white" style={{ boxShadow: "0 0 0 3px #2E2216" }}>
+        <div className="relative m-2.5 grid h-[256px] w-[256px] place-items-center overflow-hidden bg-white" style={{ boxShadow: "0 0 0 3px #2E2216" }}>
           {qrString ? (
-            <QRCodeCanvas id={canvasId} value={qrString} size={224} level="Q" includeMargin={false} aria-label={`Kode QRIS untuk membayar ${formatRupiah(amount)}`}
-              imageSettings={{ src: "/payment/qris.png", x: undefined, y: undefined, height: 46, width: 86, excavate: true }} />
+            <QRCodeCanvas id={canvasId} value={qrString} size={208} level="Q" includeMargin={false} aria-label={`Kode QRIS untuk membayar ${formatRupiah(amount)}`}
+              imageSettings={{ src: "/logo.jpg", x: undefined, y: undefined, height: 46, width: 46, excavate: true }} />
           ) : (
             <p className="p-6 text-center text-sm text-ink-2">{failNote}</p>
           )}
@@ -155,7 +157,10 @@ export function QrisBody({ amount, qrString, expiredAt, state, code, canvasId, o
       )}
 
       <div className="mt-5">
-        <p className="mb-2 text-xs font-semibold text-ink-2">Bisa dibayar pakai</p>
+        <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/payment/qris.png" alt="QRIS" className="h-5 w-auto" /> Bisa dibayar pakai semua aplikasi QRIS
+        </p>
         <ul className="flex flex-wrap gap-1.5">
           {APPS.map((a) => <li key={a} className="bg-panel-2 px-2 py-1 text-xs font-bold" style={{ boxShadow: "0 0 0 2px #2E2216" }}>{a}</li>)}
         </ul>

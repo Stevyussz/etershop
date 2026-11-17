@@ -596,7 +596,7 @@
 /* QRIS: scan sweep over the code while waiting */
 @keyframes px-scan {
   0% { transform: translateY(0); opacity: 0.85; }
-  50% { transform: translateY(244px); opacity: 0.85; }
+  50% { transform: translateY(252px); opacity: 0.85; }
   100% { transform: translateY(0); opacity: 0.85; }
 }
 .px-scan { animation: px-scan 2.4s steps(24) infinite; box-shadow: 0 0 10px 2px rgb(93 161 48 / 0.6); }
