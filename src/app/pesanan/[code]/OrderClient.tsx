@@ -62,6 +62,7 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
       const res = await fetch(`/api/shop/orders/${order.code}/pay`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: token, kind }) });
       const d = await res.json();
       if (!res.ok) setError(d.error || "Gagal membuat QRIS.");
+      else if (d.snapUrl && !d.qrString) window.location.assign(d.snapUrl); // Midtrans payment page fallback
       else setQris(d);
     } catch {
       setError("Koneksi terputus. Coba lagi.");
@@ -77,6 +78,24 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
     pay(order.paymentPlan === "DP" ? "DP" : "FULL");
     window.history.replaceState(null, "", `/pesanan/${order.code}?t=${token}`);
   }, [autoPay, canPay, pay, order.paymentPlan, order.code, token]);
+
+  // Back from the Midtrans payment page (?order_id=ETR-XXXXXX-P1): check that payment until it settles
+  useEffect(() => {
+    const pid = new URLSearchParams(window.location.search).get("order_id");
+    if (!pid || !pid.startsWith(order.code) || token === "preview") return;
+    window.history.replaceState(null, "", `/pesanan/${order.code}?t=${token}`);
+    let tries = 0;
+    const t = setInterval(async () => {
+      tries++;
+      try {
+        const r = await fetch(`/api/shop/payments/${encodeURIComponent(pid)}?t=${token}&_=${Date.now()}`, { cache: "no-store" });
+        const d = r.ok ? await r.json() : null;
+        if (d?.status === "PAID") { clearInterval(t); achievement({ title: "Pembayaran diterima!", detail: order.code, sprite: "chestGold" }); router.refresh(); }
+        else if (d?.status === "EXPIRED" || d?.status === "FAILED" || tries > 40) clearInterval(t);
+      } catch {}
+    }, 3000);
+    return () => clearInterval(t);
+  }, [order.code, token, router]);
 
   // Refresh status in the background while the order is open
   useEffect(() => {

@@ -17,7 +17,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { midtransServerKey, midtransIsProduction } from "@/lib/midtransConfig";
-import { setupErrorMessage } from "@/lib/midtrans";
+import { setupErrorMessage, createSnapLink, isChannelNotActivated } from "@/lib/midtrans";
 import { appBaseUrl } from "@/lib/site";
 import { generateOrderId } from "@/lib/utils";
 import { validateVoucher } from "@/app/admin/vouchers/voucher-actions";
@@ -137,6 +137,15 @@ export async function POST(req: NextRequest) {
       if (!midtransRes.ok || (midtransData.status_code !== "201" && midtransData.status_code !== "200")) {
         const errMsg = midtransData?.error_messages?.join(", ") || midtransData?.status_message || midtransData?.error || `HTTP ${midtransRes.status}`;
         console.error("[CoreAPI] Midtrans charge failed:", JSON.stringify(midtransData));
+        // Core API QRIS not enabled for this merchant (Snap is): send the buyer to the Midtrans payment page instead
+        if (isChannelNotActivated(errMsg)) {
+          const snap = await createSnapLink({ orderId, amount: finalPrice, itemName: product.name, finishUrl: `${appUrl}/topup/success` });
+          await prisma.topupTransaction.create({
+            data: { orderId, gameId, zoneId: zoneId || null, sku: product.sku, productName: product.name, price: finalPrice, cost: product.originalPrice || 0, discount, voucherId, status: "PENDING", snapToken: snap.token },
+          });
+          console.log(`[CoreAPI] Core API QRIS off, using Snap page for ${orderId}`);
+          return NextResponse.json({ orderId, snapUrl: snap.redirectUrl, amount: finalPrice, expiredAt: snap.expiredAt.toISOString() });
+        }
         return NextResponse.json(
           { error: (await setupErrorMessage(errMsg)) ?? `Gagal membuat transaksi: ${errMsg}` },
           { status: 400 }

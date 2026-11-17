@@ -189,6 +189,7 @@ model ShopPayment {
   amount           Float
   status           String    @default("PENDING") // PENDING | PAID | EXPIRED | FAILED
   qrString         String?
+  snapUrl          String?                    // Midtrans payment page (fallback when Core API QRIS is off)
   expiredAt        DateTime?
   paidAt           DateTime?
   createdAt        DateTime  @default(now())

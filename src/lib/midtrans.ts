@@ -100,3 +100,36 @@ export async function setupErrorMessage(raw: string): Promise<string | null> {
   }
   return "Pembayaran QRIS sedang tidak tersedia sementara. Admin sudah diberi tahu otomatis; coba lagi nanti atau tanya admin lewat chat.";
 }
+
+/** Midtrans answers 402 "Payment channel is not activated" when Core API QRIS is off for the merchant. */
+export const isChannelNotActivated = (msg: string) => /not activated|not enabled/i.test(msg);
+
+/**
+ * Fallback when Core API QRIS is not enabled for the merchant (but Snap is):
+ * creates a Snap payment page limited to QRIS / e-wallets and returns its URL.
+ * Same order_id, so the existing webhook and status checks keep working.
+ */
+export async function createSnapLink(opts: { orderId: string; amount: number; itemName: string; finishUrl: string; expiryMinutes?: number }) {
+  const expiry = opts.expiryMinutes ?? 15;
+  const amount = Math.round(opts.amount);
+  const base = midtransIsProduction() ? "https://app.midtrans.com" : "https://app.sandbox.midtrans.com";
+  const res = await fetch(`${base}/snap/v1/transactions`, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: authHeader() },
+    body: JSON.stringify({
+      transaction_details: { order_id: opts.orderId, gross_amount: amount },
+      item_details: [{ id: opts.orderId, price: amount, quantity: 1, name: opts.itemName.substring(0, 50) }],
+      enabled_payments: ["other_qris", "gopay", "shopeepay"],
+      expiry: { unit: "minute", duration: expiry },
+      callbacks: { finish: opts.finishUrl },
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.redirect_url) {
+    const msg = data?.error_messages?.join(", ") || data?.status_message || data?.error || `HTTP ${res.status}`;
+    console.error("[Midtrans/snap] create failed:", JSON.stringify(data));
+    throw new Error(`Gagal membuat QRIS: ${msg}`);
+  }
+  return { redirectUrl: String(data.redirect_url), token: String(data.token ?? ""), expiredAt: new Date(Date.now() + expiry * 60 * 1000) };
+}

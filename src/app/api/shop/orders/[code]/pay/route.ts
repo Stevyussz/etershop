@@ -23,6 +23,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
     return NextResponse.json({
       paymentId: payment.midtransOrderId,
       qrString: payment.qrString,
+      snapUrl: payment.snapUrl,
       expiredAt: payment.expiredAt?.toISOString(),
       amount: payment.amount,
       kind: payment.kind,

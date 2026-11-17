@@ -7,7 +7,7 @@ import crypto from "crypto";
 import { appBaseUrl } from "@/lib/site";
 import prisma from "@/lib/prisma";
 import { parseVariants } from "@/lib/product";
-import { createQrisCharge, getMidtransStatus } from "@/lib/midtrans";
+import { createQrisCharge, getMidtransStatus, createSnapLink, isChannelNotActivated } from "@/lib/midtrans";
 import { notifyAdmin, escapeHtml } from "@/lib/telegram";
 import { emailPaymentReceived } from "@/lib/shopEmails";
 import { validateVoucher } from "@/app/admin/vouchers/voucher-actions";
@@ -103,15 +103,25 @@ export async function createOrderPayment(orderId: string, kind: "FULL" | "DP" | 
   // Reuse a still-valid pending QR for the same amount instead of creating duplicates
   const now = Date.now();
   const reusable = order.payments.find(
-    (p) => p.status === "PENDING" && p.kind === kind && p.amount === amount && p.expiredAt && p.expiredAt.getTime() - now > 60_000 && p.qrString
+    (p) => p.status === "PENDING" && p.kind === kind && p.amount === amount && p.expiredAt && p.expiredAt.getTime() - now > 60_000 && (p.qrString || p.snapUrl)
   );
   if (reusable) return reusable;
 
   const midtransOrderId = `${order.code}-P${order.payments.length + 1}`;
-  const charge = await createQrisCharge({ orderId: midtransOrderId, amount, itemName: `${order.code} ${kind === "DP" ? "DP" : kind === "SETTLEMENT" ? "Pelunasan" : "Pembayaran"}` });
-  return prisma.shopPayment.create({
-    data: { orderId: order.id, midtransOrderId, kind, amount, qrString: charge.qrString, expiredAt: charge.expiredAt },
-  });
+  const itemName = `${order.code} ${kind === "DP" ? "DP" : kind === "SETTLEMENT" ? "Pelunasan" : "Pembayaran"}`;
+  try {
+    const charge = await createQrisCharge({ orderId: midtransOrderId, amount, itemName });
+    return prisma.shopPayment.create({
+      data: { orderId: order.id, midtransOrderId, kind, amount, qrString: charge.qrString, expiredAt: charge.expiredAt },
+    });
+  } catch (e) {
+    // Core API QRIS not enabled for this merchant: use the Midtrans payment page instead
+    if (!(e instanceof Error) || !isChannelNotActivated(e.message)) throw e;
+    const snap = await createSnapLink({ orderId: midtransOrderId, amount, itemName, finishUrl: `${appUrl()}/pesanan/${order.code}?t=${order.accessToken}` });
+    return prisma.shopPayment.create({
+      data: { orderId: order.id, midtransOrderId, kind, amount, snapUrl: snap.redirectUrl, expiredAt: snap.expiredAt },
+    });
+  }
 }
 
 /** Decrements stock (base or variant) and increments soldCount, once per order. */

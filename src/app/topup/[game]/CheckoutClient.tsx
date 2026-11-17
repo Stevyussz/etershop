@@ -326,6 +326,7 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal membuat transaksi.");
       track("topup_checkout", { value: data.amount });
+      if (data.snapUrl && !data.qrString) { window.location.assign(data.snapUrl); return; } // Midtrans payment page fallback
       setQrisData({ orderId: data.orderId, qrString: data.qrString, qrImageUrl: data.qrImageUrl, expiredAt: data.expiredAt, amount: data.amount });
     } catch (e: any) {
       const msg = e.message || "Gagal memproses transaksi. Silakan coba lagi.";
