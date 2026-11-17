@@ -11,6 +11,8 @@ import { discountPercent, type ProductVariant } from '@/lib/product'
 import type { SpriteName } from '@/components/pixel/PixelArt'
 import { useMounted } from '@/lib/useMounted'
 import { AskDialog } from '@/components/chat/AskDialog'
+import { FlashBanner, StockMeter, useNow } from '@/components/product/PromoFx'
+import { isFlashActive, LOW_STOCK } from '@/lib/product'
 
 const WA = '6285175224481'
 
@@ -22,6 +24,7 @@ interface Props {
     originalPrice: number | null
     imageUrl: string | null
     stock: number
+    flashSaleEndsAt?: string | null
   }
   variants: ProductVariant[]
   sprite: SpriteName
@@ -52,6 +55,8 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
   const stock = variant ? (variant.stock == null || variant.stock < 0 ? -1 : variant.stock) : product.stock
   const maxQty = stock < 0 ? 99 : stock
   const soldOut = stock === 0
+  const now = useNow()
+  const flash = now != null && isFlashActive(product.flashSaleEndsAt, now)
 
   const cartId = variant ? `${product.id}__${vIndex}` : product.id
   const lineTitle = variant ? `${product.title} (${variant.name})` : product.title
@@ -93,6 +98,7 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
   return (
     <div>
       {/* Price block */}
+      {flash && !soldOut && <FlashBanner endsAt={product.flashSaleEndsAt!} now={now!} />}
       <div className="px-flat bg-gold-l p-4" aria-live="polite">
         <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
           <p className="text-4xl font-extrabold leading-none text-ink tabular">{formatRupiah(unitPrice)}</p>
@@ -106,6 +112,7 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
         {range && range.min !== range.max && (
           <p className="mt-2 text-xs text-ink-2">Harga varian {formatRupiah(range.min)} sampai {formatRupiah(range.max)}</p>
         )}
+        {stock > 0 && stock <= LOW_STOCK && <StockMeter left={stock} />}
       </div>
 
       {/* Variant picker */}

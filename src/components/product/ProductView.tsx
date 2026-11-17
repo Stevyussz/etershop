@@ -20,6 +20,7 @@ export interface ProductViewData {
   processTime: string | null
   soldCount: number | null
   paymentMode?: string | null
+  flashSaleEndsAt?: string | Date | null
   isFeatured: boolean
   stock: number
   category: { name: string; slug: string }
@@ -91,7 +92,7 @@ export function ProductView({ product, related }: { product: ProductViewData; re
 
             <div className="mt-5">
               <ProductPurchase
-                product={{ id: product.id, title: product.title, price: product.price, originalPrice: product.originalPrice, imageUrl: images[0] ?? null, stock: product.stock }}
+                product={{ id: product.id, title: product.title, price: product.price, originalPrice: product.originalPrice, imageUrl: images[0] ?? null, stock: product.stock, flashSaleEndsAt: product.flashSaleEndsAt ? new Date(product.flashSaleEndsAt).toISOString() : null }}
                 variants={variants}
                 sprite={sprite}
               />

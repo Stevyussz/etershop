@@ -34,6 +34,7 @@ model Product {
   processTime   String?                 // e.g. "1-2 hari kerja"
   soldCount     Int      @default(0)    // entered by admin from real sales
   paymentMode   String   @default("FULL") // FULL | DP (DP 50%, full, or consult) | CONSULT (consult first)
+  flashSaleEndsAt DateTime?             // flash sale countdown; visuals switch off automatically after this time
 
   categoryId  String   @db.ObjectId
   category    Category @relation(fields: [categoryId], references: [id])

@@ -34,6 +34,7 @@ export interface AdminProduct {
   categoryId: string;
   categoryName: string;
   createdAt: string;
+  flashSaleEndsAt?: string | null;
 }
 
 const COVERS = [
@@ -52,6 +53,37 @@ type StatusFilter = "all" | "active" | "hidden" | "featured" | "out";
 type SortKey = "newest" | "sold" | "price_asc" | "price_desc" | "name";
 
 interface VariantRow { name: string; price: string; originalPrice: string; stock: string }
+
+/** Flash sale end time. Sent as ISO so the server never guesses the admin's timezone. */
+function FlashSaleField({ initial }: { initial: string | null }) {
+  const [iso, setIso] = useState<string>(initial ?? "");
+  const toLocal = (v: string) => {
+    if (!v) return "";
+    const d = new Date(v);
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+  const add = (hours: number) => setIso(new Date(Date.now() + hours * 3600000).toISOString());
+  const active = iso && new Date(iso).getTime() > Date.now();
+  return (
+    <fieldset className="space-y-2 border-t-[3px] border-dashed border-ink/20 pt-3">
+      <legend className="mb-1 flex items-center gap-2 text-sm font-semibold"><PixelIcon name="fire" size={14} className="text-redstone" /> Flash sale</legend>
+      <input type="hidden" name="flashSaleEndsAt" value={iso} />
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="e-flash" className="sr-only">Berakhir pada</label>
+        <input id="e-flash" type="datetime-local" value={toLocal(iso)} onChange={(e) => setIso(e.target.value ? new Date(e.target.value).toISOString() : "")} className="px-input min-h-10 max-w-[15rem] py-1.5 text-sm" />
+        {[{ h: 6, t: "+6 jam" }, { h: 24, t: "+1 hari" }, { h: 72, t: "+3 hari" }].map((b) => (
+          <button key={b.h} type="button" onClick={() => add(b.h)} className="px-btn px-btn-cream px-btn-sm">{b.t}</button>
+        ))}
+        {iso && <button type="button" onClick={() => setIso("")} className="px-btn px-btn-red px-btn-sm">Matikan</button>}
+      </div>
+      <p className={`text-xs ${active ? "font-semibold text-redstone" : "text-ink-2"}`}>
+        {active ? `Aktif: api dan hitung mundur tampil sampai ${new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}.` : iso ? "Waktunya sudah lewat, efek flash sale tidak tampil." : "Kosong = tidak ada flash sale."}
+        {" "}Isi juga harga coret supaya diskonnya terlihat. Saat waktu habis efeknya hilang otomatis, tapi harga tidak berubah sendiri.
+      </p>
+    </fieldset>
+  );
+}
 
 function Thumb({ p, className = "" }: { p: Pick<AdminProduct, "imageUrl" | "categoryName" | "title">; className?: string }) {
   return (
@@ -183,7 +215,8 @@ function ProductEditor({
                     <input id="e-sold" name="soldCount" type="number" min={0} defaultValue={product?.soldCount ?? 0} aria-describedby="e-sold-hint" className="px-input" />
                   </div>
                 </div>
-                <p id="e-sold-hint" className="text-xs text-ink-2">Terjual tampil di halaman produk. Isi sesuai jumlah penjualan nyata.</p>
+                <p id="e-sold-hint" className="text-xs text-ink-2">Terjual tampil di halaman produk. Isi sesuai jumlah penjualan nyata. Stok 1–3 otomatis tampil "Sisa N!" dengan efek menyala.</p>
+                <FlashSaleField initial={product?.flashSaleEndsAt ?? null} />
                 {cleanVariants.length > 0 && <p className="text-xs font-semibold text-grass-d">Harga produk otomatis mengikuti varian termurah.</p>}
 
                 {/* Payment mode */}
@@ -486,6 +519,7 @@ export default function ShopProductsClient({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-extrabold leading-snug">{p.title}</p>
                     {p.isFeatured && <span className="px-chip bg-gold font-sans text-[11px] font-bold">Unggulan</span>}
+                    {p.flashSaleEndsAt && new Date(p.flashSaleEndsAt).getTime() > Date.now() && <span className="px-chip bg-redstone font-sans text-[11px] font-bold text-white">Flash sale</span>}
                     {!p.isActive && <span className="px-chip bg-slot font-sans text-[11px] font-bold">Disembunyikan</span>}
                     {p.stock === 0 && <span className="px-chip bg-redstone-l font-sans text-[11px] font-bold text-redstone">Stok habis</span>}
                   </div>

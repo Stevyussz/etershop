@@ -148,6 +148,16 @@ function readProductForm(formData: FormData) {
 
   const soldCount = Math.floor(num("soldCount") ?? 0);
 
+  // Flash sale end time arrives as an ISO string (converted from the admin's local time in the browser)
+  const flashRaw = ((formData.get("flashSaleEndsAt") as string | null) ?? "").trim();
+  let flashSaleEndsAt: Date | null = null;
+  if (flashRaw) {
+    const d = new Date(flashRaw);
+    if (!Number.isFinite(d.getTime())) throw new UserError("Waktu flash sale tidak valid.");
+    if (d.getTime() > Date.now() + 31 * 86400000) throw new UserError("Flash sale maksimal 31 hari ke depan.");
+    flashSaleEndsAt = d;
+  }
+
   const images = ((formData.get("images") as string | null) ?? "")
     .split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 8);
 
@@ -188,6 +198,7 @@ function readProductForm(formData: FormData) {
     isFeatured: formData.get("isFeatured") === "on",
     isActive: formData.get("isActive") !== "off",
     paymentMode: ["FULL", "DP", "CONSULT"].includes(String(formData.get("paymentMode"))) ? String(formData.get("paymentMode")) : "FULL",
+    flashSaleEndsAt,
   };
 }
 

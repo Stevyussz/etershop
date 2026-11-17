@@ -58,3 +58,36 @@ export function shortCount(n: number) {
   if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".", ",").replace(",0", "")}rb`;
   return String(n);
 }
+
+/** Real stock left: product stock, or the sum of variant stocks when every variant has a limit. -1 = unlimited. */
+export function stockLeft(p: { stock: number; variantsJson?: string | null }) {
+  const vs = parseVariants(p.variantsJson)
+  if (vs.length) {
+    if (vs.some((v) => v.stock == null || v.stock < 0)) return -1
+    return vs.reduce((n, v) => n + (v.stock ?? 0), 0)
+  }
+  return p.stock
+}
+
+export const LOW_STOCK = 3
+export const HOT_DISCOUNT = 30
+export const NEW_DAYS = 7
+
+export function isFlashActive(endsAt: string | Date | null | undefined, now: number) {
+  if (!endsAt) return false
+  const t = new Date(endsAt).getTime()
+  return Number.isFinite(t) && t > now
+}
+
+export function isNewProduct(createdAt: string | Date | null | undefined, now: number) {
+  if (!createdAt) return false
+  return now - new Date(createdAt).getTime() < NEW_DAYS * 86400000
+}
+
+/** "02:14:33" or "2h 05:09" for long countdowns. */
+export function countdown(ms: number) {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return d > 0 ? `${d}h ${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`
+}

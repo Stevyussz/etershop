@@ -36,6 +36,7 @@ export default async function ShopProductsPage() {
       categoryId: p.categoryId,
       categoryName: p.category.name,
       createdAt: p.createdAt.toISOString(),
+      flashSaleEndsAt: p.flashSaleEndsAt ? p.flashSaleEndsAt.toISOString() : null,
     }));
   } catch (e) {
     console.error("[ShopProducts] DB error:", e);

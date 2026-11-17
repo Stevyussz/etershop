@@ -19,7 +19,7 @@ const SAMPLE: ProductViewData = {
   imageUrl: "/covers/hosting-minecraft.png",
   images: ["/covers/jasa-setup-server.png", "/covers/realms.png"],
   variantsJson: JSON.stringify([
-    { name: "2GB", price: 25000, originalPrice: 35000 },
+    { name: "2GB", price: 25000, originalPrice: 35000, stock: 2 },
     { name: "4GB", price: 45000 },
     { name: "8GB", price: 80000, stock: 0 },
   ]),
@@ -29,6 +29,7 @@ const SAMPLE: ProductViewData = {
   paymentMode: "DP",
   isFeatured: true,
   stock: -1,
+  flashSaleEndsAt: new Date(Date.now() + 2 * 3600000 + 47 * 60000).toISOString(),
   category: { name: "Hosting", slug: "hosting" },
 };
 

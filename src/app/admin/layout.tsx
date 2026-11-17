@@ -17,19 +17,38 @@ import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { PixelIcon, type PixelIconName } from "@/components/pixel/PixelIcon";
 
-const NAV_LINKS: { name: string; href: string; icon: PixelIconName }[] = [
-  { name: "Overview", href: "/admin", icon: "home" },
-  { name: "Pesanan Toko", href: "/admin/shop-orders", icon: "map" },
-  { name: "Transaksi", href: "/admin/transactions", icon: "scroll" },
-  { name: "Kasir (POS Manual)", href: "/admin/pos", icon: "cart" },
-  { name: "Produk Toko", href: "/admin/shop-products", icon: "pickaxe" },
-  { name: "Kategori Toko", href: "/admin/categories", icon: "grid" },
-  { name: "Produk Top Up", href: "/admin/products", icon: "gem" },
-  { name: "Branding Game", href: "/admin/games", icon: "gamepad" },
-  { name: "Voucher Promo", href: "/admin/vouchers", icon: "tag" },
-  { name: "Manager Harga", href: "/admin/settings/prices", icon: "coin" },
-  { name: "Pengaturan Situs", href: "/admin/settings", icon: "shield" },
+type NavLink = { name: string; href: string; icon: PixelIconName };
+
+/** Sidebar grouped by business area so shop (catalog) and top-up tools are not mixed. */
+const NAV_GROUPS: { title: string | null; accent: string; links: NavLink[] }[] = [
+  { title: null, accent: "#F2B318", links: [{ name: "Overview", href: "/admin", icon: "home" }] },
+  {
+    title: "Toko Minecraft",
+    accent: "#6DBA3A",
+    links: [
+      { name: "Pesanan Toko", href: "/admin/shop-orders", icon: "map" },
+      { name: "Produk Toko", href: "/admin/shop-products", icon: "pickaxe" },
+      { name: "Kategori Toko", href: "/admin/categories", icon: "grid" },
+    ],
+  },
+  {
+    title: "Top Up & PPOB",
+    accent: "#3BC7D4",
+    links: [
+      { name: "Transaksi", href: "/admin/transactions", icon: "scroll" },
+      { name: "Kasir (POS Manual)", href: "/admin/pos", icon: "cart" },
+      { name: "Produk Top Up", href: "/admin/products", icon: "gem" },
+      { name: "Branding Game", href: "/admin/games", icon: "gamepad" },
+      { name: "Voucher Promo", href: "/admin/vouchers", icon: "tag" },
+      { name: "Manager Harga", href: "/admin/settings/prices", icon: "coin" },
+    ],
+  },
+  { title: "Situs", accent: "#E8D9B5", links: [{ name: "Pengaturan Situs", href: "/admin/settings", icon: "shield" }] },
 ];
+const NAV_LINKS: NavLink[] = NAV_GROUPS.flatMap((g) => g.links);
+
+const isActiveLink = (href: string, pathname: string) =>
+  href === "/admin" ? pathname === "/admin" : pathname.startsWith(href) && !(href === "/admin/settings" && pathname.startsWith("/admin/settings/prices"));
 
 function SidebarContent({
   pathname,
@@ -59,9 +78,17 @@ function SidebarContent({
         )}
       </div>
 
-      <nav aria-label="Menu admin" className="flex-1 space-y-2 overflow-y-auto p-4">
-        {NAV_LINKS.map((link) => {
-          const isActive = link.href === "/admin" ? pathname === "/admin" : pathname.startsWith(link.href) && !(link.href === "/admin/settings" && pathname.startsWith("/admin/settings/prices"));
+      <nav aria-label="Menu admin" className="flex-1 space-y-5 overflow-y-auto p-4">
+        {NAV_GROUPS.map((group) => (
+          <section key={group.title ?? "main"} aria-labelledby={group.title ? `nav-${group.title}` : undefined} className="space-y-2">
+            {group.title && (
+              <h2 id={`nav-${group.title}`} className="flex items-center gap-2 px-1 pb-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#E8D9B5]">
+                <span aria-hidden="true" className="h-3 w-3 shrink-0" style={{ background: group.accent, boxShadow: "0 0 0 2px #2E2216" }} />
+                {group.title}
+              </h2>
+            )}
+        {group.links.map((link) => {
+          const isActive = isActiveLink(link.href, pathname);
           return (
             <Link
               key={link.name}
@@ -80,6 +107,8 @@ function SidebarContent({
             </Link>
           );
         })}
+          </section>
+        ))}
       </nav>
 
       <div className="space-y-2 border-t-[3px] border-[#2E2216] p-4">
@@ -111,7 +140,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   const isLoginPage = pathname === "/admin/login";
-  const current = NAV_LINKS.find((l) => (l.href === "/admin" ? pathname === "/admin" : pathname.startsWith(l.href)));
+  const current = NAV_LINKS.find((l) => isActiveLink(l.href, pathname));
 
   if (isLoginPage) {
     return <div className="flex min-h-screen items-center justify-center bg-cream p-4">{children}</div>;
