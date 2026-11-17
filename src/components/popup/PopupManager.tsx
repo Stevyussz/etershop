@@ -5,6 +5,7 @@
  * Never on checkout/order pages (nobody gets interrupted while paying).
  */
 import { useCallback, useEffect, useState } from 'react'
+import { track } from '@/lib/track'
 import { usePathname } from 'next/navigation'
 import { PixelDialog } from '@/components/pixel/PixelDialog'
 import { useNow } from '@/components/product/PromoFx'
@@ -58,7 +59,7 @@ export function PopupManager() {
         const pick = popups.find((p) => matchesPage(p.pages, path) && !alreadySeen(p) && (!shownThisVisit || p.frequency === 'always'))
         if (!pick) return
         setPopup(pick)
-        timer = setTimeout(() => { setOpen(true); markSeen(pick) }, Math.max(0, Math.min(30, pick.delaySec)) * 1000)
+        timer = setTimeout(() => { setOpen(true); markSeen(pick); track('popup_view', { popupId: pick.id }) }, Math.max(0, Math.min(30, pick.delaySec)) * 1000)
       })
       .catch(() => {})
     return () => { cancelled = true; if (timer) clearTimeout(timer) }
@@ -69,7 +70,7 @@ export function PopupManager() {
   if (!popup) return null
   return (
     <PixelDialog open={open} onClose={close} labelledBy="live-popup-title" className="w-full max-w-md">
-      <PopupCard data={popup} now={now} onClose={close} onCta={close} titleId="live-popup-title" />
+      <PopupCard data={popup} now={now} onClose={close} onCta={() => { track('popup_click', { popupId: popup.id }); close() }} titleId="live-popup-title" />
     </PixelDialog>
   )
 }

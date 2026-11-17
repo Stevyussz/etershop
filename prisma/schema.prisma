@@ -266,3 +266,20 @@ model ShopFile {
 
   @@index([orderId])
 }
+
+/// First-party analytics. No IP or personal data: only an anonymous per-tab session id.
+model AnalyticsEvent {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  type      String                     // see EVENT_TYPES in lib/analytics
+  sid       String                     // anonymous session id (sessionStorage)
+  path      String?
+  source    String?                    // whatsapp | instagram | tiktok | google | direct | ...
+  device    String?                    // mobile | desktop
+  productId String?
+  popupId   String?
+  value     Float?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt, type])
+  @@index([type, createdAt])
+}

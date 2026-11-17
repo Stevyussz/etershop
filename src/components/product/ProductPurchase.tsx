@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCartStore } from '@/lib/store'
 import { useWishlistStore } from '@/lib/wishlistStore'
@@ -13,6 +13,7 @@ import { useMounted } from '@/lib/useMounted'
 import { AskDialog } from '@/components/chat/AskDialog'
 import { FlashBanner, StockMeter, useNow } from '@/components/product/PromoFx'
 import { isFlashActive, LOW_STOCK } from '@/lib/product'
+import { track } from '@/lib/track'
 
 const WA = '6285175224481'
 
@@ -68,9 +69,12 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
     return { min: Math.min(...ps), max: Math.max(...ps) }
   }, [variants])
 
+  useEffect(() => { track('product_view', { productId: product.id }) }, [product.id])
+
   const addToCart = () => {
     if (soldOut) return
     addItem({ id: cartId, title: lineTitle, price: unitPrice, imageUrl: product.imageUrl }, qty)
+    track('add_to_cart', { productId: product.id, value: unitPrice * qty })
     achievement({ title: 'Masuk keranjang', detail: `${qty}x ${lineTitle}`, sprite })
   }
 
@@ -79,6 +83,7 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
     try {
       sessionStorage.setItem('etershop-buynow', JSON.stringify({ productId: product.id, variantIndex: vIndex >= 0 ? vIndex : null, qty }))
     } catch {}
+    track('buy_now', { productId: product.id, value: unitPrice * qty })
     router.push('/checkout?buy=1')
   }
 

@@ -9,6 +9,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { track } from "@/lib/track";
 import { useRouter } from "next/navigation";
 import { formatRupiah, slugifyBrand } from "@/lib/utils";
 // @ts-ignore
@@ -437,6 +438,7 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal membuat transaksi.");
+      track("topup_checkout", { value: data.amount });
       setQrisData({ orderId: data.orderId, qrString: data.qrString, qrImageUrl: data.qrImageUrl, expiredAt: data.expiredAt, amount: data.amount });
     } catch (e: any) {
       const msg = e.message || "Gagal memproses transaksi. Silakan coba lagi.";

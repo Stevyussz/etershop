@@ -10,6 +10,7 @@ import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 import { achievement } from "@/lib/toastStore";
 import { formatRupiah } from "@/lib/utils";
+import { track } from "@/lib/track";
 
 export type AppliedVoucher = { code: string; discount: number };
 
@@ -63,6 +64,7 @@ export function VoucherBox({ items, disabled, disabledHint, applied, onApplied }
       if (!res.ok) { setError(d.error || "Voucher tidak bisa dipakai."); setShake((n) => n + 1); return; }
       onApplied({ code: d.code, discount: d.discount });
       setBurst((n) => n + 1);
+      track("voucher_apply", { value: d.discount });
       achievement({ title: "Voucher aktif!", detail: `${d.code} · hemat ${formatRupiah(d.discount)}`, sprite: "chestGold" });
     } catch {
       setError("Gagal mengecek voucher. Periksa koneksi lalu coba lagi.");

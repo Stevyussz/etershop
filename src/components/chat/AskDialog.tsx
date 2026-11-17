@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { track } from "@/lib/track";
 import { useRouter } from "next/navigation";
 import { PixelDialog } from "@/components/pixel/PixelDialog";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
@@ -33,6 +34,7 @@ export function AskDialog({
 
   useEffect(() => {
     if (!open) return;
+    track("ask_open", { productId: productId || undefined });
     try {
       const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
       if (p) { setName((n) => n || p.name || ""); setWa((w) => w || p.wa || ""); setEmail((e) => e || p.email || ""); }

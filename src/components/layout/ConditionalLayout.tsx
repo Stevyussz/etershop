@@ -8,6 +8,7 @@ import { MobileHotbar } from '@/components/layout/MobileHotbar'
 import { ScrollToTop } from '@/components/ui/ScrollToTop'
 import { PromoBar } from '@/components/ui/PromoBar'
 import { PopupManager } from '@/components/popup/PopupManager'
+import { PageTracker } from '@/components/layout/PageTracker'
 import { LiveSalesToast } from '@/components/ui/LiveSalesToast'
 import { AchievementToasts } from '@/components/pixel/AchievementToast'
 
@@ -49,6 +50,7 @@ export default function ConditionalLayout({
       <ScrollToTop />
       <AchievementToasts />
       <PopupManager />
+      <PageTracker />
       <LiveSalesToast active={settings?.showLiveSales} />
     </MotionConfig>
   );

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/lib/store";
 import { PageHero } from "@/components/pixel/PageHero";
 import { VoucherBox, CountTo, type AppliedVoucher } from "./VoucherBox";
+import { track } from "@/lib/track";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 import { formatRupiah } from "@/lib/utils";
@@ -79,7 +80,7 @@ export default function CheckoutForm() {
       .then(({ ok, d }) => {
         if (cancelled) return;
         if (!ok) { setQuoteError(d.error || "Gagal memuat harga."); setQuote(null); }
-        else { setQuote(d); setPlan((p) => (p && d.plans.includes(p) ? p : d.plans[0] ?? null)); }
+        else { setQuote(d); setPlan((p) => (p && d.plans.includes(p) ? p : d.plans[0] ?? null)); if (!startTracked.current) { startTracked.current = true; track("checkout_start", { value: d.subtotal }); } }
       })
       .catch(() => !cancelled && setQuoteError("Gagal memuat harga. Periksa koneksi lalu muat ulang."))
       .finally(() => !cancelled && setLoading(false));
@@ -87,6 +88,7 @@ export default function CheckoutForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, source]);
 
+  const startTracked = useRef(false);
   const subtotal = quote?.subtotal ?? 0;
   const [voucher, setVoucher] = useState<AppliedVoucher | null>(null);
   // A voucher is checked against this exact cart; drop it when the cart or plan changes
@@ -116,6 +118,7 @@ export default function CheckoutForm() {
         if (source === "buynow") sessionStorage.removeItem(BUY_NOW_KEY);
       } catch {}
       if (source === "cart") clearCart();
+      track("order_created", { value: plan === "CONSULT" ? undefined : total });
       router.push(`/pesanan/${d.code}?t=${d.token}${plan !== "CONSULT" ? "&bayar=1" : ""}`);
     } catch {
       setError("Koneksi terputus. Coba lagi.");
