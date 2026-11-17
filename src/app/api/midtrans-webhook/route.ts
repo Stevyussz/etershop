@@ -25,6 +25,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { midtransServerKey, midtransIsProduction } from "@/lib/midtransConfig";
 import prisma from "@/lib/prisma";
 import crypto from "crypto";
 import { executeDigiflazzTopup } from "@/lib/digiflazz";
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const payload = await req.json();
-    const serverKey = process.env.MIDTRANS_SERVER_KEY || "";
+    const serverKey = midtransServerKey();
 
     const {
       order_id,

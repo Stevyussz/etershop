@@ -19,6 +19,7 @@
  */
 
 import prisma from "@/lib/prisma";
+import { midtransServerKey, midtransIsProduction } from "@/lib/midtransConfig";
 
 type RefundResult = {
   status: "REFUNDED" | "REFUND_FAILED" | "SKIPPED" | "ALREADY_PROCESSED";
@@ -82,8 +83,8 @@ export async function triggerAutoRefund(
     console.log(`${logPrefix} 🔒 DB locked. Proceeding to Midtrans Refund API...`);
 
     // === LAYER 2: MIDTRANS REFUND API =========================================
-    const serverKey = process.env.MIDTRANS_SERVER_KEY || "";
-    const isProd = process.env.MIDTRANS_IS_PRODUCTION === "true";
+    const serverKey = midtransServerKey();
+    const isProd = midtransIsProduction();
     const midtransBaseUrl = isProd
       ? "https://api.midtrans.com/v2"
       : "https://api.sandbox.midtrans.com/v2";

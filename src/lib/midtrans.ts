@@ -4,13 +4,14 @@
  * The top-up flow keeps its own code in /api/create-transaction; this file is used by the shop only.
  */
 import { appBaseUrl } from "@/lib/site";
+import { midtransServerKey, midtransIsProduction, midtransKeyHint } from "@/lib/midtransConfig";
 
 function baseUrl() {
-  return process.env.MIDTRANS_IS_PRODUCTION === "true" ? "https://api.midtrans.com/v2" : "https://api.sandbox.midtrans.com/v2";
+  return midtransIsProduction() ? "https://api.midtrans.com/v2" : "https://api.sandbox.midtrans.com/v2";
 }
 
 function authHeader() {
-  return `Basic ${Buffer.from(`${process.env.MIDTRANS_SERVER_KEY || ""}:`).toString("base64")}`;
+  return `Basic ${Buffer.from(`${midtransServerKey()}:`).toString("base64")}`;
 }
 
 export interface QrisCharge {
@@ -45,9 +46,9 @@ export async function createQrisCharge(opts: {
       }),
       signal: controller.signal,
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok || (data.status_code !== "201" && data.status_code !== "200")) {
-      const msg = data?.error_messages?.join(", ") || data?.status_message || "Unknown error";
+      const msg = data?.error_messages?.join(", ") || data?.status_message || data?.error || `HTTP ${res.status}`;
       console.error("[Midtrans/shop] Charge failed:", JSON.stringify(data));
       throw new Error(`Gagal membuat QRIS: ${msg}`);
     }
@@ -92,7 +93,9 @@ export async function setupErrorMessage(raw: string): Promise<string | null> {
     await notifyAdmin([
       "⚠️ <b>QRIS gagal dibuat: setting Midtrans</b>",
       `Pesan Midtrans: <code>${escapeHtml(raw.slice(0, 200))}</code>`,
-      "Pembeli tidak bisa bayar sampai ini dibereskan. Cek Midtrans dashboard (Production): aktifkan QRIS dan pastikan Server Key production terpasang di Vercel.",
+      /unauthori/i.test(raw)
+        ? `Server Key ditolak Midtrans. ${escapeHtml(midtransKeyHint())} Salin ulang Server Key Production dari Midtrans (Settings → Access Keys) ke Vercel env MIDTRANS_SERVER_KEY tanpa tanda kutip, lalu Redeploy.`
+        : "Channel pembayaran belum aktif. Buka Midtrans dashboard (Production) → Settings → Payment, aktifkan QRIS.",
     ]).catch(() => {});
   }
   return "Pembayaran QRIS sedang tidak tersedia sementara. Admin sudah diberi tahu otomatis; coba lagi nanti atau tanya admin lewat chat.";

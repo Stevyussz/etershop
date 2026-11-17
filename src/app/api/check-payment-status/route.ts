@@ -19,6 +19,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { midtransServerKey, midtransIsProduction } from "@/lib/midtransConfig";
 import prisma from "@/lib/prisma";
 import { executeDigiflazzTopup, checkDigiflazzTransactionStatus } from "@/lib/digiflazz";
 
@@ -124,8 +125,8 @@ export async function GET(req: NextRequest) {
     }
 
     // ── Step 3: Still PENDING/PAID → Ask Midtrans directly ──────────────
-    const serverKey = process.env.MIDTRANS_SERVER_KEY || "";
-    const isProd = process.env.MIDTRANS_IS_PRODUCTION === "true";
+    const serverKey = midtransServerKey();
+    const isProd = midtransIsProduction();
     const midtransBaseUrl = isProd
       ? `https://api.midtrans.com/v2/${orderId}/status`
       : `https://api.sandbox.midtrans.com/v2/${orderId}/status`;

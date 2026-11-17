@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { midtransServerKey, midtransIsProduction } from "@/lib/midtransConfig";
 import { setupErrorMessage } from "@/lib/midtrans";
 import { appBaseUrl } from "@/lib/site";
 import { generateOrderId } from "@/lib/utils";
@@ -82,8 +83,8 @@ export async function POST(req: NextRequest) {
 
     // ── Payment Gateway: Midtrans Core API QRIS ──────────
     const orderId = generateOrderId();
-    const serverKey = process.env.MIDTRANS_SERVER_KEY || "";
-    const isProd = process.env.MIDTRANS_IS_PRODUCTION === "true";
+    const serverKey = midtransServerKey();
+    const isProd = midtransIsProduction();
     const midtransBaseUrl = isProd
       ? "https://api.midtrans.com/v2/charge"
       : "https://api.sandbox.midtrans.com/v2/charge";
@@ -134,7 +135,7 @@ export async function POST(req: NextRequest) {
 
       // Any status code other than 200/201 from Midtrans means the charge failed.
       if (!midtransRes.ok || (midtransData.status_code !== "201" && midtransData.status_code !== "200")) {
-        const errMsg = midtransData?.error_messages?.join(", ") || midtransData?.status_message || "Unknown error";
+        const errMsg = midtransData?.error_messages?.join(", ") || midtransData?.status_message || midtransData?.error || `HTTP ${midtransRes.status}`;
         console.error("[CoreAPI] Midtrans charge failed:", JSON.stringify(midtransData));
         return NextResponse.json(
           { error: (await setupErrorMessage(errMsg)) ?? `Gagal membuat transaksi: ${errMsg}` },
