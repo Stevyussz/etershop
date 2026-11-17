@@ -12,7 +12,7 @@ export const revalidate = 60
 
 export const metadata: Metadata = {
   title: 'Toko Minecraft: Hosting, Skin, Addon, Realms & Jasa Website',
-  description: 'Hosting server Minecraft, skin custom, addon, Realms, jasa website komunitas dan desain logo. Pesan langsung ke admin EterShop via WhatsApp.',
+  description: 'Hosting server Minecraft, skin custom, addon, Realms, jasa website komunitas dan desain logo. Bayar QRIS langsung di web, jasa bisa DP 50%.',
 }
 
 type SortKey = 'newest' | 'sold' | 'price_asc' | 'price_desc'
@@ -83,12 +83,12 @@ export default async function ShopPage(props: {
   return (
     <div>
       <PageHero kicker="Produk & jasa Minecraft" icon="pickaxe" title={activeCategory ? activeCategory.name : 'Toko Minecraft'} sprites={['server', 'shirt', 'potion', 'monitor']}>
-        Hosting server, skin custom, addon, Realms, sampai website komunitas. Masukkan ke keranjang, lalu pesan lewat WhatsApp. Admin bantu sampai beres.
+        Hosting server, skin custom, addon, Realms, sampai website komunitas. Checkout dan bayar QRIS langsung di sini, jasa bisa DP 50% atau konsultasi dulu.
       </PageHero>
 
       <div className="container mx-auto mt-10 px-4">
         {shopIsEmpty ? (
-          <ServiceShowcase heading="Pesan langsung ke admin" sub="Katalog produk sedang diperbarui. Semua layanan ini tetap bisa dipesan sekarang lewat WhatsApp." />
+          <ServiceShowcase heading="Pesan langsung ke admin" sub="Katalog produk sedang diperbarui. Semua layanan ini tetap bisa dipesan sekarang: chat admin lewat Tanya dulu atau WhatsApp." />
         ) : (
           <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
             {/* ── Sidebar filters (desktop) ── */}

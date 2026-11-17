@@ -100,7 +100,7 @@ export function ProductView({ product, related }: { product: ProductViewData; re
 
             <dl className="mt-8 grid gap-3 border-t-[3px] border-dashed border-ink/20 pt-6 text-sm sm:grid-cols-[8rem_1fr]">
               <dt className="flex items-center gap-2 text-ink-2"><PixelIcon name="chat" size={12} /> Pengiriman</dt>
-              <dd className="font-semibold">Produk digital, dikirim admin lewat WhatsApp atau Discord</dd>
+              <dd className="font-semibold">Produk digital, hasilnya dikirim di halaman pesananmu (bisa juga lewat WhatsApp atau Discord)</dd>
               <dt className="flex items-center gap-2 text-ink-2"><PixelIcon name="clock" size={12} /> Estimasi</dt>
               <dd className="font-semibold">{product.processTime || 'Dikonfirmasi admin saat pemesanan'}</dd>
               <dt className="flex items-center gap-2 text-ink-2"><PixelIcon name="coin" size={12} /> Pembayaran</dt>
