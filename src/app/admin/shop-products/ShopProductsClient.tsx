@@ -130,9 +130,11 @@ function ProductEditor({
     setError(null);
     // With variants, the base price mirrors the cheapest variant so sorting and "mulai dari" stay correct
     if (cleanVariants.length) {
-      const prices = cleanVariants.map((v) => Number(v.price)).filter((n) => Number.isFinite(n));
-      if (prices.length !== cleanVariants.length) { setError("Setiap varian wajib punya harga."); return; }
-      formData.set("price", String(Math.min(...prices)));
+      const missing = cleanVariants.findIndex((v) => v.price.trim() === "" || !Number.isFinite(Number(v.price)) || Number(v.price) < 0);
+      if (missing >= 0) { setError(`Harga varian "${cleanVariants[missing].name}" belum diisi.`); document.getElementById(`v-price-${variants.indexOf(cleanVariants[missing])}`)?.focus(); return; }
+      const cheapest = cleanVariants.reduce((a, b) => (Number(b.price) < Number(a.price) ? b : a));
+      formData.set("price", cheapest.price);
+      formData.set("originalPrice", cheapest.originalPrice);
     }
     formData.set("variantsJson", cleanVariants.length ? JSON.stringify(cleanVariants) : "");
     formData.set("imageUrl", imageUrl);
@@ -198,14 +200,30 @@ function ProductEditor({
                 <legend className="sr-only">Harga dan stok</legend>
                 <p className="font-pixel text-lg">Harga & stok</p>
                 <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="e-price" className="mb-1.5 block text-xs font-semibold">Harga (Rp)</label>
-                    <input id="e-price" name="price" type="number" min={0} inputMode="numeric" required={!cleanVariants.length} disabled={cleanVariants.length > 0} defaultValue={product?.price} className="px-input" />
-                  </div>
-                  <div>
-                    <label htmlFor="e-orig" className="mb-1.5 block text-xs font-semibold">Harga coret</label>
-                    <input id="e-orig" name="originalPrice" type="number" min={0} inputMode="numeric" defaultValue={product?.originalPrice ?? ""} className="px-input" />
-                  </div>
+                  {cleanVariants.length > 0 ? (
+                    <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 bg-gold-l p-3" style={{ boxShadow: "0 0 0 2px #2E2216" }}>
+                      <div className="min-w-0 text-sm">
+                        <p className="font-bold">Harga diatur per varian</p>
+                        <p className="text-xs text-ink-2">
+                          {cleanVariants.length} varian · mulai {formatRupiah(Math.min(...cleanVariants.map((v) => Number(v.price) || 0)))}. Harga dan harga coret diubah di daftar varian.
+                        </p>
+                      </div>
+                      <button type="button" onClick={() => { const el = document.getElementById("v-price-0") as HTMLInputElement | null; el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus(); el?.select(); }} className="px-btn px-btn-sm shrink-0">
+                        <PixelIcon name="tag" size={12} /> Ubah harga varian
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <label htmlFor="e-price" className="mb-1.5 block text-xs font-semibold">Harga (Rp)</label>
+                        <input id="e-price" name="price" type="number" min={0} inputMode="numeric" required defaultValue={product?.price} className="px-input" />
+                      </div>
+                      <div>
+                        <label htmlFor="e-orig" className="mb-1.5 block text-xs font-semibold">Harga coret</label>
+                        <input id="e-orig" name="originalPrice" type="number" min={0} inputMode="numeric" defaultValue={product?.originalPrice ?? ""} className="px-input" />
+                      </div>
+                    </>
+                  )}
                   <div>
                     <label htmlFor="e-stock" className="mb-1.5 block text-xs font-semibold">Stok (-1 = ∞)</label>
                     <input id="e-stock" name="stock" type="number" min={-1} defaultValue={product?.stock ?? -1} className="px-input" />
@@ -217,7 +235,6 @@ function ProductEditor({
                 </div>
                 <p id="e-sold-hint" className="text-xs text-ink-2">Terjual tampil di halaman produk. Isi sesuai jumlah penjualan nyata. Stok 1–3 otomatis tampil "Sisa N!" dengan efek menyala.</p>
                 <FlashSaleField initial={product?.flashSaleEndsAt ?? null} />
-                {cleanVariants.length > 0 && <p className="text-xs font-semibold text-grass-d">Harga produk otomatis mengikuti varian termurah.</p>}
 
                 {/* Payment mode */}
                 <fieldset className="space-y-2 pt-2">

@@ -10,13 +10,13 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { track } from "@/lib/track";
+import { QrisBody } from "@/components/payment/QrisBody";
 import { useRouter } from "next/navigation";
 import { formatRupiah, slugifyBrand } from "@/lib/utils";
 // @ts-ignore
 import type { TopupProduct, GameConfig } from "@prisma/client";
 import { validateVoucher } from "@/app/admin/vouchers/voucher-actions";
 import { validateNickname } from "./validator-actions";
-import { QRCodeCanvas } from "qrcode.react";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite, type SpriteName } from "@/components/pixel/PixelArt";
 import { PixelDialog } from "@/components/pixel/PixelDialog";
@@ -79,45 +79,6 @@ function spriteForTopup(category: string): SpriteName {
   return "diamond";
 }
 
-// ─────────────────────────────────────────────
-// QRIS COUNTDOWN
-// ─────────────────────────────────────────────
-function QrisCountdown({ expiredAt, onExpire }: { expiredAt: string; onExpire: () => void }) {
-  const [remaining, setRemaining] = useState(0);
-
-  useEffect(() => {
-    const calc = () => {
-      const ms = new Date(expiredAt).getTime() - Date.now();
-      const secs = Math.max(0, Math.floor(ms / 1000));
-      setRemaining(secs);
-      if (secs === 0) onExpire();
-    };
-    calc();
-    const t = setInterval(calc, 1000);
-    return () => clearInterval(t);
-  }, [expiredAt, onExpire]);
-
-  const mins = Math.floor(remaining / 60);
-  const secs = remaining % 60;
-  const pct = Math.max(0, (remaining / (15 * 60)) * 100);
-  const isUrgent = remaining < 120;
-
-  return (
-    <div className="w-full">
-      <div className="mb-2.5 flex items-center justify-between">
-        <span className="flex items-center gap-2 text-sm text-ink-2">
-          <PixelIcon name="clock" size={14} /> QR berlaku
-        </span>
-        <span className={`font-sans font-extrabold text-xl tabular ${isUrgent ? "text-redstone" : "text-ink"}`} aria-label={`Sisa ${mins} menit ${secs} detik`}>
-          {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
-        </span>
-      </div>
-      <div className={`px-bar ${isUrgent ? "" : "px-bar-gold"}`} aria-hidden="true">
-        <span style={{ width: `${pct}%`, ...(isUrgent ? { background: "repeating-linear-gradient(90deg,#B8322A 0 14px,#8C241E 14px 16px)" } : {}) }} />
-      </div>
-    </div>
-  );
-}
 
 // ─────────────────────────────────────────────
 // QRIS MODAL
@@ -143,16 +104,6 @@ function QrisModal({
     stopPolling();
     setPollStatus("expired");
   }, [stopPolling]);
-
-  const downloadQR = () => {
-    const canvas = document.getElementById("qris-canvas") as HTMLCanvasElement;
-    if (canvas) {
-      const a = document.createElement("a");
-      a.href = canvas.toDataURL("image/png");
-      a.download = `QRIS-${qrisData.orderId}.png`;
-      a.click();
-    }
-  };
 
   useEffect(() => {
     let count = 0;
@@ -206,73 +157,9 @@ function QrisModal({
         </div>
 
         <div className="overflow-y-auto px-5 pb-5 pt-5">
-          <div className="px-slot flex items-center justify-between px-4 py-3">
-            <span className="text-sm text-ink-2">Total bayar</span>
-            <span className="font-sans font-extrabold text-2xl tabular">{formatRupiah(qrisData.amount)}</span>
-          </div>
-
-          <div className="relative mx-auto mt-6 grid h-[256px] w-[256px] place-items-center bg-white" style={{ boxShadow: "0 0 0 3px #2E2216" }}>
-            {qrisData.qrString ? (
-              <QRCodeCanvas
-                id="qris-canvas"
-                value={qrisData.qrString}
-                size={228}
-                level="Q"
-                includeMargin={false}
-                imageSettings={{ src: "/payment/qris.png", x: undefined, y: undefined, height: 48, width: 90, excavate: true }}
-              />
-            ) : (
-              <p className="p-6 text-center text-sm text-ink-2">QR gagal dimuat. Pastikan channel QRIS sudah aktif, lalu buat pesanan baru.</p>
-            )}
-
-            {pollStatus === "paid" && (
-              <div className="absolute inset-0 grid place-items-center bg-[#E8F5DF]/95 text-center">
-                <div>
-                  <Sprite name="chestGold" size={72} />
-                  <p className="mt-3 font-pixel text-xl text-grass-d">Pembayaran diterima!</p>
-                  <p className="text-sm text-ink-2">Mengalihkan ke status pesanan...</p>
-                </div>
-              </div>
-            )}
-            {pollStatus === "expired" && (
-              <div className="absolute inset-0 grid place-items-center bg-redstone-l/95 text-center">
-                <div>
-                  <PixelIcon name="clock" size={40} className="mx-auto text-redstone" />
-                  <p className="mt-3 font-pixel text-xl text-redstone">QR kedaluwarsa</p>
-                  <p className="text-sm text-ink-2">Tutup lalu buat pesanan baru.</p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {qrisData.qrString && pollStatus === "polling" && (
-            <button type="button" onClick={downloadQR} className="px-btn px-btn-cream mx-auto mt-6 flex w-full max-w-[256px]">
-              <PixelIcon name="download" size={14} /> Simpan gambar QR
-            </button>
-          )}
-
-          <div className="mt-6" role="status" aria-live="polite">
-            {pollStatus === "polling" && <QrisCountdown expiredAt={qrisData.expiredAt} onExpire={handleExpire} />}
-            <p className={`mt-4 flex items-center justify-center gap-2 text-sm font-semibold ${pollStatus === "polling" ? "text-ink-2" : pollStatus === "paid" ? "text-grass-d" : "text-redstone"}`}>
-              {pollStatus === "polling" && (<><PixelIcon name="refresh" size={14} className="animate-spin [animation-timing-function:steps(8)]" /> Menunggu pembayaranmu...</>)}
-              {pollStatus === "paid" && (<><PixelIcon name="check" size={14} /> Pembayaran berhasil, item sedang dikirim</>)}
-              {pollStatus === "expired" && (<><PixelIcon name="alert" size={14} /> QR sudah tidak berlaku</>)}
-            </p>
-          </div>
-
-          <div className="px-flat mt-6 bg-panel-2 p-4">
-            <p className="mb-2 font-pixel text-base">Cara bayar</p>
-            <ol className="list-inside list-decimal space-y-1.5 text-sm text-ink-2 marker:font-pixel marker:text-ink">
-              <li>Buka GoPay, OVO, DANA, ShopeePay, atau m-banking.</li>
-              <li>Pilih menu <strong className="text-ink">Scan QR</strong>.</li>
-              <li>Scan kode di atas, atau unggah gambar QR yang sudah disimpan.</li>
-              <li>Selesaikan pembayaran. Halaman ini otomatis lanjut.</li>
-            </ol>
-          </div>
-
-          <p className="mt-4 flex items-center gap-2 text-xs text-ink-2">
-            <PixelIcon name="shield" size={12} className="shrink-0 text-grass-d" /> Pembayaran diproses oleh Midtrans. EterShop tidak menyimpan data rekeningmu.
-          </p>
+          <QrisBody amount={qrisData.amount} qrString={qrisData.qrString} expiredAt={qrisData.expiredAt} code={qrisData.orderId} canvasId="qris-canvas"
+            state={pollStatus === "polling" ? "waiting" : pollStatus} onExpire={handleExpire}
+            paidNote="Pembayaran berhasil, item sedang dikirim." failNote="QR gagal dimuat. Pastikan channel QRIS sudah aktif, lalu buat pesanan baru." />
 
           {pollStatus === "polling" && (
             <button type="button" onClick={onClose} className="mt-4 w-full min-h-11 text-sm text-ink-2 underline underline-offset-4 hover:text-redstone">

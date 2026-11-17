@@ -139,9 +139,8 @@ function readProductForm(formData: FormData) {
     return n;
   };
 
-  const price = num("price");
-  if (price === null) throw new UserError("Harga wajib diisi.");
-  const originalPrice = num("originalPrice");
+  let basePrice = num("price");
+  let baseOriginal = num("originalPrice");
 
   const stockRaw = (formData.get("stock") as string | null)?.trim();
   const stock = stockRaw ? parseInt(stockRaw, 10) : -1;
@@ -172,8 +171,8 @@ function readProductForm(formData: FormData) {
     const clean = parsed
       .map((v: any) => ({
         name: String(v?.name ?? "").trim().slice(0, 60),
-        price: Number(v?.price),
-        originalPrice: v?.originalPrice !== "" && v?.originalPrice != null ? Number(v.originalPrice) : null,
+        price: v?.price === "" || v?.price == null ? NaN : Number(v.price),
+        originalPrice: v?.originalPrice !== "" && v?.originalPrice != null && Number.isFinite(Number(v.originalPrice)) ? Number(v.originalPrice) : null,
         stock: v?.stock !== "" && v?.stock != null ? Math.floor(Number(v.stock)) : null,
       }))
       .filter((v) => v.name);
@@ -181,7 +180,17 @@ function readProductForm(formData: FormData) {
       if (!Number.isFinite(v.price) || v.price < 0) throw new UserError(`Harga varian "${v.name}" tidak valid.`);
     }
     variantsJson = clean.length ? JSON.stringify(clean.slice(0, 20)) : null;
+    // With variants the base price is always the cheapest variant (used for sorting and "mulai dari")
+    if (clean.length) {
+      const cheapest = clean.slice(0, 20).reduce((x, y) => (y.price < x.price ? y : x));
+      basePrice = cheapest.price;
+      baseOriginal = cheapest.originalPrice != null && Number.isFinite(cheapest.originalPrice) ? cheapest.originalPrice : null;
+    }
   }
+
+  if (basePrice === null) throw new UserError("Harga wajib diisi.");
+  const price = basePrice;
+  const originalPrice = baseOriginal != null && baseOriginal > price ? baseOriginal : null;
 
   return {
     title,
