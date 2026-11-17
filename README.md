@@ -182,7 +182,7 @@ Made with ❤️ by **Stevyussz**
 | `ADMIN_PASSWORD` | Ya | Password login panel admin. Tanpa ini login admin ditolak. |
 | `ADMIN_SESSION_SECRET` | Disarankan | Teks acak panjang (min. 32 karakter) untuk menandatangani sesi admin. Kalau kosong, diturunkan dari `ADMIN_PASSWORD`. |
 | `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION` | Ya | Pembayaran QRIS (top up dan Toko Minecraft). |
-| `NEXT_PUBLIC_APP_URL` | Disarankan | URL situs, dipakai untuk link pesanan dan notifikasi Midtrans. |
+| `NEXT_PUBLIC_APP_URL` | Opsional | URL situs (default `https://etershop.eterverse.my.id`, lihat `src/lib/site.ts`). Nilai yang masih menunjuk domain lama diabaikan otomatis. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Opsional | Notifikasi pesanan toko, DP, pelunasan, dan konsultasi ke Telegram. |
 
 ### Notifikasi Telegram

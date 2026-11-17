@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Pixelify_Sans } from 'next/font/google'
 import './globals.css'
 import ConditionalLayout from '@/components/layout/ConditionalLayout'
 import prisma from '@/lib/prisma'
+import { SITE_URL, SITE_NAME, SITE_ALT_NAMES } from '@/lib/site'
 
 const font = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -17,61 +18,81 @@ const pixel = Pixelify_Sans({
   display: 'swap',
 })
 
+const DESC = 'EterShop: toko Minecraft dan top up game murah. Hosting server Minecraft, skin custom, addon, Realms, jasa setup server dan website, plus top up ML, FF, pulsa, PLN otomatis 24 jam pakai QRIS.'
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://etershop.vercel.app'),
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
-    default: 'EterShop | Teraman, Termurah Se-Isekai',
-    template: '%s | EterShop'
+    default: 'EterShop: Toko Minecraft & Top Up Game Murah Terpercaya',
+    template: '%s | EterShop',
   },
-  description: 'EterShop adalah platform digital terpercaya: Diamond FF, ML, Voucher Game, dan PPOB Instan. Proses otomatis 24 jam, aman, dan bergaransi.',
+  description: DESC,
   keywords: [
-    'etershop', 'topup game termurah', 'topup game isekai', 'diamond ff termurah', 
-    'diamond ml termurah', 'token pln murah', 'pulsa murah 24 jam', 'topup game instan'
+    'etershop', 'eter shop', 'etershop minecraft', 'toko minecraft', 'hosting minecraft murah', 'skin minecraft custom',
+    'addon minecraft', 'jasa setup server minecraft', 'minecraft realms', 'jasa website komunitas', 'top up game murah',
+    'diamond ml murah', 'diamond ff murah', 'top up qris', 'pulsa murah', 'token pln murah',
   ],
-  authors: [{ name: 'EterShop Team' }],
-  creator: 'EterShop',
-  publisher: 'EterShop',
-  formatDetection: {
-    email: false,
-    address: false,
-    telephone: false,
-  },
+  authors: [{ name: 'EterShop', url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  formatDetection: { email: false, address: false, telephone: false },
   openGraph: {
-    title: 'EterShop | Teraman, Termurah Se-Isekai',
-    description: 'Topup Game & PPOB Tercepat dengan harga paling miring. Proses otomatis 24 jam, cepat dan terpercaya.',
-    url: 'https://etershop.vercel.app',
-    siteName: 'EterShop',
-    images: [{ url: '/logo.jpg', width: 1200, height: 630, alt: 'EterShop Branding' }],
+    title: 'EterShop: Toko Minecraft & Top Up Game Murah',
+    description: DESC,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    images: [{ url: '/logo.jpg', width: 1024, height: 1024, alt: 'Logo EterShop' }],
     locale: 'id_ID',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'EterShop | Teraman, Termurah Se-Isekai',
-    description: 'Beli Diamond/Voucher Game termurah dan tercepat hanya di EterShop.',
+    title: 'EterShop: Toko Minecraft & Top Up Game Murah',
+    description: DESC,
     images: ['/logo.jpg'],
   },
-  icons: {
-    icon: '/logo.jpg',
-    shortcut: '/logo.jpg',
-    apple: '/logo.jpg',
-  },
+  icons: { icon: '/logo.jpg', shortcut: '/logo.jpg', apple: '/logo.jpg' },
   manifest: '/manifest.json',
   robots: {
     index: true,
     follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
+    googleBot: { index: true, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
+  // No site-wide canonical here: each page declares its own (a layout canonical would mark every page as a copy of the home page)
+  category: 'shopping',
+}
+
+/** Organization + WebSite structured data: tells Google the brand name, logo and site search. */
+const SITE_JSONLD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': ['Organization', 'OnlineStore'],
+      '@id': `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      alternateName: SITE_ALT_NAMES,
+      url: SITE_URL,
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.jpg`, width: 1024, height: 1024 },
+      description: DESC,
+      areaServed: { '@type': 'Country', name: 'Indonesia' },
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', url: 'https://wa.me/6285175224481', availableLanguage: ['Indonesian'] },
     },
-  },
-  alternates: {
-    canonical: 'https://etershop.vercel.app',
-  },
-  category: 'technology',
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      alternateName: SITE_ALT_NAMES,
+      url: SITE_URL,
+      inLanguage: 'id-ID',
+      publisher: { '@id': `${SITE_URL}/#organization` },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ],
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -89,6 +110,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="id" className={`${font.variable} ${pixel.variable}`}>
       <body className="font-sans bg-cream text-ink min-h-screen flex flex-col antialiased">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSONLD) }} />
          <ConditionalLayout settings={settings}>
             {children}
          </ConditionalLayout>

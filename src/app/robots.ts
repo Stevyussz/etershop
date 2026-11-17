@@ -1,34 +1,17 @@
 import { MetadataRoute } from 'next'
+import { SITE_URL } from '@/lib/site'
 
-/**
- * @file src/app/robots.ts
- * @description Optimized search engine crawl rules for EterShop.
- *              - Allows all public storefronts.
- *              - Blocks admin, API, checkout & success pages from indexing.
- */
+/** Crawl rules: storefront open; admin, API, checkout, order and preview pages closed. */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: '*',
-        allow: [
-          '/',
-          '/topup',
-          '/topup/',
-          '/shop',
-          '/product/',
-          '/search',
-          '/wishlist',
-        ],
-        disallow: [
-          '/api/',
-          '/admin/',
-          '/topup/success',
-          '/topup/*/checkout',
-        ],
+        allow: '/',
+        disallow: ['/api/', '/admin', '/checkout', '/pesanan/', '/mockup-covers', '/topup/success', '/topup/error', '/topup/*/checkout', '/wishlist', '/cart'],
       },
     ],
-    sitemap: 'https://etershop.vercel.app/sitemap.xml',
-    host: 'https://etershop.vercel.app',
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   }
 }

@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { ProductCard } from '@/components/product/ProductCard'
 import { ProductGallery } from '@/components/product/ProductGallery'
 import { ProductReviews } from '@/components/review/ProductReviews'
+import { SITE_URL, SITE_NAME, absUrl } from '@/lib/site'
+import { productPath } from '@/lib/productSlug'
 import type { PublicReview, RatingSummary } from '@/lib/reviews'
 import { ProductPurchase } from '@/components/product/ProductPurchase'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
@@ -26,6 +28,52 @@ export interface ProductViewData {
   isFeatured: boolean
   stock: number
   category: { name: string; slug: string }
+  slug?: string | null
+}
+
+/** Product + BreadcrumbList structured data (rich results: price, stock, stars). */
+function productJsonLd(product: ProductViewData, images: string[], variants: ReturnType<typeof parseVariants>, reviews: PublicReview[], summary?: RatingSummary) {
+  const url = absUrl(productPath(product))
+  const prices = variants.length ? variants.map((v) => v.price) : [product.price]
+  const low = Math.min(...prices), high = Math.max(...prices)
+  const inStock = product.stock !== 0 && (!variants.length || variants.some((v) => v.stock == null || v.stock !== 0))
+  const availability = inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'
+  const seller = { '@id': `${SITE_URL}/#organization` }
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Product',
+        '@id': `${url}#product`,
+        name: product.title,
+        description: product.description.slice(0, 5000),
+        image: (images.length ? images : ['/logo.jpg']).map(absUrl),
+        sku: product.id,
+        url,
+        category: product.category.name,
+        brand: { '@type': 'Brand', name: SITE_NAME },
+        offers: low === high
+          ? { '@type': 'Offer', price: low, priceCurrency: 'IDR', availability, url, seller, itemCondition: 'https://schema.org/NewCondition' }
+          : { '@type': 'AggregateOffer', lowPrice: low, highPrice: high, offerCount: prices.length, priceCurrency: 'IDR', availability, url, seller },
+        ...(summary && summary.count > 0 ? {
+          aggregateRating: { '@type': 'AggregateRating', ratingValue: summary.avg.toFixed(1), reviewCount: summary.count, bestRating: 5, worstRating: 1 },
+          review: reviews.slice(0, 5).map((r) => ({
+            '@type': 'Review', author: { '@type': 'Person', name: r.name }, datePublished: r.createdAt.slice(0, 10),
+            reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 }, ...(r.comment ? { reviewBody: r.comment } : {}),
+          })),
+        } : {}),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Beranda', item: SITE_URL },
+          { '@type': 'ListItem', position: 2, name: 'Toko Minecraft', item: `${SITE_URL}/shop` },
+          { '@type': 'ListItem', position: 3, name: product.category.name, item: `${SITE_URL}/shop?category=${encodeURIComponent(product.category.slug)}` },
+          { '@type': 'ListItem', position: 4, name: product.title, item: url },
+        ],
+      },
+    ],
+  }
 }
 
 /** Marketplace-style product detail. Pure view: data comes from the page (or the mockup route). */
@@ -42,23 +90,7 @@ export function ProductView({ product, related, reviews = [], summary }: { produ
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'Product',
-            name: product.title,
-            description: product.description,
-            image: images[0] || 'https://etershop.vercel.app/logo.jpg',
-            sku: product.id,
-            offers: {
-              '@type': 'Offer',
-              price: product.price,
-              priceCurrency: 'IDR',
-              availability: product.stock === 0 ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
-              url: `https://etershop.vercel.app/product/${product.id}`,
-            },
-            brand: { '@type': 'Brand', name: 'EterShop' },
-            ...(summary && summary.count > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: summary.avg.toFixed(1), reviewCount: summary.count, bestRating: 5, worstRating: 1 } } : {}),
-          }),
+          __html: JSON.stringify(productJsonLd(product, images, variants, reviews, summary)).replace(/</g, '\\u003c'),
         }}
       />
 

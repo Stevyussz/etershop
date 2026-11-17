@@ -20,8 +20,10 @@ export async function generateMetadata(props: { params: Promise<{ game: string }
   
   const title = matchedBrand || "Game";
   return {
-    title: `Top Up ${title} Murah, Tercepat Se-Isekai`,
-    description: `Beli Diamond ${title} paling aman dan termurah se-isekai di EterShop. Proses otomatis cepat, 24 jam non-stop.`,
+    title: `Top Up ${title} Murah, Proses Otomatis 24 Jam`,
+    description: `Top up ${title} murah dan aman di EterShop. Bayar QRIS, proses otomatis dalam hitungan detik, 24 jam non-stop.`,
+    alternates: { canonical: `/topup/${gameSlug}` },
+    openGraph: { url: `/topup/${gameSlug}`, title: `Top Up ${title} Murah | EterShop` },
   };
 }
 
@@ -68,7 +70,7 @@ export default async function GameTopupPage(props: { params: Promise<{ game: str
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: `Topup ${matchedBrand}`,
-    image: gameConfig?.imageUrl || 'https://etershop.vercel.app/logo.jpg',
+    image: gameConfig?.imageUrl || '/logo.jpg',
     description: `Topup ${matchedBrand} Teraman, Termurah Se-Isekai. Proses otomatis 24 jam hanya di EterShop.`,
     brand: {
       '@type': 'Brand',

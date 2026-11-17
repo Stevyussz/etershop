@@ -11,7 +11,7 @@ async function run(fn: () => Promise<{ productId: string; message: string }>): P
     await verifyAdmin();
     const { productId, message } = await fn();
     revalidatePath("/admin/reviews");
-    if (productId) revalidatePath(`/product/${productId}`);
+    if (productId) revalidatePath("/product/[id]", "page");
     revalidatePath("/shop");
     return { ok: true, message };
   } catch (e: any) {

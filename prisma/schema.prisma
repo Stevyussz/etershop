@@ -19,6 +19,7 @@ model Category {
 model Product {
   id            String   @id @default(auto()) @map("_id") @db.ObjectId
   title         String
+  slug         String?                  // readable URL segment, unique (enforced in code)
   description   String
   price         Float
   originalPrice Float?

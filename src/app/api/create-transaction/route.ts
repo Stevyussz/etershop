@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { appBaseUrl } from "@/lib/site";
 import { generateOrderId } from "@/lib/utils";
 import { validateVoucher } from "@/app/admin/vouchers/voucher-actions";
 
@@ -87,7 +88,7 @@ export async function POST(req: NextRequest) {
       : "https://api.sandbox.midtrans.com/v2/charge";
 
     const authString = Buffer.from(`${serverKey}:`).toString("base64");
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://etershop.yusrilastaghina.my.id";
+    const appUrl = appBaseUrl();
 
     const chargePayload = {
       payment_type: "qris",

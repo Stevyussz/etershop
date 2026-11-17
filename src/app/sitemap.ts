@@ -1,61 +1,45 @@
 import { MetadataRoute } from 'next'
 import prisma from '@/lib/prisma'
+import { SITE_URL } from '@/lib/site'
+import { productPath } from '@/lib/productSlug'
 
-/**
- * @file src/app/sitemap.ts
- * @description Dynamic Sitemap generator — maximizes Google indexing coverage.
- *              Includes all static pages, game topup pages, and shop products.
- */
+export const revalidate = 3600
+
+/** Sitemap: storefront pages, shop categories, every active product (by slug) and every top up game. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://etershop.vercel.app'
-
+  const now = new Date()
   let brands: string[] = []
-  let productIds: string[] = []
-
+  let products: { id: string; slug: string | null; title: string; updatedAt: Date; imageUrl: string | null }[] = []
+  let categories: { slug: string }[] = []
   try {
-    const [distinctBrands, products] = await Promise.all([
-      prisma.topupProduct.findMany({
-        where: { isActive: true },
-        select: { brand: true },
-        distinct: ['brand']
-      }),
-      prisma.product.findMany({
-        where: { isActive: true },
-        select: { id: true, updatedAt: true },
-        orderBy: { updatedAt: 'desc' }
-      })
+    const [b, p, c] = await Promise.all([
+      prisma.topupProduct.findMany({ where: { isActive: true }, select: { brand: true }, distinct: ['brand'] }),
+      prisma.product.findMany({ where: { isActive: true }, select: { id: true, slug: true, title: true, updatedAt: true, imageUrl: true }, orderBy: { updatedAt: 'desc' } }),
+      prisma.category.findMany({ select: { slug: true } }),
     ])
-    brands = distinctBrands.map(p => p.brand)
-    productIds = products.map(p => p.id)
+    brands = b.map((x) => x.brand)
+    products = p
+    categories = c
   } catch (error) {
     console.error('[Sitemap] Failed to fetch data:', error)
   }
+  const abs = (u: string) => (/^https?:\/\//.test(u) ? u : `${SITE_URL}${u.startsWith('/') ? '' : '/'}${u}`)
 
-  // Game/PPOB topup pages
-  const gameUrls = brands.map((brand) => ({
-    url: `${baseUrl}/topup/${brand.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-    lastModified: new Date(),
-    changeFrequency: 'daily' as const,
-    priority: 0.8,
-  }))
-
-  // Shop product pages
-  const productUrls = productIds.map((id) => ({
-    url: `${baseUrl}/product/${id}`,
-    lastModified: new Date(),
-    changeFrequency: 'weekly' as const,
-    priority: 0.6,
-  }))
-
-  // Static pages
-  const staticPages = [
-    { url: baseUrl, priority: 1.0, changeFrequency: 'always' as const },
-    { url: `${baseUrl}/topup`, priority: 0.95, changeFrequency: 'hourly' as const },
-    { url: `${baseUrl}/shop`, priority: 0.9, changeFrequency: 'daily' as const },
-    { url: `${baseUrl}/topup/track`, priority: 0.7, changeFrequency: 'weekly' as const },
-    { url: `${baseUrl}/wishlist`, priority: 0.5, changeFrequency: 'monthly' as const },
-    { url: `${baseUrl}/search`, priority: 0.5, changeFrequency: 'monthly' as const },
-  ].map(p => ({ ...p, lastModified: new Date() }))
-
-  return [...staticPages, ...gameUrls, ...productUrls]
+  return [
+    { url: SITE_URL, lastModified: now, changeFrequency: 'daily', priority: 1 },
+    { url: `${SITE_URL}/shop`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
+    { url: `${SITE_URL}/topup`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    ...products.map((p) => ({
+      url: `${SITE_URL}${productPath(p)}`,
+      lastModified: p.updatedAt,
+      changeFrequency: 'weekly' as const,
+      priority: 0.85,
+      ...(p.imageUrl ? { images: [abs(p.imageUrl)] } : {}),
+    })),
+    ...categories.map((c) => ({ url: `${SITE_URL}/shop?category=${encodeURIComponent(c.slug)}`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.7 })),
+    ...brands.map((brand) => ({ url: `${SITE_URL}/topup/${brand.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, lastModified: now, changeFrequency: 'daily' as const, priority: 0.75 })),
+    { url: `${SITE_URL}/topup/track`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${SITE_URL}/faq`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${SITE_URL}/terms`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 },
+  ]
 }

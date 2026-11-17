@@ -3,7 +3,7 @@
  * Pixel style: grass strip, framed cover, price with discount, rating and sold count, flash sale badge.
  */
 import { ImageResponse } from "next/og";
-import prisma from "@/lib/prisma";
+import { findProductByParam } from "@/lib/productLookup";
 import { appUrl } from "@/lib/shopOrders";
 import { ratingsFor } from "@/lib/reviews";
 import { priceRange, discountPercent, isFlashActive, shortCount, parseVariants } from "@/lib/product";
@@ -70,9 +70,7 @@ function Star({ fill }: { fill: boolean }) {
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const product = /^[a-f0-9]{24}$/.test(id)
-    ? await prisma.product.findUnique({ where: { id }, include: { category: true } }).catch(() => null)
-    : null;
+  const product = (await findProductByParam(id).catch(() => null))?.product ?? null;
 
   const title = product?.isActive ? product.title : "Toko Minecraft & Top Up";
   const range = product ? priceRange(product) : null;
@@ -84,7 +82,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const img = (await cover(product?.imageUrl ?? product?.images?.[0])) ?? (await cover("/logo.jpg"));
 
   const priceText = range ? `${range.hasVariants && range.max > range.min ? "Mulai " : ""}${rp(range.min)}` : "";
-  const glyphs = `${title}${product?.category?.name ?? ""}EterShop${priceText}${original ? rp(original) : ""}-${off}%FLASH SALE terjual ulasan Mulai 0123456789,.()·etershop.yusrilastaghina.my.id`;
+  const glyphs = `${title}${product?.category?.name ?? ""}EterShop${priceText}${original ? rp(original) : ""}-${off}%FLASH SALE terjual ulasan Mulai 0123456789,.()·etershop.eterverse.my.id`;
   const [pixel, sans] = await Promise.all([googleFont("Pixelify Sans", 700, glyphs), googleFont("Plus Jakarta Sans", 800, glyphs)]);
   const fonts = [
     ...(pixel ? [{ name: "Pixel", data: pixel, weight: 700 as const, style: "normal" as const }] : []),

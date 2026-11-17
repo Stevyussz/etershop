@@ -14,12 +14,15 @@ import { AskDialog } from '@/components/chat/AskDialog'
 import { FlashBanner, StockMeter, useNow } from '@/components/product/PromoFx'
 import { isFlashActive, LOW_STOCK } from '@/lib/product'
 import { track } from '@/lib/track'
+import { productPath } from '@/lib/productSlug'
+import { absUrl } from '@/lib/site'
 
 const WA = '6285175224481'
 
 interface Props {
   product: {
     id: string
+    slug?: string | null
     title: string
     price: number
     originalPrice: number | null
@@ -90,12 +93,12 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
   const askOnWhatsApp = () => {
     const msg =
       `Halo EterShop! Saya mau beli:\n\n- ${lineTitle} (x${qty}): ${formatRupiah(total)}\n\n` +
-      `Link: ${window.location.origin}/product/${product.id}\n\nMohon info cara pembayarannya. Terima kasih!`
+      `Link: ${absUrl(productPath(product))}\n\nMohon info cara pembayarannya. Terima kasih!`
     window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener')
   }
 
   const share = async () => {
-    const url = `${window.location.origin}/product/${product.id}`
+    const url = absUrl(productPath(product))
     if (navigator.share) { try { await navigator.share({ title: product.title, url }) } catch {} return }
     try { await navigator.clipboard.writeText(url); setShared(true); setTimeout(() => setShared(false), 2000) } catch {}
   }

@@ -12,7 +12,7 @@ export type PublicPopup = {
   title: string; body: string | null; ctaText: string | null; ctaLink: string | null; imageUrl: string | null;
   voucherCode: string | null; tone: string; countdownTo: string | null;
   pages: string; frequency: string; delaySec: number;
-  product: { id: string; title: string; imageUrl: string | null; price: number; originalPrice: number | null } | null;
+  product: { id: string; slug: string | null; title: string; imageUrl: string | null; price: number; originalPrice: number | null } | null;
 };
 
 export async function GET() {
@@ -36,7 +36,7 @@ export async function GET() {
         title: r.title, body: r.body, ctaText: r.ctaText, ctaLink: r.ctaLink, imageUrl: r.imageUrl,
         voucherCode: r.voucherCode, tone: r.tone, countdownTo: countdown ? countdown.toISOString() : null,
         pages: r.pages, frequency: r.frequency, delaySec: r.delaySec,
-        product: p ? { id: p.id, title: p.title, imageUrl: p.imageUrl, price: p.price, originalPrice: p.originalPrice } : null,
+        product: p ? { id: p.id, slug: p.slug, title: p.title, imageUrl: p.imageUrl, price: p.price, originalPrice: p.originalPrice } : null,
       });
     }
     if (out.length === 0) {

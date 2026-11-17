@@ -3,10 +3,11 @@
  * Every function is fire-and-forget safe: it never throws.
  */
 import { sendEmail } from "@/lib/email";
+import { appBaseUrl } from "@/lib/site";
 
 type OrderLike = { code: string; accessToken: string; customerName: string; email?: string | null; totalPrice: number; paidAmount: number; itemsJson: string };
 
-const base = () => process.env.NEXT_PUBLIC_APP_URL || "https://etershop.yusrilastaghina.my.id";
+const base = () => appBaseUrl();
 const link = (o: OrderLike) => `${base()}/pesanan/${o.code}?t=${o.accessToken}`;
 const rp = (n: number) => "Rp " + Math.round(n).toLocaleString("id-ID");
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));

@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     title: "Top Up Game & PPOB: Teraman, Termurah Se-Isekai | EterShop",
     description: "Platform top up terpercaya. ML, FF, PLN, Pulsa, E-Wallet, harga paling miring se-jagad. Proses otomatis 24 jam.",
     type: "website",
-    url: "https://etershop.vercel.app/topup",
+    url: "/topup",
     images: [{ url: "/logo.jpg", width: 1200, height: 630, alt: "EterShop Top Up PPOB" }],
   },
   twitter: {
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     images: ["/logo.jpg"],
   },
   alternates: {
-    canonical: "https://etershop.vercel.app/topup",
+    canonical: "/topup",
   },
 };
 

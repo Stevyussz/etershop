@@ -11,9 +11,22 @@ import { AskButton } from '@/components/chat/AskDialog'
 
 export const revalidate = 60
 
-export const metadata: Metadata = {
-  title: 'Toko Minecraft: Hosting, Skin, Addon, Realms & Jasa Website',
-  description: 'Hosting server Minecraft, skin custom, addon, Realms, jasa website komunitas dan desain logo. Bayar QRIS langsung di web, jasa bisa DP 50%.',
+export async function generateMetadata(props: { searchParams: Promise<{ category?: string; q?: string; sort?: string }> }): Promise<Metadata> {
+  const { category, q, sort } = await props.searchParams
+  let catName: string | null = null
+  if (category) {
+    try { catName = (await prisma.category.findUnique({ where: { slug: category }, select: { name: true } }))?.name ?? null } catch {}
+  }
+  const title = catName ? `${catName} Minecraft Murah` : 'Toko Minecraft: Hosting, Skin, Addon, Realms & Jasa Website'
+  return {
+    title,
+    description: catName
+      ? `Beli ${catName.toLowerCase()} Minecraft di EterShop. Harga jelas, bayar QRIS langsung di web, jasa bisa DP 50%, dan hasil dikirim lewat halaman pesanan.`
+      : 'Toko Minecraft EterShop: hosting server Minecraft, skin custom, addon, Realms, jasa setup server, website komunitas dan desain logo. Bayar QRIS, jasa bisa DP 50%.',
+    alternates: { canonical: catName ? `/shop?category=${encodeURIComponent(category!)}` : '/shop' },
+    // Search results and sorted copies of the catalog should not compete with the main pages
+    ...(q || sort ? { robots: { index: false, follow: true } } : {}),
+  }
 }
 
 type SortKey = 'newest' | 'sold' | 'price_asc' | 'price_desc'

@@ -6,6 +6,7 @@
  */
 import Image from 'next/image'
 import { useState } from 'react'
+import { productPath } from '@/lib/productSlug'
 import { PixelIcon, type PixelIconName } from '@/components/pixel/PixelIcon'
 import { Sprite } from '@/components/pixel/PixelArt'
 import { FlameStrip } from '@/components/product/PromoFx'
@@ -23,7 +24,7 @@ export type PopupData = {
   voucherCode?: string | null
   tone?: string | null
   countdownTo?: string | null
-  product?: { id: string; title: string; imageUrl: string | null; price: number; originalPrice: number | null } | null
+  product?: { id: string; slug?: string | null; title: string; imageUrl: string | null; price: number; originalPrice: number | null } | null
 }
 
 const TONES: Record<string, { icon: PixelIconName; color: string; label: string }> = {
@@ -96,7 +97,7 @@ export function PopupCard({ data, now, onClose, onCta, titleId = 'popup-title' }
           )}
           {data.body && <p className="whitespace-pre-line text-sm text-ink-2">{data.body}</p>}
           {data.countdownTo && <Countdown to={data.countdownTo} now={now} />}
-          <Cta text={data.ctaText || 'Ambil sekarang'} link={data.ctaLink || (p ? `/product/${p.id}` : null)} onCta={onCta} tone="red" />
+          <Cta text={data.ctaText || 'Ambil sekarang'} link={data.ctaLink || (p ? productPath(p) : null)} onCta={onCta} tone="red" />
         </div>
       </div>
     )

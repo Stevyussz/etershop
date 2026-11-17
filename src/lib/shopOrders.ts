@@ -4,6 +4,7 @@
  * idempotent payment application (webhook + polling), stock and sold-count updates.
  */
 import crypto from "crypto";
+import { appBaseUrl } from "@/lib/site";
 import prisma from "@/lib/prisma";
 import { parseVariants } from "@/lib/product";
 import { createQrisCharge, getMidtransStatus } from "@/lib/midtrans";
@@ -25,7 +26,7 @@ export interface OrderItem {
 
 export class OrderError extends Error {}
 
-export const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "https://etershop.yusrilastaghina.my.id";
+export const appUrl = () => appBaseUrl();
 export const orderLink = (code: string, token: string) => `${appUrl()}/pesanan/${code}?t=${token}`;
 
 export function newOrderCode() {

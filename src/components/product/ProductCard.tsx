@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { productPath } from '@/lib/productSlug'
 import { useWishlistStore } from '@/lib/wishlistStore'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { PixelStar } from '@/components/review/Stars'
@@ -26,6 +27,7 @@ export interface CardProduct {
   flashSaleEndsAt?: string | Date | null
   createdAt?: string | Date | null
   rating?: { avg: number; count: number }
+  slug?: string | null
   category: { name: string; slug: string }
 }
 
@@ -40,7 +42,7 @@ export function ProductCard({ product }: { product: CardProduct }) {
   const discount = range.hasVariants ? 0 : discountPercent(product.price, product.originalPrice)
   const isOutOfStock = product.stock === 0
   const sold = product.soldCount ?? 0
-  const href = `/product/${product.id}`
+  const href = productPath(product)
   const now = useNow()
   const left = stockLeft(product)
   const low = left > 0 && left <= LOW_STOCK

@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { appBaseUrl } from "@/lib/site";
 import { parseItems } from "@/lib/shopOrders";
 import ShopOrdersClient, { type AdminOrder } from "./ShopOrdersClient";
 
@@ -21,5 +22,5 @@ export default async function ShopOrdersPage(props: { searchParams: Promise<{ o?
     console.error("[ShopOrders admin]", e);
     loadFailed = true;
   }
-  return <ShopOrdersClient orders={orders} loadFailed={loadFailed} openCode={o ?? null} appUrl={process.env.NEXT_PUBLIC_APP_URL || "https://etershop.yusrilastaghina.my.id"} telegramReady={!!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID)} />;
+  return <ShopOrdersClient orders={orders} loadFailed={loadFailed} openCode={o ?? null} appUrl={appBaseUrl()} telegramReady={!!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID)} />;
 }

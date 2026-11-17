@@ -9,14 +9,23 @@
  * - API routes under /api/admin guard themselves (verifyAdmin / isAdminRequest / admin secret),
  *   because some are called by cron with a secret header instead of a browser session.
  * - Server actions call verifyAdmin() on every request as a second layer.
+ * - Requests on old domains (OLD_HOSTS) are 308-redirected to SITE_URL, except /api/.
  */
 
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
+import { OLD_HOSTS, SITE_URL } from "@/lib/site";
 
 export default async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+
+  // Old domains move permanently to the canonical one (keeps Google ranking and shared links).
+  // API routes are left alone so payment/Telegram webhooks registered on old domains keep working.
+  const host = (request.headers.get("host") ?? "").toLowerCase().split(":")[0];
+  if (OLD_HOSTS.includes(host) && !pathname.startsWith("/api/")) {
+    return NextResponse.redirect(`${SITE_URL}${pathname}${search}`, 308);
+  }
 
   // Note: do NOT exempt requests by the "next-action" header. Any client can send it, and admin pages
   // rely on this check, so an exemption would expose them. Expired sessions surface in the UI as a
@@ -41,5 +50,6 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  // Every request (for the old-domain redirect) except Next.js build assets
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };

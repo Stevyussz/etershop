@@ -3,6 +3,7 @@
  * @description Minimal Midtrans Core API helpers for shop orders (QRIS charge + status check).
  * The top-up flow keeps its own code in /api/create-transaction; this file is used by the shop only.
  */
+import { appBaseUrl } from "@/lib/site";
 
 function baseUrl() {
   return process.env.MIDTRANS_IS_PRODUCTION === "true" ? "https://api.midtrans.com/v2" : "https://api.sandbox.midtrans.com/v2";
@@ -26,7 +27,7 @@ export async function createQrisCharge(opts: {
   expiryMinutes?: number;
 }): Promise<QrisCharge> {
   const expiry = opts.expiryMinutes ?? 15;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://etershop.yusrilastaghina.my.id";
+  const appUrl = appBaseUrl();
   const amount = Math.round(opts.amount);
 
   const controller = new AbortController();

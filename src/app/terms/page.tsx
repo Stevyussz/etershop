@@ -11,6 +11,7 @@ const Scale = px('scroll'), FileText = px('scroll'), ChevronRight = function PxC
 const Clock = px('clock'), Users = px('chat'), Zap = px('bolt'), MessageSquare = px('chat'), Ban = px('close'), Globe = px('map')
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/terms' },
   title: 'Syarat & Ketentuan',
   description: 'Syarat dan Ketentuan penggunaan layanan EterShop. Pelajari hak dan kewajiban pengguna, kebijakan pembayaran, refund, dan privasi.',
 }

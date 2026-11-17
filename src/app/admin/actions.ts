@@ -11,6 +11,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import prisma from "@/lib/prisma";
+import { uniqueSlug } from "@/lib/productLookup";
 import { verifyAdmin } from "@/lib/auth";
 
 // ─────────────────────────────────────────────
@@ -206,7 +207,7 @@ function revalidateShop(id?: string) {
   revalidatePath("/admin/shop-products");
   revalidatePath("/shop");
   revalidatePath("/");
-  if (id) revalidatePath(`/product/${id}`);
+  if (id) revalidatePath("/product/[id]", "page");
 }
 
 /** Creates a new shop product (non-topup). */
@@ -214,7 +215,7 @@ export async function createProduct(formData: FormData): Promise<ActionResult> {
   return safeAction(async () => {
     await verifyAdmin();
     const data = readProductForm(formData);
-    await prisma.product.create({ data });
+    await prisma.product.create({ data: { ...data, slug: await uniqueSlug(data.title) } });
     revalidateShop();
     return "Produk ditambahkan dan langsung tampil di Toko.";
   });
@@ -225,7 +226,9 @@ export async function updateProduct(id: string, formData: FormData): Promise<Act
   return safeAction(async () => {
     await verifyAdmin();
     const data = readProductForm(formData);
-    await prisma.product.update({ where: { id }, data });
+    // The URL stays stable after the first save so shared links and Google results keep working
+    const current = await prisma.product.findUnique({ where: { id }, select: { slug: true } });
+    await prisma.product.update({ where: { id }, data: current?.slug ? data : { ...data, slug: await uniqueSlug(data.title, id) } });
     revalidateShop(id);
     return "Perubahan produk disimpan.";
   });

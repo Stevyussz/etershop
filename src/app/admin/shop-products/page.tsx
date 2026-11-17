@@ -2,6 +2,7 @@
  * Admin catalog manager for Minecraft shop products (Product model).
  */
 import prisma from "@/lib/prisma";
+import { backfillProductSlugs } from "@/lib/productLookup";
 import ShopProductsClient, { type AdminProduct } from "./ShopProductsClient";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ export default async function ShopProductsPage() {
   let products: AdminProduct[] = [];
   let failed = false;
 
+  // One-time migration: products created before readable URLs get a stored slug
+  await backfillProductSlugs().catch((e) => console.error("[slug backfill]", e));
   try {
     const [cats, rows] = await Promise.all([
       prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),

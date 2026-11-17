@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
 import prisma from '@/lib/prisma'
@@ -10,6 +11,10 @@ import { PixelCover } from '@/components/pixel/PixelCover'
 import { ServiceShowcase } from '@/components/pixel/ServiceShowcase'
 
 export const revalidate = 60
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+}
 
 export default async function Home() {
   let featured: any[] = []

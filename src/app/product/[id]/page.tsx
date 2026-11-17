@@ -1,73 +1,78 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import prisma from '@/lib/prisma'
 import { reviewsForProduct, ratingsFor } from '@/lib/reviews'
+import { findProductByParam } from '@/lib/productLookup'
+import { productPath } from '@/lib/productSlug'
+import { priceRange } from '@/lib/product'
+import { formatRupiah } from '@/lib/utils'
 import { ProductView } from '@/components/product/ProductView'
 
 export const revalidate = 60
 
-export async function generateMetadata(props: {
-  params: Promise<{ id: string }>
-}): Promise<Metadata> {
-  const params = await props.params;
-  let product = null;
-  try {
-    product = await prisma.product.findUnique({
-      where: { id: params.id },
-      include: { category: true }
-    });
-  } catch {
-    // DB unavailable
-  }
+/** Plain-text summary for meta description (no markdown, no line breaks, ~155 chars). */
+function summary(text: string, max = 155) {
+  const t = text.replace(/[*_#>`~\[\]]/g, '').replace(/\s+/g, ' ').trim()
+  return t.length > max ? t.slice(0, max - 1).replace(/\s+\S*$/, '') + '…' : t
+}
 
-  if (!product) return { title: 'Produk Tidak Ditemukan' }
+/** "Skin Custom Epic - Skin Minecraft": adds the category and "Minecraft" only when they are not already there. */
+function seoTitle(title: string, category: string) {
+  const has = (a: string, b: string) => a.toLowerCase().includes(b.toLowerCase())
+  let t = title
+  if (!has(t, category) && !has(category, t)) t += ` - ${category}`
+  if (!has(t, 'minecraft')) t += ' Minecraft'
+  return t
+}
 
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await props.params
+  let found = null
+  try { found = await findProductByParam(id) } catch { /* DB unavailable */ }
+  if (!found || !found.product.isActive) return { title: 'Produk Tidak Ditemukan', robots: { index: false } }
+  const p = found.product
+  const range = priceRange(p)
+  const price = `${range.hasVariants && range.max > range.min ? 'mulai ' : ''}${formatRupiah(range.min)}`
+  const description = summary(`${p.title} di EterShop ${price}. ${p.description}`)
+  const path = productPath(p)
   return {
-    title: product.title,
-    description: product.description.substring(0, 160),
-    openGraph: {
-      title: `${product.title} | EterShop`,
-      description: product.description.substring(0, 160),
-      type: 'article',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: product.title,
-      description: product.description.substring(0, 160),
-    }
+    title: seoTitle(p.title, p.category.name),
+    description,
+    alternates: { canonical: path },
+    openGraph: { title: `${p.title} | EterShop`, description, url: path, type: 'website' },
+    twitter: { card: 'summary_large_image', title: `${p.title} | EterShop`, description },
   }
 }
 
-export default async function ProductPage(props: {
-  params: Promise<{ id: string }>
-}) {
-  const params = await props.params;
-  let product = null;
-  let related: any[] = [];
-  let reviewData: Awaited<ReturnType<typeof reviewsForProduct>> | null = null;
+export default async function ProductPage(props: { params: Promise<{ id: string }> }) {
+  const { id } = await props.params
+  let found: Awaited<ReturnType<typeof findProductByParam>> = null
+  let related: any[] = []
+  let reviewData: Awaited<ReturnType<typeof reviewsForProduct>> | null = null
 
   try {
-    product = await prisma.product.findUnique({
-      where: { id: params.id },
-      include: { category: true }
-    });
-
-    if (product && product.isActive) {
-      related = await prisma.product.findMany({
-        where: { categoryId: product.categoryId, NOT: { id: product.id }, isActive: true },
-        include: { category: true },
-        orderBy: [{ isFeatured: 'desc' }, { soldCount: 'desc' }],
-        take: 4,
-      });
-      const [rv, ratings] = await Promise.all([reviewsForProduct(product.id).catch(() => null), ratingsFor(related.map((r) => r.id))]);
-      reviewData = rv;
-      related = related.map((r) => ({ ...r, rating: ratings[r.id] }));
-    }
+    found = await findProductByParam(id)
   } catch {
     // DB unavailable
   }
+  if (!found || !found.product.isActive) notFound()
+  const product = found.product
+  // Old /product/<id> links (shared on WA, indexed by Google) move permanently to the readable URL
+  if (found.legacy || decodeURIComponent(id) !== productPath(product).slice('/product/'.length)) permanentRedirect(productPath(product))
 
-  if (!product || !product.isActive) notFound();
+  try {
+    related = await prisma.product.findMany({
+      where: { categoryId: product.categoryId, NOT: { id: product.id }, isActive: true },
+      include: { category: true },
+      orderBy: [{ isFeatured: 'desc' }, { soldCount: 'desc' }],
+      take: 4,
+    })
+    const [rv, ratings] = await Promise.all([reviewsForProduct(product.id).catch(() => null), ratingsFor(related.map((r) => r.id))])
+    reviewData = rv
+    related = related.map((r) => ({ ...r, rating: ratings[r.id] }))
+  } catch {
+    // DB unavailable
+  }
 
   return <ProductView product={{ ...product, images: product.images ?? [] }} related={related} reviews={reviewData?.reviews ?? []} summary={reviewData?.summary} />
 }
