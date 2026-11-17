@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { reloadOnceForStaleDeploy } from "@/lib/staleDeploy";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 
@@ -9,6 +10,7 @@ import { Sprite } from "@/components/pixel/PixelArt";
 export default function StoreError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error("[StoreError]", error);
+    reloadOnceForStaleDeploy(error);
   }, [error]);
 
   return (
