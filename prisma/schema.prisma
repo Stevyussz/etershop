@@ -200,6 +200,10 @@ model ShopMessage {
   sender       String                    // BUYER | ADMIN
   body         String
   viaTelegram  Boolean   @default(false) // admin replied from Telegram
+  fileId       String?                   // attached ShopFile
+  fileName     String?
+  fileMime     String?
+  fileSize     Int?
   readByAdmin  Boolean   @default(false)
   readByBuyer  Boolean   @default(false)
   createdAt    DateTime  @default(now())
@@ -247,4 +251,18 @@ model Review {
 
   @@unique([orderId, productId])
   @@index([productId, isHidden, createdAt])
+}
+
+/// Files sent in an order chat. Private: served only to the order link holder or an admin.
+model ShopFile {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  orderId   String   @db.ObjectId
+  name      String
+  mime      String
+  size      Int
+  data      Bytes
+  uploader  String                     // BUYER | ADMIN
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
 }

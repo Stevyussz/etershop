@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageHero } from "@/components/pixel/PageHero";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 import { ShopQrisModal, type ShopQris } from "@/components/payment/ShopQrisModal";
-import { OrderChat, type ChatMsg } from "@/components/chat/OrderChat";
+import { OrderChat, type ChatMsg, type ChatFiles } from "@/components/chat/OrderChat";
 import { achievement } from "@/lib/toastStore";
 import { saveOrderHistory } from "@/lib/orderHistory";
 import { OrderReviews } from "@/components/review/OrderReviews";
@@ -93,6 +93,11 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
     saveOrderHistory({ code: order.code, token, label: isQuestion ? `Pertanyaan: ${label}` : label, status: order.status });
   }, [order.code, order.items, order.status, token, isQuestion]);
 
+  const chatFiles = useMemo<ChatFiles>(() => ({
+    uploadUrl: `/api/shop/orders/${order.code}/files`,
+    fields: { t: token },
+    href: (id, dl) => `/api/shop/files/${id}?t=${encodeURIComponent(token)}${dl ? "&dl=1" : ""}`,
+  }), [order.code, token]);
   const loadChat = useCallback(async (): Promise<ChatMsg[] | null> => {
     try {
       const res = await fetch(`/api/shop/orders/${order.code}/messages?t=${token}&_=${Date.now()}`, { cache: "no-store" });
@@ -173,7 +178,8 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
               title="Chat dengan admin"
               load={loadChat}
               send={sendChat}
-              emptyHint={awaitingPrice ? "Ceritakan detail tambahan atau kirim link referensi di sini. Admin membalas di chat ini." : "Ada pertanyaan soal pesanan ini? Tulis di sini, admin membalas di chat ini."}
+              files={chatFiles}
+              emptyHint={awaitingPrice ? "Ceritakan detail tambahan atau kirim gambar referensi di sini. Admin membalas di chat ini." : "Ada pertanyaan soal pesanan ini? Tulis di sini, admin membalas di chat ini."}
               disabled={order.status === "DIBATALKAN"}
               disabledHint="Pesanan dibatalkan. Hubungi admin lewat WhatsApp kalau ada pertanyaan."
             />

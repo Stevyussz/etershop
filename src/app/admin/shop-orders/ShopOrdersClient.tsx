@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setOrderPrice, updateOrderStatus, saveOrderNotes, recordManualPayment, getOrderMessages, sendAdminMessage, sendTelegramTest, connectTelegramReplies } from "./actions";
-import { OrderChat, type ChatMsg } from "@/components/chat/OrderChat";
+import { OrderChat, type ChatMsg, type ChatFiles } from "@/components/chat/OrderChat";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 import { PixelDialog } from "@/components/pixel/PixelDialog";
@@ -51,6 +51,10 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
       return r.ok ? { ok: true as const, message: r.message } : { ok: false as const, error: r.message };
     } catch { return { ok: false as const, error: "Gagal menghubungi server. Muat ulang halaman." }; }
   }, [order.id]);
+  const chatFiles = useMemo<ChatFiles>(() => ({
+    uploadUrl: `/api/admin/shop-orders/${order.id}/files`,
+    href: (id, dl) => `/api/shop/files/${id}${dl ? "?dl=1" : ""}`,
+  }), [order.id]);
   const waText =
     order.status === "PERTANYAAN"
       ? `Halo ${order.customerName}, pertanyaanmu di EterShop sudah dibalas. Lihat balasannya di sini:\n${link}`
@@ -117,6 +121,7 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
             title={`Chat dengan ${order.customerName}`}
             load={loadChat}
             send={sendChat}
+            files={chatFiles}
             intervalMs={4000}
             emptyHint="Belum ada pesan. Pesan pembeli juga masuk ke Telegram, dan bisa kamu balas dari sana."
           />

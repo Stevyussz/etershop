@@ -17,11 +17,16 @@ export interface ChatMessage {
   body: string;
   createdAt: string;
   viaTelegram: boolean;
+  file?: { id: string; name: string; mime: string; size: number } | null;
 }
 
-const toClient = (m: { id: string; sender: string; body: string; createdAt: Date; viaTelegram: boolean }): ChatMessage => ({
+type Row = { id: string; sender: string; body: string; createdAt: Date; viaTelegram: boolean; fileId?: string | null; fileName?: string | null; fileMime?: string | null; fileSize?: number | null };
+const toClient = (m: Row): ChatMessage => ({
   id: m.id, sender: m.sender === "ADMIN" ? "ADMIN" : "BUYER", body: m.body, createdAt: m.createdAt.toISOString(), viaTelegram: m.viaTelegram,
+  file: m.fileId ? { id: m.fileId, name: m.fileName ?? "file", mime: m.fileMime ?? "application/octet-stream", size: m.fileSize ?? 0 } : null,
 });
+type FileMeta = { id: string; name: string; mime: string; size: number };
+const fileData = (f?: FileMeta) => (f ? { fileId: f.id, fileName: f.name, fileMime: f.mime, fileSize: f.size } : {});
 
 export function cleanBody(raw: unknown) {
   return String(raw ?? "").replace(/\r\n/g, "\n").trim().slice(0, MAX_MESSAGE_LENGTH);
@@ -38,13 +43,14 @@ export async function listMessages(orderId: string, markReadFor: "BUYER" | "ADMI
   return rows.map(toClient);
 }
 
-export async function postBuyerMessage(order: { id: string; code: string; customerName: string }, body: string) {
-  const msg = await prisma.shopMessage.create({ data: { orderId: order.id, sender: "BUYER", body } });
+export async function postBuyerMessage(order: { id: string; code: string; customerName: string }, body: string, file?: FileMeta) {
+  const msg = await prisma.shopMessage.create({ data: { orderId: order.id, sender: "BUYER", body, ...fileData(file) } });
   await notifyAdmin(
     [
       `💬 <b>Pesan dari ${escapeHtml(order.customerName)}</b> · ${order.code}`,
       "",
-      escapeHtml(body),
+      file ? `📎 <b>${escapeHtml(file.name)}</b> (${Math.max(1, Math.round(file.size / 1024))} KB), buka di admin untuk melihat` : null,
+      body ? escapeHtml(body) : null,
       "",
       "<i>Reply pesan ini untuk membalas langsung ke pembeli.</i>",
     ],
@@ -53,13 +59,13 @@ export async function postBuyerMessage(order: { id: string; code: string; custom
   return toClient(msg);
 }
 
-export async function postAdminMessage(orderId: string, body: string, viaTelegram = false) {
-  const msg = await prisma.shopMessage.create({ data: { orderId, sender: "ADMIN", body, viaTelegram, readByAdmin: true } });
+export async function postAdminMessage(orderId: string, body: string, viaTelegram = false, file?: FileMeta) {
+  const msg = await prisma.shopMessage.create({ data: { orderId, sender: "ADMIN", body, viaTelegram, readByAdmin: true, ...fileData(file) } });
   // Email the buyer, at most once every 10 minutes per order
   const order = await prisma.shopOrder.findUnique({ where: { id: orderId } });
   if (order?.email && (!order.lastChatEmailAt || Date.now() - order.lastChatEmailAt.getTime() > 10 * 60 * 1000)) {
     await prisma.shopOrder.update({ where: { id: orderId }, data: { lastChatEmailAt: new Date() } });
-    await emailAdminReplied(order, body);
+    await emailAdminReplied(order, body || (file ? `Admin mengirim file: ${file.name}` : ""));
   }
   return toClient(msg);
 }
