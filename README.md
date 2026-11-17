@@ -61,11 +61,9 @@ Isi variabel berikut:
 DATABASE_URL="mongodb+srv://..."
 DIGIFLAZZ_USERNAME="username_dari_digiflazz"
 DIGIFLAZZ_API_KEY="api_key_production_digiflazz"
+# QRIS dibuat lewat Core API di server: cukup Server Key (Client Key tidak dipakai)
 MIDTRANS_SERVER_KEY="your_midtrans_server_key"
-MIDTRANS_CLIENT_KEY="your_midtrans_client_key"
 MIDTRANS_IS_PRODUCTION="false"
-NEXT_PUBLIC_MIDTRANS_ENV="sandbox"
-NEXT_PUBLIC_MIDTRANS_CLIENT_KEY="your_midtrans_client_key"
 ADMIN_PASSWORD="GantiDenganPasswordKuat!"
 ```
 
@@ -157,7 +155,7 @@ Pelanggan pilih nominal
 1. Push ke GitHub (repo ini)
 2. Import project di [vercel.com](https://vercel.com)
 3. Tambahkan semua Environment Variables dari `.env`
-4. Set `MIDTRANS_IS_PRODUCTION=true` dan `NEXT_PUBLIC_MIDTRANS_ENV=production`
+4. Set `MIDTRANS_IS_PRODUCTION=true`, pakai Server Key production (`Mid-server-...`), dan aktifkan channel QRIS di dashboard Midtrans Production
 5. Deploy — Selesai!
 
 > **Webhook Midtrans**: Set URL notifikasi ke `https://domainanda.com/api/midtrans-webhook`
