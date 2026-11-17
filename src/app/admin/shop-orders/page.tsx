@@ -11,7 +11,7 @@ export default async function ShopOrdersPage(props: { searchParams: Promise<{ o?
   try {
     const rows = await prisma.shopOrder.findMany({ orderBy: { createdAt: "desc" }, take: 300, include: { payments: { orderBy: { createdAt: "asc" } }, _count: { select: { messages: { where: { sender: "BUYER", readByAdmin: false } } } } } });
     orders = rows.map((r) => ({
-      id: r.id, code: r.code, accessToken: r.accessToken, customerName: r.customerName, whatsapp: r.whatsapp, discord: r.discord,
+      id: r.id, code: r.code, accessToken: r.accessToken, customerName: r.customerName, whatsapp: r.whatsapp, discord: r.discord, email: r.email,
       note: r.note, items: parseItems(r.itemsJson), subtotal: r.subtotal, totalPrice: r.totalPrice, paidAmount: r.paidAmount,
       paymentPlan: r.paymentPlan, status: r.status as AdminOrder["status"], adminMessage: r.adminMessage, deliveryNote: r.deliveryNote,
       createdAt: r.createdAt.toISOString(), updatedAt: r.updatedAt.toISOString(), unread: r._count.messages,

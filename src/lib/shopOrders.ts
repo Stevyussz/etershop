@@ -8,6 +8,7 @@ import prisma from "@/lib/prisma";
 import { parseVariants } from "@/lib/product";
 import { createQrisCharge, getMidtransStatus } from "@/lib/midtrans";
 import { notifyAdmin, escapeHtml } from "@/lib/telegram";
+import { emailPaymentReceived } from "@/lib/shopEmails";
 import { formatRupiah } from "@/lib/utils";
 import { allowedPlans, dpAmount, remainingOf, type PaymentMode, type PaymentPlan } from "@/lib/shopOrderStatus";
 
@@ -163,6 +164,7 @@ export async function applyPaidPayment(midtransOrderId: string, grossAmount: num
   const nextStatus = order.status === "SELESAI" || order.status === "DIBATALKAN" ? order.status : "DIPROSES";
   await prisma.shopOrder.update({ where: { id: order.id }, data: { status: nextStatus } });
   await applyStock(order.id);
+  await emailPaymentReceived(order, payment.amount);
 
   const items = parseItems(order.itemsJson);
   await notifyAdmin(

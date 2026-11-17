@@ -8,6 +8,8 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { priceItems, newOrderCode, newToken, OrderError, type OrderItem } from "@/lib/shopOrders";
 import { postBuyerMessage, cleanBody } from "@/lib/shopChat";
+import { isValidEmail } from "@/lib/email";
+import { emailQuestionReceived } from "@/lib/shopEmails";
 
 const recent = new Map<string, number[]>();
 
@@ -33,6 +35,8 @@ export async function POST(req: NextRequest) {
     const name = String(body.name ?? "").trim().slice(0, 60);
     const whatsapp = normalizeWa(String(body.whatsapp ?? ""));
     const question = cleanBody(body.question);
+    const email = String(body.email ?? "").trim().toLowerCase().slice(0, 120) || null;
+    if (email && !isValidEmail(email)) throw new OrderError("Format email tidak valid.");
     if (name.length < 2) throw new OrderError("Isi nama kamu (minimal 2 huruf).");
     if (!/^62\d{8,13}$/.test(whatsapp)) throw new OrderError("Nomor WhatsApp tidak valid. Contoh: 081234567890.");
     if (question.length < 5) throw new OrderError("Tulis pertanyaanmu dulu.");
@@ -57,7 +61,7 @@ export async function POST(req: NextRequest) {
     const token = newToken();
     const order = await prisma.shopOrder.create({
       data: {
-        code, accessToken: token, customerName: name, whatsapp, note: productTitle ? `Bertanya soal: ${productTitle} (stok habis/tidak aktif)` : null,
+        code, accessToken: token, customerName: name, whatsapp, email, note: productTitle ? `Bertanya soal: ${productTitle} (stok habis/tidak aktif)` : null,
         itemsJson: JSON.stringify(items), subtotal, totalPrice: subtotal,
         paymentPlan: "CONSULT", status: "PERTANYAAN",
       },
@@ -67,6 +71,7 @@ export async function POST(req: NextRequest) {
 
     const subject = items[0] ? `${items[0].title}${items[0].variant ? ` (${items[0].variant})` : ""}` : productTitle ?? "Pertanyaan umum";
     await postBuyerMessage(order, `[${subject}]\n${question}`);
+    await emailQuestionReceived(order);
 
     return NextResponse.json({ code, token });
   } catch (e) {

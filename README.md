@@ -193,3 +193,9 @@ Made with ❤️ by **Stevyussz**
 5. Saat pembeli mengirim chat, bot meneruskannya. **Reply** pesan itu di Telegram, balasanmu muncul di halaman pesanan pembeli.
 
 Opsional: `TELEGRAM_WEBHOOK_SECRET` (teks acak) untuk mengganti secret webhook bawaan. Setelah menggantinya, tekan lagi **Aktifkan balas dari Telegram**.
+
+### Email ke pembeli (opsional)
+Pembeli yang mengisi email di checkout atau "Tanya dulu" mendapat email saat pesanan dibuat, harga ditentukan, pembayaran masuk, admin membalas chat (maks. 1 email per 10 menit), dan pesanan selesai.
+1. Daftar di https://resend.com (gratis 3.000 email/bulan), tambahkan dan verifikasi domainmu.
+2. Isi di Vercel: `RESEND_API_KEY` dan `EMAIL_FROM` (contoh: `EterShop <halo@domainmu.com>`), lalu redeploy.
+Tanpa kedua variabel ini, email tidak dikirim dan semuanya tetap berjalan normal.

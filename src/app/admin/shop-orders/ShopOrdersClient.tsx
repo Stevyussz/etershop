@@ -11,7 +11,7 @@ import { formatRupiah, formatDate } from "@/lib/utils";
 import { STATUS_INFO, PLAN_INFO, remainingOf, type OrderStatus, type PaymentPlan } from "@/lib/shopOrderStatus";
 
 export interface AdminOrder {
-  id: string; code: string; accessToken: string; customerName: string; whatsapp: string; discord: string | null; note: string | null;
+  id: string; code: string; accessToken: string; customerName: string; whatsapp: string; discord: string | null; email?: string | null; note: string | null;
   items: { title: string; variant: string | null; unitPrice: number; qty: number }[];
   subtotal: number; totalPrice: number; paidAmount: number; paymentPlan: string; status: OrderStatus;
   adminMessage: string | null; deliveryNote: string | null; createdAt: string; updatedAt: string; unread?: number;
@@ -95,6 +95,7 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
               <p className="font-bold">{order.customerName}</p>
               <p>WA: <a className="font-semibold text-grass-d underline" href={`https://wa.me/${order.whatsapp}`} target="_blank" rel="noopener noreferrer">+{order.whatsapp}</a></p>
               {order.discord && <p>Discord: <span className="font-semibold">{order.discord}</span></p>}
+              {order.email && <p>Email: <a className="font-semibold text-grass-d underline" href={`mailto:${order.email}`}>{order.email}</a></p>}
               <a href={`https://wa.me/${order.whatsapp}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-sm mt-2 w-full"><PixelIcon name="chat" size={12} /> Kirim link ke pembeli</a>
               <button type="button" onClick={() => navigator.clipboard?.writeText(link)} className="px-btn px-btn-cream px-btn-sm w-full"><PixelIcon name="copy" size={12} /> Salin link pesanan</button>
             </section>

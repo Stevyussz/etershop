@@ -37,6 +37,7 @@ export default function CheckoutForm() {
   const [name, setName] = useState("");
   const [wa, setWa] = useState("");
   const [discord, setDiscord] = useState("");
+  const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
   const [plan, setPlan] = useState<PaymentPlan | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -51,7 +52,7 @@ export default function CheckoutForm() {
         if (raw) buyNow = JSON.parse(raw);
       }
       const profile = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
-      if (profile) { setName(profile.name || ""); setWa(profile.wa || ""); setDiscord(profile.discord || ""); }
+      if (profile) { setName(profile.name || ""); setWa(profile.wa || ""); setDiscord(profile.discord || ""); setEmail(profile.email || ""); }
     } catch {}
     if (buyNow) { setSource("buynow"); setLines([buyNow]); }
     else {
@@ -99,12 +100,12 @@ export default function CheckoutForm() {
       const res = await fetch("/api/shop/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: lines, customerName: name, whatsapp: wa, discord, note, plan }),
+        body: JSON.stringify({ items: lines, customerName: name, whatsapp: wa, discord, email, note, plan }),
       });
       const d = await res.json();
       if (!res.ok) { setError(d.error || "Gagal membuat pesanan."); setSubmitting(false); return; }
       try {
-        localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, wa, discord }));
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, wa, discord, email }));
         if (source === "buynow") sessionStorage.removeItem(BUY_NOW_KEY);
       } catch {}
       if (source === "cart") clearCart();
@@ -157,7 +158,12 @@ export default function CheckoutForm() {
                     <input id="co-wa" required inputMode="tel" value={wa} onChange={(e) => setWa(e.target.value)} autoComplete="tel" placeholder="081234567890" aria-describedby="co-wa-hint" className="px-input" />
                     <p id="co-wa-hint" className="mt-1 text-xs text-ink-2">Untuk kirim link pesanan & hasil.</p>
                   </div>
-                  <div className="sm:col-span-2">
+                  <div>
+                    <label htmlFor="co-mail" className="mb-1.5 block text-sm font-semibold">Email <span className="font-normal text-ink-2">(opsional)</span></label>
+                    <input id="co-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="kamu@gmail.com" aria-describedby="co-mail-hint" className="px-input" />
+                    <p id="co-mail-hint" className="mt-1 text-xs text-ink-2">Dapat kabar saat dibayar, dibalas admin & selesai.</p>
+                  </div>
+                  <div>
                     <label htmlFor="co-dc" className="mb-1.5 block text-sm font-semibold">Discord <span className="font-normal text-ink-2">(opsional)</span></label>
                     <input id="co-dc" value={discord} onChange={(e) => setDiscord(e.target.value)} placeholder="username" className="px-input" />
                   </div>

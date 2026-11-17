@@ -10,6 +10,7 @@ import { notifyAdmin, escapeHtml } from "@/lib/telegram";
 import { formatRupiah } from "@/lib/utils";
 import { remainingOf, type OrderStatus } from "@/lib/shopOrderStatus";
 import { applyStock, appUrl, parseItems } from "@/lib/shopOrders";
+import { emailPriceSet, emailOrderCompleted, emailPaymentReceived } from "@/lib/shopEmails";
 import { listMessages, postAdminMessage, cleanBody, telegramWebhookSecret, type ChatMessage } from "@/lib/shopChat";
 
 type Result = { ok: true; message?: string } | { ok: false; message: string };
@@ -44,7 +45,7 @@ export async function setOrderPrice(id: string, totalPrice: number, message: str
     const order = await prisma.shopOrder.findUnique({ where: { id } });
     if (!order) throw inputError("Pesanan tidak ditemukan.");
     if (order.paidAmount > total) throw inputError("Harga baru lebih kecil dari jumlah yang sudah dibayar.");
-    await prisma.shopOrder.update({
+    const priced = await prisma.shopOrder.update({
       where: { id },
       data: {
         totalPrice: total,
@@ -56,7 +57,8 @@ export async function setOrderPrice(id: string, totalPrice: number, message: str
         status: order.status === "KONSULTASI" || order.status === "PERTANYAAN" ? "MENUNGGU_BAYAR" : order.status,
       },
     });
-    return `Harga ${formatRupiah(total)} disimpan. Kirim link ke pembeli supaya bisa bayar.`;
+    await emailPriceSet(priced);
+    return `Harga ${formatRupiah(total)} disimpan.${priced.email ? " Pembeli juga dapat email." : " Kirim link ke pembeli supaya bisa bayar."}`;
   });
 }
 
@@ -66,7 +68,8 @@ export async function updateOrderStatus(id: string, status: OrderStatus): Promis
     const order = await prisma.shopOrder.findUnique({ where: { id } });
     if (!order) throw inputError("Pesanan tidak ditemukan.");
     if (status === "SELESAI" && remainingOf(order) > 0) throw inputError("Pesanan belum lunas. Minta pelunasan dulu atau catat pembayaran manual.");
-    await prisma.shopOrder.update({ where: { id }, data: { status } });
+    const changed = await prisma.shopOrder.update({ where: { id }, data: { status } });
+    if (status === "SELESAI" && order.status !== "SELESAI") await emailOrderCompleted(changed);
     return "Status pesanan diperbarui.";
   });
 }
@@ -97,6 +100,7 @@ export async function recordManualPayment(id: string, amount: number): Promise<R
       data: { paidAmount: { increment: value }, status: ["PERTANYAAN", "KONSULTASI", "MENUNGGU_BAYAR"].includes(order.status) ? "DIPROSES" : order.status },
     });
     await applyStock(id);
+    await emailPaymentReceived(updated, value);
     await notifyAdmin([`📝 Pembayaran manual dicatat ${escapeHtml(order.code)}: ${formatRupiah(value)}`, `Sisa ${formatRupiah(remainingOf(updated))}`]);
     return `Pembayaran ${formatRupiah(value)} dicatat.`;
   });

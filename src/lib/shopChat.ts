@@ -6,6 +6,7 @@ import crypto from "crypto";
 import prisma from "@/lib/prisma";
 import { notifyAdmin, escapeHtml } from "@/lib/telegram";
 import { appUrl } from "@/lib/shopOrders";
+import { emailAdminReplied } from "@/lib/shopEmails";
 
 export const MAX_MESSAGE_LENGTH = 1000;
 export const ORDER_CODE_RE = /ETR-[A-Z0-9]{6}/;
@@ -54,6 +55,12 @@ export async function postBuyerMessage(order: { id: string; code: string; custom
 
 export async function postAdminMessage(orderId: string, body: string, viaTelegram = false) {
   const msg = await prisma.shopMessage.create({ data: { orderId, sender: "ADMIN", body, viaTelegram, readByAdmin: true } });
+  // Email the buyer, at most once every 10 minutes per order
+  const order = await prisma.shopOrder.findUnique({ where: { id: orderId } });
+  if (order?.email && (!order.lastChatEmailAt || Date.now() - order.lastChatEmailAt.getTime() > 10 * 60 * 1000)) {
+    await prisma.shopOrder.update({ where: { id: orderId }, data: { lastChatEmailAt: new Date() } });
+    await emailAdminReplied(order, body);
+  }
   return toClient(msg);
 }
 

@@ -1,3 +1,5 @@
+import { isValidEmail } from "@/lib/email";
+import { emailOrderCreated } from "@/lib/shopEmails";
 /**
  * POST /api/shop/orders: creates a shop order from a cart.
  * Prices come from the database; the response returns the order code and the secret link token.
@@ -31,6 +33,8 @@ export async function POST(req: NextRequest) {
     const whatsapp = normalizeWa(String(body.whatsapp ?? ""));
     const discord = String(body.discord ?? "").trim().slice(0, 40) || null;
     const note = String(body.note ?? "").trim().slice(0, 2000) || null;
+    const email = String(body.email ?? "").trim().toLowerCase().slice(0, 120) || null;
+    if (email && !isValidEmail(email)) throw new OrderError("Format email tidak valid.");
     const plan = String(body.plan ?? "") as PaymentPlan;
 
     if (customerName.length < 2) throw new OrderError("Isi nama kamu (minimal 2 huruf).");
@@ -46,7 +50,7 @@ export async function POST(req: NextRequest) {
     const token = newToken();
     const order = await prisma.shopOrder.create({
       data: {
-        code, accessToken: token, customerName, whatsapp, discord, note,
+        code, accessToken: token, customerName, whatsapp, discord, email, note,
         itemsJson: JSON.stringify(items),
         subtotal, totalPrice: subtotal, paymentPlan: plan,
         status: plan === "CONSULT" ? "KONSULTASI" : "MENUNGGU_BAYAR",
@@ -67,6 +71,7 @@ export async function POST(req: NextRequest) {
       { text: "Buka di admin", url: `${appUrl()}/admin/shop-orders?o=${order.code}` }
     );
 
+    await emailOrderCreated(order, plan === "CONSULT");
     return NextResponse.json({ code: order.code, token, url: orderLink(order.code, token) });
   } catch (e) {
     if (e instanceof OrderError) return NextResponse.json({ error: e.message }, { status: 400 });

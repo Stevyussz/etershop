@@ -25,6 +25,7 @@ export function AskDialog({
   const uid = useId();
   const [name, setName] = useState("");
   const [wa, setWa] = useState("");
+  const [email, setEmail] = useState("");
   const [question, setQuestion] = useState("");
   const [honey, setHoney] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,7 +35,7 @@ export function AskDialog({
     if (!open) return;
     try {
       const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
-      if (p) { setName((n) => n || p.name || ""); setWa((w) => w || p.wa || ""); }
+      if (p) { setName((n) => n || p.name || ""); setWa((w) => w || p.wa || ""); setEmail((e) => e || p.email || ""); }
     } catch {}
   }, [open]);
 
@@ -47,13 +48,13 @@ export function AskDialog({
       const res = await fetch("/api/shop/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId, variantIndex: variantIndex ?? null, name, whatsapp: wa, question, website: honey }),
+        body: JSON.stringify({ productId, variantIndex: variantIndex ?? null, name, whatsapp: wa, email, question, website: honey }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) { setError(d.error || "Gagal mengirim pertanyaan."); return; }
       try {
         const prev = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}");
-        localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...prev, name, wa }));
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...prev, name, wa, ...(email ? { email } : {}) }));
       } catch {}
       saveOrderHistory({ code: d.code, token: d.token, label: `Pertanyaan: ${subject}`, status: "PERTANYAAN" });
       router.push(`/pesanan/${d.code}?t=${d.token}`);
@@ -86,6 +87,10 @@ export function AskDialog({
             <input id={`${uid}-wa`} required inputMode="tel" autoComplete="tel" placeholder="081234567890" value={wa} onChange={(e) => setWa(e.target.value)} aria-describedby={`${uid}-wa-hint`} className="px-input" />
             <p id={`${uid}-wa-hint`} className="mt-1 text-xs text-ink-2">Hanya dipakai admin kalau perlu menghubungimu.</p>
           </div>
+        </div>
+        <div>
+          <label htmlFor={`${uid}-mail`} className="mb-1 block text-sm font-semibold">Email <span className="font-normal text-ink-2">(opsional, untuk kabar balasan admin)</span></label>
+          <input id={`${uid}-mail`} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="kamu@gmail.com" className="px-input" />
         </div>
         <div>
           <label htmlFor={`${uid}-q`} className="mb-1 block text-sm font-semibold">Pertanyaan</label>

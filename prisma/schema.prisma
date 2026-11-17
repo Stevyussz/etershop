@@ -157,6 +157,8 @@ model ShopOrder {
   customerName  String
   whatsapp      String
   discord       String?
+  email         String?                      // optional, for status emails
+  lastChatEmailAt DateTime?                  // throttles 'admin replied' emails
   note          String?                      // buyer's request / brief
   itemsJson     String                       // snapshot: [{ productId, title, variant, unitPrice, qty, paymentMode }]
   subtotal      Float                        // sum of items at order time
