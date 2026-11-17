@@ -1,9 +1,11 @@
 # DESIGN.md: EterShop
 
+> Bagian dari keluarga Eterverse: prinsip bersama (Minecraft visual, Pixelify, komponen `px-*`, palet netral, gamifikasi jujur) ada di `ETERVERSE-DESIGN.md`. File ini hanya berisi hal khusus EterShop.
+
 Arah ini disusun dari brief pemilik (2026-11-16): toko bertema Minecraft, visual pixel, ada gamifikasi, terang (bukan hitam/gelap), warna dipilih dengan 3 prinsip. Pilihan warna spesifik dibuat oleh agent atas permintaan pemilik; ubah di sini kalau tidak cocok.
 
 ## Identitas
-- Produk: toko digital untuk pelajar dan gamer. Dua lini: (1) Top Up game & PPOB otomatis via QRIS, (2) produk dan jasa Minecraft (hosting, skin, addon, Realms, website, desain) yang dipesan lewat WhatsApp.
+- Produk: toko digital untuk pelajar dan gamer. Dua lini: (1) Top Up game & PPOB otomatis via QRIS, (2) produk dan jasa Minecraft (hosting, skin, addon, Realms, website, desain) yang dipesan dan dibayar lewat checkout web (QRIS, jasa bisa DP 50%), dengan chat per pesanan.
 - Kepribadian: akrab, iseng, gamer, jujur. Bukan korporat, bukan "premium futuristik".
 - Motif identitas: **potongan tanah**. Header adalah lapisan rumput dengan tetesan pixel di tepi bawah, footer adalah lapisan tanah. Konten berada di "permukaan" berwarna pasir.
 
