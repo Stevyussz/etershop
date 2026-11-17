@@ -28,14 +28,12 @@ export async function generateMetadata(props: {
     openGraph: {
       title: `${product.title} | EterShop`,
       description: product.description.substring(0, 160),
-      images: product.imageUrl ? [product.imageUrl] : ['/logo.jpg'],
       type: 'article',
     },
     twitter: {
       card: 'summary_large_image',
       title: product.title,
       description: product.description.substring(0, 160),
-      images: product.imageUrl ? [product.imageUrl] : ['/logo.jpg'],
     }
   }
 }
