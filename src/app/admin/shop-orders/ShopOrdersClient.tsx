@@ -43,12 +43,12 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
   const link = `${appUrl}/pesanan/${order.code}?t=${order.accessToken}`;
 
   const loadChat = useCallback(async (): Promise<ChatMsg[] | null> => {
-    try { const r = await getOrderMessages(order.id); return r.ok ? r.messages : null; } catch { return null; }
+    try { const r = await getOrderMessages(order.id); return r.ok ? (r.data ?? null) : null; } catch { return null; }
   }, [order.id]);
   const sendChat = useCallback(async (body: string) => {
     try {
       const r = await sendAdminMessage(order.id, body);
-      return r.ok ? { ok: true as const, message: r.message } : { ok: false as const, error: r.message };
+      return r.ok && r.data ? { ok: true as const, message: r.data } : { ok: false as const, error: r.message };
     } catch { return { ok: false as const, error: "Gagal menghubungi server. Muat ulang halaman." }; }
   }, [order.id]);
   const chatFiles = useMemo<ChatFiles>(() => ({
@@ -162,7 +162,7 @@ function OrderDetail({ order, appUrl, onClose, onDone }: { order: AdminOrder; ap
                 </button>
               ))}
             </div>
-            <p className="text-xs text-ink-2">Pakai "Menunggu pelunasan" saat jasa DP sudah jadi. "Selesai" hanya bisa kalau sudah lunas.</p>
+            <p className="text-xs text-ink-2">Pakai &ldquo;Menunggu pelunasan&rdquo; saat jasa DP sudah jadi. &ldquo;Selesai&rdquo; hanya bisa kalau sudah lunas.</p>
           </section>
 
           <section className="space-y-3">

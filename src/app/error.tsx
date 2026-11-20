@@ -22,7 +22,7 @@ export default function StoreError({ error, reset }: { error: Error & { digest?:
         {error.digest && <p className="mt-3 font-mono text-xs text-ink-2">Kode: {error.digest}</p>}
         <div className="mt-6 flex flex-wrap justify-center gap-4">
           <button type="button" onClick={reset} className="px-btn"><PixelIcon name="refresh" size={14} /> Coba lagi</button>
-          <Link href="/topup/track" className="px-btn px-btn-cream"><PixelIcon name="map" size={14} /> Lacak pesanan</Link>
+          <Link href="/lacak" className="px-btn px-btn-cream"><PixelIcon name="map" size={14} /> Lacak pesanan</Link>
           <Link href="/" className="px-btn px-btn-cream"><PixelIcon name="home" size={14} /> Beranda</Link>
         </div>
       </section>

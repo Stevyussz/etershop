@@ -12,11 +12,10 @@ import Link from "next/link";
 import { track } from "@/lib/track";
 import { QrisBody } from "@/components/payment/QrisBody";
 import { useRouter } from "next/navigation";
-import { formatRupiah, slugifyBrand } from "@/lib/utils";
-// @ts-ignore
+import { errorMessage, formatRupiah, slugifyBrand } from "@/lib/utils";
+import { SUPPORT_EMAIL, waLink } from "@/lib/site";
 import type { TopupProduct, GameConfig } from "@prisma/client";
-import { validateVoucher } from "@/app/admin/vouchers/voucher-actions";
-import { validateNickname } from "./validator-actions";
+import { checkTopupVoucher, validateNickname } from "./validator-actions";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite, type SpriteName } from "@/components/pixel/PixelArt";
 import { PixelDialog } from "@/components/pixel/PixelDialog";
@@ -31,6 +30,7 @@ interface CheckoutClientProps {
   products: TopupProduct[];
   brand: string;
   config?: GameConfig | null;
+  lockedSkus?: string[];
 }
 
 interface QrisData {
@@ -213,8 +213,9 @@ function StepHeader({ n, title, done, hint }: { n: number; title: string; done: 
 // ─────────────────────────────────────────────
 // MAIN COMPONENT
 // ─────────────────────────────────────────────
-export default function CheckoutClient({ products, brand, config }: CheckoutClientProps) {
+export default function CheckoutClient({ products, brand, config, lockedSkus }: CheckoutClientProps) {
   const router = useRouter();
+  const lockedSkuSet = useMemo(() => new Set(lockedSkus ?? []), [lockedSkus]);
 
   const category = products[0]?.category || "Games";
   const isGame = category === "Games";
@@ -328,8 +329,8 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
       track("topup_checkout", { value: data.amount });
       if (data.snapUrl && !data.qrString) { window.location.assign(data.snapUrl); return; } // Midtrans payment page fallback
       setQrisData({ orderId: data.orderId, qrString: data.qrString, qrImageUrl: data.qrImageUrl, expiredAt: data.expiredAt, amount: data.amount });
-    } catch (e: any) {
-      const msg = e.message || "Gagal memproses transaksi. Silakan coba lagi.";
+    } catch (e: unknown) {
+      const msg = errorMessage(e, "Gagal memproses transaksi. Silakan coba lagi.");
       setCheckoutError(msg);
       achievement({ title: "Pesanan gagal dibuat", detail: msg, tone: "error" });
     } finally {
@@ -352,7 +353,7 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
     if (!selectedProduct) return setVoucherError("Pilih nominal dulu, baru pasang voucher.");
     setIsVoucherLoading(true);
     try {
-      const res = await validateVoucher(voucherCode.trim(), selectedProduct.price);
+      const res = await checkTopupVoucher(voucherCode.trim(), selectedProduct.price);
       if (res.success) {
         setVoucherDiscount(res.discount || 0);
         setIsVoucherApplied(true);
@@ -522,18 +523,23 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
                   <div role="group" aria-label={label} className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                     {items.map((p: TopupProduct) => {
                       const isSelected = selectedSku === p.sku;
+                      const isLocked = !p.isGangguan && lockedSkuSet.has(p.sku);
+                      const isUnavailable = p.isGangguan || isLocked;
                       const flash = p.isFlashSale && p.flashSalePrice;
                       return (
                         <button
                           key={p.sku}
                           type="button"
-                          onClick={() => { if (!p.isGangguan) { setSelectedSku(p.sku); setVoucherDiscount(0); setIsVoucherApplied(false); setFormError(null); } }}
-                          disabled={p.isGangguan}
+                          onClick={() => { if (!isUnavailable) { setSelectedSku(p.sku); setVoucherDiscount(0); setIsVoucherApplied(false); setFormError(null); } }}
+                          disabled={isUnavailable}
                           aria-pressed={isSelected}
-                          className="px-slot hover-bob relative flex min-h-[112px] flex-col items-center justify-center gap-1.5 p-3 pt-4 text-center"
+                          className={`px-slot hover-bob relative flex min-h-[112px] flex-col items-center justify-center gap-1.5 p-3 pt-4 text-center ${
+                            isLocked ? "opacity-65 cursor-not-allowed" : ""
+                          }`}
                         >
                           {p.isGangguan && <span className="px-chip absolute left-1.5 top-1.5 bg-redstone-l text-redstone">Gangguan</span>}
-                          {flash && !p.isGangguan && <span className="px-chip absolute left-1.5 top-1.5 bg-redstone text-white"><PixelIcon name="fire" size={9} /> Promo</span>}
+                          {isLocked && <span className="px-chip absolute left-1.5 top-1.5 bg-slot text-ink-2">Belum tersedia</span>}
+                          {flash && !isUnavailable && <span className="px-chip absolute left-1.5 top-1.5 bg-redstone text-white"><PixelIcon name="fire" size={9} /> Promo</span>}
                           <span className="bob-target"><Sprite name={sprite} size={28} /></span>
                           <span className="text-sm font-bold leading-tight">{shortName(p.name)}</span>
                           {flash ? (
@@ -550,6 +556,23 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
                   </div>
                 </div>
               ))}
+
+              {lockedSkuSet.size > 0 && (
+                <div className="px-flat mt-6 flex flex-col gap-3 bg-gold-l p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="text-sm">
+                    <p className="font-bold text-ink">Butuh nominal lebih besar yang sedang belum tersedia?</p>
+                    <p className="text-xs text-ink-2">Chat admin via WhatsApp agar langsung dibantu proses manual.</p>
+                  </div>
+                  <a
+                    href={waLink(`Halo Admin EterShop, saya ingin top up ${meta.title} nominal besar yang sedang belum tersedia di web.`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-btn px-btn-sm shrink-0"
+                  >
+                    <PixelIcon name="chat" size={14} /> Chat Admin
+                  </a>
+                </div>
+              )}
             </section>
           </div>
 
@@ -627,7 +650,7 @@ export default function CheckoutClient({ products, brand, config }: CheckoutClie
                   Dengan membayar, kamu menyetujui{" "}
                   <Link href="/terms#pembayaran" className="font-semibold text-ink underline underline-offset-2">Syarat & Ketentuan</Link>.
                   Item umumnya terkirim 5 detik sampai 5 menit. Lebih dari itu, hubungi{" "}
-                  <a href="mailto:cs.etershop@proton.me" className="font-semibold text-ink underline underline-offset-2">cs.etershop@proton.me</a>.
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-ink underline underline-offset-2">{SUPPORT_EMAIL}</a>.
                 </p>
               </section>
             </div>

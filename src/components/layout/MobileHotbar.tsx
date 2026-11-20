@@ -9,7 +9,7 @@ const SLOTS: { href: string; label: string; icon: PixelIconName }[] = [
   { href: '/', label: 'Beranda', icon: 'home' },
   { href: '/topup', label: 'Top Up', icon: 'bolt' },
   { href: '/shop', label: 'Toko', icon: 'pickaxe' },
-  { href: '/topup/track', label: 'Lacak', icon: 'map' },
+  { href: '/lacak', label: 'Lacak', icon: 'map' },
   { href: '/wishlist', label: 'Wishlist', icon: 'heart' },
 ]
 

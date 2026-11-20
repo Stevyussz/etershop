@@ -4,11 +4,13 @@ import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCartStore } from '@/lib/store'
-import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetDescription, SheetClose } from '@/components/ui/sheet'
+import { PixelDrawer } from '@/components/pixel/PixelDrawer'
+import { CrossSellShelf } from '@/components/cart/CrossSellShelf'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite } from '@/components/pixel/PixelArt'
 import { formatRupiah } from '@/lib/utils'
 import { useMounted } from '@/lib/useMounted'
+import { waLink } from '@/lib/site'
 
 export function CartSheet() {
   const { items, removeItem, updateQuantity, clearCart, totalPrice } = useCartStore()
@@ -27,38 +29,55 @@ export function CartSheet() {
       `Halo EterShop! Saya ingin memesan:\n\n${orderLines}\n\n` +
       `*Total: ${formatRupiah(subtotal)}*\n\n` +
       `Mohon info metode pembayarannya. Terima kasih!`
-    window.open(`https://wa.me/6285175224481?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+    window.open(waLink(message), '_blank', 'noopener')
   }
 
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetTrigger
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
         aria-label={`Keranjang, ${itemCount} item`}
+        aria-expanded={isOpen}
         className="px-btn px-btn-gold px-btn-icon relative"
       >
         <PixelIcon name="cart" size={20} />
         {itemCount > 0 && (
-          <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center bg-redstone px-1 font-sans text-xs font-bold text-white" style={{ boxShadow: '0 0 0 2px #2E2216' }}>
+          <span
+            className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center bg-redstone px-1 font-sans text-xs font-bold text-white"
+            style={{ boxShadow: '0 0 0 2px #2E2216' }}
+          >
             {itemCount}
           </span>
         )}
-      </SheetTrigger>
+      </button>
 
-      <SheetContent
-        showCloseButton={false}
-        className="flex w-full flex-col gap-0 border-l-[3px] border-ink bg-cream p-0 text-ink sm:max-w-md"
+      <PixelDrawer
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        labelledBy="cart-title"
+        describedBy="cart-desc"
       >
         <div className="grass-top flex items-center justify-between gap-3 px-5 py-3 text-white">
           <div className="flex items-center gap-3">
             <Sprite name="chest" size={28} />
-            <SheetTitle className="font-pixel text-xl text-white">Keranjang</SheetTitle>
-            {itemCount > 0 && <span className="px-chip bg-gold-l font-sans font-bold">{itemCount} item</span>}
+            <h2 id="cart-title" className="font-pixel text-xl text-white">Keranjang</h2>
+            {itemCount > 0 && (
+              <span className="px-chip bg-gold-l font-sans font-bold text-ink">{itemCount} item</span>
+            )}
           </div>
-          <SheetClose aria-label="Tutup keranjang" className="grid h-11 w-11 place-items-center text-white hover:text-gold">
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            aria-label="Tutup keranjang"
+            className="grid h-11 w-11 place-items-center text-white hover:text-gold"
+          >
             <PixelIcon name="close" size={14} />
-          </SheetClose>
+          </button>
         </div>
-        <SheetDescription className="sr-only">Daftar produk Minecraft dan jasa di keranjang kamu. Checkout lewat WhatsApp admin.</SheetDescription>
+        <p id="cart-desc" className="sr-only">
+          Daftar produk Minecraft dan jasa di keranjang kamu. Checkout QRIS langsung di web atau lewat WhatsApp.
+        </p>
 
         <div className="flex-1 overflow-y-auto px-5 pb-4 pt-8">
           {items.length === 0 ? (
@@ -68,9 +87,9 @@ export function CartSheet() {
                 <p className="font-pixel text-xl">Keranjang masih kosong</p>
                 <p className="mt-1 text-sm text-ink-2">Isi dengan skin, hosting, atau addon dari Toko Minecraft.</p>
               </div>
-              <SheetClose render={<Link href="/shop" />} className="px-btn mt-2">
+              <Link href="/shop" onClick={() => setIsOpen(false)} className="px-btn mt-2">
                 <PixelIcon name="pickaxe" size={16} /> Buka Toko Minecraft
-              </SheetClose>
+              </Link>
             </div>
           ) : (
             <ul className="space-y-6">
@@ -96,7 +115,9 @@ export function CartSheet() {
                       >
                         <PixelIcon name="minus" size={12} />
                       </button>
-                      <span className="w-6 text-center font-sans font-extrabold text-lg tabular" aria-label={`Jumlah ${item.quantity}`}>{item.quantity}</span>
+                      <span className="w-6 text-center font-sans font-extrabold text-lg tabular" aria-label={`Jumlah ${item.quantity}`}>
+                        {item.quantity}
+                      </span>
                       <button
                         type="button"
                         onClick={() => updateQuantity(item.id, item.quantity + 1)}
@@ -119,6 +140,13 @@ export function CartSheet() {
               ))}
             </ul>
           )}
+          {items.length > 0 && (
+            <CrossSellShelf
+              excludeIds={items.map((i) => i.id.split('__')[0])}
+              onNavigate={() => setIsOpen(false)}
+              compact
+            />
+          )}
         </div>
 
         {items.length > 0 && (
@@ -131,9 +159,9 @@ export function CartSheet() {
                 <dd className="font-sans font-extrabold text-2xl text-ink tabular">{formatRupiah(subtotal)}</dd>
               </div>
             </dl>
-            <SheetClose render={<Link href="/checkout" />} className="px-btn w-full text-lg">
+            <Link href="/checkout" onClick={() => setIsOpen(false)} className="px-btn w-full text-lg">
               <PixelIcon name="qr" size={18} /> Checkout
-            </SheetClose>
+            </Link>
             <p className="text-center text-xs text-ink-2">
               Bayar QRIS di website. Untuk jasa bisa DP 50% atau konsultasi dulu.
             </p>
@@ -145,7 +173,7 @@ export function CartSheet() {
             </button>
           </div>
         )}
-      </SheetContent>
-    </Sheet>
+      </PixelDrawer>
+    </>
   )
 }

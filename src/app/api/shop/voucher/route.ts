@@ -4,15 +4,15 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { priceItems, OrderError, shopVoucherDiscount } from "@/lib/shopOrders";
+import { clientIp, createRateLimiter } from "@/lib/rateLimit";
 
-const hits = new Map<string, number[]>();
+const voucherLimiter = createRateLimiter({ windowMs: 5 * 60 * 1000, max: 15 });
 
 export async function POST(req: NextRequest) {
-  const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
-  const now = Date.now();
-  const list = (hits.get(ip) ?? []).filter((t) => now - t < 5 * 60 * 1000);
-  if (list.length >= 15) return NextResponse.json({ error: "Terlalu banyak percobaan. Tunggu sebentar ya." }, { status: 429 });
-  list.push(now); hits.set(ip, list);
+  const ip = clientIp(req);
+  if (!voucherLimiter.consume(ip)) {
+    return NextResponse.json({ error: "Terlalu banyak percobaan. Tunggu sebentar ya." }, { status: 429 });
+  }
   try {
     const body = await req.json().catch(() => null);
     const code = String(body?.code ?? "").trim().slice(0, 30);

@@ -83,9 +83,9 @@ function ReviewCard({ code, token, item, saved, onSaved }: { code: string; token
 }
 
 export function OrderReviews({ code, token, items }: { code: string; token: string; items: Item[] }) {
-  const [saved, setSaved] = useState<Saved[] | null>(null);
+  const [saved, setSaved] = useState<Saved[] | null>(() => (token === "preview" ? [] : null));
   useEffect(() => {
-    if (token === "preview") { setSaved([]); return; }
+    if (token === "preview") return;
     fetch(`/api/shop/orders/${code}/review?t=${token}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { reviews: [] }))
       .then((d) => setSaved(d.reviews ?? []))

@@ -5,11 +5,13 @@ import type { Stats } from "@/lib/analytics";
 
 export const dynamic = "force-dynamic";
 
+const PREVIEW_ANCHOR = Date.UTC(2026, 10, 20);
+
 export default function AnalyticsPreview() {
   if (process.env.ENABLE_MOCKUPS !== "1") notFound();
   const daily = Array.from({ length: 30 }, (_, i) => {
     const v = Math.round(40 + 25 * Math.sin(i / 3) + i * 2 + (i % 7 === 5 ? 40 : 0));
-    return { day: new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10), visitors: v, views: v * 3 };
+    return { day: new Date(PREVIEW_ANCHOR - (29 - i) * 86400000).toISOString().slice(0, 10), visitors: v, views: v * 3 };
   });
   const s: Stats = {
     days: 30, visitors: 1840, pageviews: 6120, daily,

@@ -1,6 +1,6 @@
 /**
  * @file src/app/admin/vouchers/voucher-actions.ts
- * @description Server Actions for managing promotional vouchers.
+ * @description Strictly admin-only Server Actions for managing promotional vouchers.
  */
 
 "use server";
@@ -8,136 +8,128 @@
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { verifyAdmin } from "@/lib/auth";
+import { runAdminAction, AdminInputError, type ActionResult } from "@/lib/adminAction";
 
-/** Fetches all vouchers sorted by creation date, serialized for Client Components */
-export async function getVouchers() {
+export interface SerializedVoucher {
+  id: string;
+  code: string;
+  discountType: string;
+  discountValue: number;
+  minPurchase: number;
+  maxDiscount: number | null;
+  usageLimit: number;
+  usedCount: number;
+  isActive: boolean;
+  expiryDate: string | null;
+  scope: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VoucherInput {
+  id?: string;
+  code?: string;
+  discountType?: string;
+  discountValue?: number;
+  minPurchase?: number;
+  maxDiscount?: number | null;
+  usageLimit?: number;
+  isActive?: boolean;
+  expiryDate?: string | Date | null;
+  scope?: string;
+}
+
+export async function getVouchers(): Promise<SerializedVoucher[]> {
   try {
     await verifyAdmin();
     const vouchers = await prisma.voucher.findMany({
-      orderBy: { createdAt: "desc" }
+      orderBy: { createdAt: "desc" },
     });
-    // Serialize to prevent Next.js Server Component date passing errors
-    return JSON.parse(JSON.stringify(vouchers));
+    return vouchers.map((v) => ({
+      id: v.id,
+      code: v.code,
+      discountType: v.discountType,
+      discountValue: v.discountValue,
+      minPurchase: v.minPurchase,
+      maxDiscount: v.maxDiscount,
+      usageLimit: v.usageLimit,
+      usedCount: v.usedCount,
+      isActive: v.isActive,
+      expiryDate: v.expiryDate ? v.expiryDate.toISOString() : null,
+      scope: v.scope ?? "TOPUP",
+      createdAt: v.createdAt.toISOString(),
+      updatedAt: v.updatedAt.toISOString(),
+    }));
   } catch (error) {
     console.error("[VoucherActions] Fetch failed:", error);
     return [];
   }
 }
 
-/** Creates or updates a voucher */
-export async function upsertVoucher(data: any) {
-  try {
-    await verifyAdmin();
-    const { id, createdAt, updatedAt, ...rest } = data;
-    
-    // Auto-trim and uppercase code to prevent whitespace mismatch bugs
-    if (rest.code) {
-      rest.code = rest.code.trim().toUpperCase();
+export async function upsertVoucher(input: VoucherInput): Promise<ActionResult> {
+  return runAdminAction("VoucherActions", async () => {
+    const code = (input.code ?? "").trim().toUpperCase().slice(0, 30);
+    if (!code) throw new AdminInputError("Kode voucher wajib diisi.");
+
+    const discountType = input.discountType === "PERCENT" ? "PERCENT" : "FIXED";
+    const discountValue = Number(input.discountValue);
+    if (!Number.isFinite(discountValue) || discountValue <= 0) {
+      throw new AdminInputError("Nilai potongan harus lebih dari 0.");
     }
-    
-    // Handle specific type conversions
-    rest.scope = ["TOPUP", "SHOP", "ALL"].includes(rest.scope) ? rest.scope : "TOPUP";
-    rest.discountValue = Number(rest.discountValue) || 0;
-    rest.minPurchase = Number(rest.minPurchase) || 0;
-    rest.usageLimit = Number(rest.usageLimit);
-    if (isNaN(rest.usageLimit)) rest.usageLimit = -1;
-    
-    // Handle nullable maxDiscount
-    if (rest.discountType === "PERCENT" && rest.maxDiscount) {
-      rest.maxDiscount = Number(rest.maxDiscount) || null;
-    } else {
-      rest.maxDiscount = null;
+    if (discountType === "PERCENT" && discountValue > 100) {
+      throw new AdminInputError("Potongan persentase maksimal 100%.");
     }
 
-    // Handle expiryDate conversion
-    if (rest.expiryDate) {
-      rest.expiryDate = new Date(rest.expiryDate);
-    } else {
-      rest.expiryDate = null;
+    const minPurchase = Math.max(0, Number(input.minPurchase) || 0);
+    const rawLimit = Number(input.usageLimit);
+    const usageLimit = Number.isFinite(rawLimit) ? Math.trunc(rawLimit) : -1;
+    if (usageLimit < -1) throw new AdminInputError("Kuota pakai minimal -1 (tidak terbatas).");
+
+    const maxDiscount =
+      discountType === "PERCENT" && input.maxDiscount && Number(input.maxDiscount) > 0
+        ? Math.floor(Number(input.maxDiscount))
+        : null;
+
+    let expiryDate: Date | null = null;
+    if (input.expiryDate) {
+      const parsed = new Date(input.expiryDate);
+      if (!Number.isFinite(parsed.getTime())) throw new AdminInputError("Tanggal kadaluarsa tidak valid.");
+      expiryDate = parsed;
     }
 
-    if (id) {
-      await prisma.voucher.update({ where: { id }, data: rest });
+    const scope = ["TOPUP", "SHOP", "ALL"].includes(String(input.scope)) ? String(input.scope) : "TOPUP";
+    const isActive = input.isActive !== false;
+
+    const payload = {
+      code,
+      discountType,
+      discountValue,
+      minPurchase,
+      maxDiscount,
+      usageLimit,
+      scope,
+      isActive,
+      expiryDate,
+    };
+
+    if (input.id) {
+      await prisma.voucher.update({ where: { id: input.id }, data: payload });
     } else {
-      // Prevent duplicate code creation
-      const existing = await prisma.voucher.findUnique({ where: { code: rest.code } });
-      if (existing) {
-        return { success: false, message: "Kode voucher sudah digunakan!" };
-      }
-      await prisma.voucher.create({ data: rest });
+      const existing = await prisma.voucher.findUnique({ where: { code } });
+      if (existing) throw new AdminInputError("Kode voucher sudah digunakan!");
+      await prisma.voucher.create({ data: payload });
     }
-    
+
     revalidatePath("/admin/vouchers");
     revalidatePath("/topup");
-    return { success: true };
-  } catch (error: any) {
-    console.error("[VoucherActions] Upsert failed:", error);
-    return { success: false, message: error.message };
-  }
+    return input.id ? "Voucher diperbarui." : "Voucher baru dibuat.";
+  });
 }
 
-/** Deletes a voucher */
-export async function deleteVoucher(id: string) {
-  try {
-    await verifyAdmin();
+export async function deleteVoucher(id: string): Promise<ActionResult> {
+  return runAdminAction("VoucherActions", async () => {
     await prisma.voucher.delete({ where: { id } });
     revalidatePath("/admin/vouchers");
-    return { success: true };
-  } catch (error: any) {
-    console.error("[VoucherActions] Delete failed:", error);
-    return { success: false, message: error.message };
-  }
-}
-
-/** Validates a voucher code on the storefront */
-export async function validateVoucher(code: string, amount: number, scope: "TOPUP" | "SHOP" = "TOPUP") {
-  try {
-    if (!code || !code.trim()) return { success: false, message: "Kode kosong." };
-    
-    const cleanCode = code.trim().toUpperCase();
-    
-    const voucher = await prisma.voucher.findFirst({
-      where: { code: cleanCode, isActive: true }
-    });
-
-    if (!voucher) return { success: false, message: "Kode voucher tidak valid atau sudah nonaktif." };
-    const vScope = voucher.scope || "TOPUP";
-    if (vScope !== "ALL" && vScope !== scope) {
-      return { success: false, message: scope === "SHOP" ? "Voucher ini khusus untuk Top Up." : "Voucher ini khusus untuk Toko Minecraft." };
-    }
-
-    // Expiry check
-    if (voucher.expiryDate && new Date(voucher.expiryDate).getTime() < new Date().getTime()) {
-      return { success: false, message: "Kode voucher sudah kadaluarsa." };
-    }
-
-    // Usage limit check (-1 is unlimited)
-    if (voucher.usageLimit !== -1 && voucher.usedCount >= voucher.usageLimit) {
-      return { success: false, message: "Kuota voucher sudah habis." };
-    }
-
-    // Min purchase check
-    if (amount < voucher.minPurchase) {
-      return { success: false, message: `Minimal pembelian Rp ${voucher.minPurchase.toLocaleString()} untuk voucher ini.` };
-    }
-
-    // Calculate discount
-    let discount = 0;
-    if (voucher.discountType === "PERCENT") {
-      discount = (amount * voucher.discountValue) / 100;
-      if (voucher.maxDiscount && voucher.maxDiscount > 0) {
-        discount = Math.min(discount, voucher.maxDiscount);
-      }
-    } else {
-      discount = voucher.discountValue;
-    }
-
-    // Don't discount more than the product price
-    discount = Math.floor(Math.min(discount, amount));
-
-    return { success: true, discount, voucherId: voucher.id };
-  } catch (error: any) {
-    console.error("[VoucherActions] Validate error:", error);
-    return { success: false, message: "Terjadi kesalahan sistem saat validasi." };
-  }
+    return "Voucher dihapus.";
+  });
 }

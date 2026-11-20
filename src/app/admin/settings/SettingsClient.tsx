@@ -1,643 +1,593 @@
 "use client";
 
-import { useState, useRef, useTransition } from "react";
-import {
-  Settings, Bell, Save, Moon, Zap, Clock, Info, ToggleRight,
-  Image as ImageIcon, Link as LinkIcon, Plus, Trash2, GripVertical,
-  CheckCircle2, AlertCircle, Monitor, Sparkles, Tag, Eye, EyeOff,
-  ChevronUp, ChevronDown, ExternalLink, Megaphone,
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { updateSiteSettings } from "../actions";
+import { formatRupiah } from "@/lib/utils";
+import { PixelIcon } from "@/components/pixel/PixelIcon";
 
-// ── Types ──────────────────────────────────────────────
-interface BannerItem {
+export interface AdminSiteSettings {
+  popupImageUrl: string | null;
+  popupLink: string | null;
+  popupActive: boolean;
+  ramadhanMode: boolean;
+  countdownEnd: string | null;
+  showLiveSales: boolean;
+  bannerItemsJson: string | null;
+  promoBarTextsJson: string | null;
+  promoBarTone: string | null;
+  promoBarLink: string | null;
+  promoBarEndsAt: string | null;
+  topupBalanceLock: boolean;
+  topupBalanceBuffer: number;
+}
+
+export interface BannerItem {
   id: string;
-  image: string;
-  label: string;
   title: string;
-  subtitle: string;
-  link: string;
+  subtitle?: string;
+  badge?: string;
+  imageUrl?: string;
+  link?: string;
+  ctaText?: string;
   gradient: string;
 }
 
 const GRADIENT_OPTIONS = [
-  { label: "Biru — Indigo", value: " " },
-  { label: "Merah — Mawar", value: " " },
-  { label: "Oranye — Kuning", value: " " },
-  { label: "Ungu — Violet", value: " " },
-  { label: "Tosca — Hijau", value: " " },
-  { label: "Hitam — Abu", value: " " },
-];
+  { value: "grass", label: "Hijau Rumput", preview: "bg-grass-d text-white" },
+  { value: "gold", label: "Emas", preview: "bg-gold-l text-gold-d" },
+  { value: "diamond", label: "Biru Berlian", preview: "bg-[#DDF0F7] text-diamond-d" },
+  { value: "dirt", label: "Krem / Tanah", preview: "bg-slot text-ink" },
+  { value: "redstone", label: "Redstone", preview: "bg-redstone-l text-redstone" },
+] as const;
 
-function uid() {
-  return Math.random().toString(36).slice(2, 9);
+function toDateTimeLocal(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-// ── Toast ──────────────────────────────────────────────
-function SaveToast({ type, msg }: { type: "success" | "error"; msg: string }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 50, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 50, scale: 0.9 }}
-      className={`fixed bottom-6 right-6 z-[200] flex items-center gap-3 px-5 py-4 rounded-2xl border text-sm font-bold ${
-        type === "success"
-          ? "bg-[#E8F5DF] border-grass text-grass-d"
-          : "bg-redstone-l border-redstone text-redstone"
-      } `}
-    >
-      {type === "success" ? <CheckCircle2 className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
-      {msg}
-    </motion.div>
-  );
+function parseJsonArray<T>(raw: string | null, fallback: T[]): T[] {
+  if (!raw) return fallback;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
-// ── Section Wrapper ────────────────────────────────────
-function Section({
-  icon: Icon,
-  iconColor,
-  iconBg,
-  title,
-  subtitle,
-  badge,
-  children,
-}: {
-  icon: React.ElementType;
-  iconColor: string;
-  iconBg: string;
-  title: string;
-  subtitle: string;
-  badge?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="bg-panel px-flat rounded-3xl p-6 md:p-8 ">
-      <div className="flex items-center gap-3 mb-6 pb-5 border-b border-ink/20">
-        <div className={`w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center`}>
-          <Icon className={`h-5 w-5 ${iconColor}`} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-base font-bold text-ink">{title}</h2>
-          <p className="text-xs text-ink-2 mt-0.5">{subtitle}</p>
-        </div>
-        {badge}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-// ── Input Component ────────────────────────────────────
-function FieldInput({
-  label, name, type = "text", placeholder, value, onChange, hint,
-}: {
-  label: string; name?: string; type?: string; placeholder?: string;
-  value: string; onChange: (v: string) => void; hint?: string;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <label className="text-xs font-bold text-ink-2 uppercase tracking-widest">{label}</label>
-      <input
-        type={type}
-        name={name}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full bg-cream border border-ink/20 rounded-xl h-10 px-4 text-ink text-sm focus:outline-none focus:border-grass-d focus:ring-2 focus:ring-gold/50 transition-all placeholder:text-ink-3"
-      />
-      {hint && <p className="text-[10px] text-ink-2">{hint}</p>}
-    </div>
-  );
-}
-
-// ── Banner Card Editor ─────────────────────────────────
-function BannerCard({
-  item, index, total,
-  onChange, onRemove, onMoveUp, onMoveDown,
-}: {
-  item: BannerItem; index: number; total: number;
-  onChange: (updated: BannerItem) => void;
-  onRemove: () => void;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
-}) {
-  const [collapsed, setCollapsed] = useState(false);
-  const u = (key: keyof BannerItem, val: string) => onChange({ ...item, [key]: val });
-
-  return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      className="bg-cream border border-ink/20 rounded-2xl overflow-hidden"
-    >
-      {/* Card Header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-ink/20">
-        <GripVertical className="w-4 h-4 text-ink-2 shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-gold-d">Banner {index + 1}</span>
-            {item.label && (
-              <span className="text-[10px] font-bold text-ink-2 bg-panel-2 px-2 py-0.5 rounded-full border border-ink/20">
-                {item.label}
-              </span>
-            )}
-          </div>
-          <p className="text-sm font-bold text-ink truncate mt-0.5">{item.title || "Tanpa judul"}</p>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <button onClick={onMoveUp} disabled={index === 0} className="w-7 h-7 rounded-lg hover:bg-slot flex items-center justify-center text-ink-2 hover:text-ink disabled:opacity-30 transition-all">
-            <ChevronUp className="w-3.5 h-3.5" />
-          </button>
-          <button onClick={onMoveDown} disabled={index === total - 1} className="w-7 h-7 rounded-lg hover:bg-slot flex items-center justify-center text-ink-2 hover:text-ink disabled:opacity-30 transition-all">
-            <ChevronDown className="w-3.5 h-3.5" />
-          </button>
-          <button onClick={() => setCollapsed(!collapsed)} className="w-7 h-7 rounded-lg hover:bg-slot flex items-center justify-center text-ink-2 hover:text-ink transition-all">
-            <Eye className="w-3.5 h-3.5" />
-          </button>
-          <button onClick={onRemove} className="w-7 h-7 rounded-lg hover:bg-redstone-l flex items-center justify-center text-ink-2 hover:text-redstone transition-all">
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Card Body */}
-      {!collapsed && (
-        <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FieldInput label="URL Gambar" value={item.image} onChange={v => u("image", v)}
-            placeholder="https://example.com/banner.jpg"
-            hint="Link gambar langsung (CDN, Imgur, dll)" />
-          <FieldInput label="Link Tujuan (Opsional)" value={item.link} onChange={v => u("link", v)}
-            placeholder="https://etershop.com/topup/mobile-legends"
-            hint="Halaman yang dibuka saat banner diklik" />
-          <FieldInput label="Badge Label" value={item.label} onChange={v => u("label", v)}
-            placeholder="Hot Promo / Flash Sale" />
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-ink-2 uppercase tracking-widest">Warna Gradien</label>
-            <select
-              value={item.gradient}
-              onChange={e => u("gradient", e.target.value)}
-              className="w-full bg-cream border border-ink/20 rounded-xl h-10 px-4 text-ink text-sm focus:outline-none focus:border-grass-d transition-all"
-            >
-              {GRADIENT_OPTIONS.map(g => (
-                <option key={g.value} value={g.value}>{g.label}</option>
-              ))}
-            </select>
-          </div>
-          <div className="md:col-span-2">
-            <FieldInput label="Judul Banner" value={item.title} onChange={v => u("title", v)}
-              placeholder="Mobile Legends Diamond" />
-          </div>
-          <div className="md:col-span-2">
-            <FieldInput label="Subtitel / Deskripsi" value={item.subtitle} onChange={v => u("subtitle", v)}
-              placeholder="Diamond terlengkap, proses kilat 1 detik!" />
-          </div>
-        </div>
-      )}
-
-      {/* Preview strip */}
-      {item.image && !collapsed && (
-        <div className="mx-4 mb-4 rounded-xl overflow-hidden h-20 relative border border-ink/20">
-          <div
-            className="absolute inset-0 bg-cover bg-center"
-            style={{ backgroundImage: `url(${item.image})`, filter: "brightness(0.4)" }}
-          />
-          <div className={`absolute inset-0 ${item.gradient} opacity-60`} />
-          <div className="relative z-10 p-3 h-full flex flex-col justify-end">
-            {item.label && <span className="text-[9px] font-bold text-ink-2 uppercase tracking-widest">{item.label}</span>}
-            <span className="text-ink font-black text-sm leading-tight">{item.title || "Preview Judul"}</span>
-          </div>
-        </div>
-      )}
-    </motion.div>
-  );
-}
-
-// ── Promo Text Editor ──────────────────────────────────
-function PromoTextEditor({
-  texts, onChange,
-}: { texts: string[]; onChange: (t: string[]) => void }) {
-  const add = () => onChange([...texts, ""]);
-  const remove = (i: number) => onChange(texts.filter((_, idx) => idx !== i));
-  const update = (i: number, v: string) => {
-    const copy = [...texts];
-    copy[i] = v;
-    onChange(copy);
-  };
-
-  return (
-    <div className="space-y-2.5">
-      <AnimatePresence>
-        {texts.map((t, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="flex items-center gap-2"
-          >
-            <span className="text-xs text-ink-2 w-5 text-right shrink-0">{i + 1}.</span>
-            <input
-              type="text"
-              value={t}
-              onChange={e => update(i, e.target.value)}
-              placeholder="Contoh: Diskon 50% untuk semua produk!"
-              className="flex-1 bg-cream border border-ink/20 rounded-xl h-10 px-4 text-ink text-sm focus:outline-none focus:border-grass-d transition-all placeholder:text-ink-3"
-            />
-            <button
-              type="button"
-              onClick={() => remove(i)}
-              className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-redstone-l text-ink-2 hover:text-redstone transition-all border border-transparent hover:border-redstone"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </motion.div>
-        ))}
-      </AnimatePresence>
-      <button
-        type="button"
-        onClick={add}
-        className="flex items-center gap-2 text-xs font-bold text-gold-d hover:text-ink border border-dashed border-gold-d hover:border-gold-d rounded-xl px-4 py-2.5 transition-all w-full justify-center hover:bg-gold-l"
-      >
-        <Plus className="w-3.5 h-3.5" /> Tambah Teks Promo
-      </button>
-    </div>
-  );
-}
-
-// ── Main Component ─────────────────────────────────────
 export default function SettingsClient({
-  settings,
-  action,
+  initialSettings,
+  loadFailed = false,
+  balanceSummary,
 }: {
-  settings: any;
-  action: (formData: FormData) => Promise<{ ok: boolean; message?: string }>;
+  initialSettings: AdminSiteSettings | null;
+  loadFailed?: boolean;
+  balanceSummary?: { effectiveBalance: number | null; lockedSkuCount: number; totalActiveSkuCount: number };
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [toast, setToast] = useState<{ type: "success" | "error"; msg: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
 
-  // Popup state
-  const [popupImageUrl, setPopupImageUrl] = useState(settings?.popupImageUrl ?? "");
-  const [popupLink, setPopupLink] = useState(settings?.popupLink ?? "");
-  const [popupActive, setPopupActive] = useState(settings?.popupActive ?? false);
+  const [ramadhanMode, setRamadhanMode] = useState(Boolean(initialSettings?.ramadhanMode));
+  const [showLiveSales, setShowLiveSales] = useState(Boolean(initialSettings?.showLiveSales));
+  const [topupBalanceLock, setTopupBalanceLock] = useState(initialSettings?.topupBalanceLock ?? true);
+  const [topupBalanceBuffer, setTopupBalanceBuffer] = useState(String(initialSettings?.topupBalanceBuffer ?? 0));
+  const [countdownLocal, setCountdownLocal] = useState(() =>
+    toDateTimeLocal(initialSettings?.countdownEnd ?? null)
+  );
 
-  // Banner items state
-  const parsedBanners: BannerItem[] = (() => {
-    try { return JSON.parse(settings?.bannerItemsJson || "[]"); } catch { return []; }
-  })();
-  const [banners, setBanners] = useState<BannerItem[]>(parsedBanners);
+  const [promoTexts, setPromoTexts] = useState<string[]>(() => {
+    const list = parseJsonArray<string>(initialSettings?.promoBarTextsJson ?? null, []);
+    return list.length > 0 ? list.map(String) : [""];
+  });
+  const [promoTone, setPromoTone] = useState(initialSettings?.promoBarTone || "promo");
+  const [promoLink, setPromoLink] = useState(initialSettings?.promoBarLink || "");
+  const [promoEndsLocal, setPromoEndsLocal] = useState(() =>
+    toDateTimeLocal(initialSettings?.promoBarEndsAt ?? null)
+  );
 
-  // Promo bar texts state
-  const parsedPromos: string[] = (() => {
-    try { return JSON.parse(settings?.promoBarTextsJson || "[]"); } catch { return []; }
-  })();
-  const [promoTexts, setPromoTexts] = useState<string[]>(parsedPromos);
-  const [promoTone, setPromoTone] = useState<string>(settings?.promoBarTone ?? "promo");
-  const [promoLink, setPromoLink] = useState<string>(settings?.promoBarLink ?? "");
-  const [promoEnds, setPromoEnds] = useState<string>(settings?.promoBarEndsAt ? new Date(settings.promoBarEndsAt).toISOString() : "");
-  const localDT = (v: string) => {
-    if (!v) return "";
-    const d = new Date(v);
-    const p2 = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  };
+  const [banners, setBanners] = useState<BannerItem[]>(() =>
+    parseJsonArray<BannerItem>(initialSettings?.bannerItemsJson ?? null, [])
+  );
 
-  // Other toggles
-  const [ramadhanMode, setRamadhanMode] = useState(settings?.ramadhanMode ?? false);
-  const [showLiveSales, setShowLiveSales] = useState(settings?.showLiveSales ?? false);
+  const [popupImageUrl, setPopupImageUrl] = useState(initialSettings?.popupImageUrl || "");
+  const [popupLink, setPopupLink] = useState(initialSettings?.popupLink || "");
+  const [popupActive, setPopupActive] = useState(Boolean(initialSettings?.popupActive));
 
-  // Countdown
-  const countdownFormatted = settings?.countdownEnd
-    ? new Date(settings.countdownEnd.getTime?.() - new Date().getTimezoneOffset() * 60000)
-        ?.toISOString()?.slice(0, 16) ?? ""
-    : "";
-  const [countdownEnd, setCountdownEnd] = useState(countdownFormatted);
+  const addPromoText = () => setPromoTexts((prev) => [...prev, ""]);
+  const removePromoText = (idx: number) =>
+    setPromoTexts((prev) => (prev.length <= 1 ? [""] : prev.filter((_, i) => i !== idx)));
+  const updatePromoText = (idx: number, val: string) =>
+    setPromoTexts((prev) => prev.map((t, i) => (i === idx ? val : t)));
 
   const addBanner = () => {
-    setBanners(prev => [
+    setBanners((prev) => [
       ...prev,
       {
-        id: uid(),
-        image: "",
-        label: "Promo Baru",
-        title: "",
-        subtitle: "",
-        link: "",
+        id: `banner-${Date.now()}-${prev.length + 1}`,
+        title: "Promo Spesial EterShop",
+        subtitle: "Top-up cepat & jasa setup Minecraft profesional.",
+        badge: "PROMO",
+        imageUrl: "",
+        link: "/topup",
+        ctaText: "Cek Sekarang",
         gradient: GRADIENT_OPTIONS[0].value,
       },
     ]);
   };
 
-  const moveBanner = (from: number, to: number) => {
-    setBanners(prev => {
+  const updateBanner = (idx: number, patch: Partial<BannerItem>) => {
+    setBanners((prev) => prev.map((b, i) => (i === idx ? { ...b, ...patch } : b)));
+  };
+
+  const removeBanner = (idx: number) => {
+    setBanners((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const moveBanner = (idx: number, dir: -1 | 1) => {
+    const next = idx + dir;
+    if (next < 0 || next >= banners.length) return;
+    setBanners((prev) => {
       const copy = [...prev];
-      const [item] = copy.splice(from, 1);
-      copy.splice(to, 0, item);
+      const [item] = copy.splice(idx, 1);
+      copy.splice(next, 0, item);
       return copy;
     });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const formData = new FormData(formRef.current!);
-    // Inject JSON data for banners & promo texts
+    setMsg(null);
+
+    const formData = new FormData();
+    if (ramadhanMode) formData.set("ramadhanMode", "on");
+    if (showLiveSales) formData.set("showLiveSales", "on");
+    if (countdownLocal) formData.set("countdownEnd", new Date(countdownLocal).toISOString());
+
+    const cleanPromoTexts = promoTexts.map((t) => t.trim()).filter(Boolean);
+    formData.set("promoBarTextsJson", JSON.stringify(cleanPromoTexts));
+    formData.set("promoBarTone", promoTone);
+    formData.set("promoBarLink", promoLink.trim());
+    if (promoEndsLocal) formData.set("promoBarEndsAt", new Date(promoEndsLocal).toISOString());
+
     formData.set("bannerItemsJson", JSON.stringify(banners));
-    formData.set("promoBarTextsJson", JSON.stringify(promoTexts.filter(Boolean)));
-    // Inject checkboxes manually (since they only appear in FormData when "on")
-    if (popupActive) formData.set("popupActive", "on"); else formData.delete("popupActive");
-    if (ramadhanMode) formData.set("ramadhanMode", "on"); else formData.delete("ramadhanMode");
-    if (showLiveSales) formData.set("showLiveSales", "on"); else formData.delete("showLiveSales");
+
+    formData.set("popupImageUrl", popupImageUrl.trim());
+    formData.set("popupLink", popupLink.trim());
+    if (popupActive) formData.set("popupActive", "on");
+
+    formData.set("topupBalanceSettingsIncluded", "1");
+    if (topupBalanceLock) formData.set("topupBalanceLock", "on");
+    formData.set("topupBalanceBuffer", String(Math.max(0, Math.round(Number(topupBalanceBuffer) || 0))));
 
     startTransition(async () => {
-      try {
-        const res = await action(formData);
-        if (res.ok) setToast({ type: "success", msg: "Pengaturan berhasil disimpan." });
-        else setToast({ type: "error", msg: res.message ?? "Gagal menyimpan. Coba lagi." });
-      } catch {
-        setToast({ type: "error", msg: "Gagal menghubungi server. Kalau halaman ini lama terbuka, sesi admin mungkin berakhir: muat ulang lalu login lagi." });
-      } finally {
-        setTimeout(() => setToast(null), 3500);
-      }
+      const res = await updateSiteSettings(formData);
+      setMsg(res);
+      if (res.ok) router.refresh();
     });
   };
 
   return (
-    <div className="max-w-5xl">
-      {/* ── Page Header ── */}
-      <div className="flex items-center gap-4 mb-8">
-        <div className="h-12 w-12 rounded-2xl bg-gold-l border border-gold-d flex items-center justify-center ">
-          <Settings className="h-6 w-6 text-gold-d" />
-        </div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="px-title px-title-shadow text-3xl md:text-4xl text-ink">Pengaturan Situs</h1>
-          <p className="text-ink-2 text-sm mt-0.5">Kelola banner, popup, promo bar, dan fitur storefront.</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Konfigurasi</p>
+          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+            Pengaturan Situs &amp; Promo Bar
+          </h1>
+          <p className="mt-1 text-sm text-ink-2">
+            Atur banner pengumuman atas (Promo Bar), countdown Flash Sale, notifikasi live, dan data banner promosi.
+          </p>
         </div>
       </div>
 
-      <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
-        {/* ── Hidden JSON fields ── */}
-        <input type="hidden" name="bannerItemsJson" value={JSON.stringify(banners)} readOnly />
-        <input type="hidden" name="promoBarTextsJson" value={JSON.stringify(promoTexts.filter(Boolean))} readOnly />
-        <input type="hidden" name="promoBarTone" value={promoTone} readOnly />
-        <input type="hidden" name="promoBarLink" value={promoLink} readOnly />
-        <input type="hidden" name="promoBarEndsAt" value={promoEnds} readOnly />
+      {loadFailed && (
+        <div role="status" className="px-flat bg-redstone-l text-redstone px-4 py-3 text-sm font-semibold flex items-center gap-2">
+          <PixelIcon name="warning" size={14} />
+          Gagal memuat pengaturan dari database.
+        </div>
+      )}
 
-        {/* ── SECTION 1: Hero Banner Slider ── */}
-        <Section
-          icon={Monitor}
-          iconColor="text-gold-d"
-          iconBg="bg-gold-l"
-          title="Banner Hero (Slider)"
-          subtitle="Banner gambar besar yang tampil di halaman katalog Top Up. Bisa ditambah, diedit, dan diurutkan bebas."
-          badge={
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gold-l border border-gold-d text-gold-d text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5" />
-              {banners.length} banner
-            </div>
-          }
+      {msg && (
+        <div
+          role="status"
+          className={`px-flat px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 ${
+            msg.ok ? "bg-[#E8F5DF] text-grass-d" : "bg-redstone-l text-redstone"
+          }`}
         >
-          <AnimatePresence>
-            {banners.map((banner, idx) => (
-              <div key={banner.id} className="mb-3">
-                <BannerCard
-                  item={banner}
-                  index={idx}
-                  total={banners.length}
-                  onChange={updated => setBanners(prev => prev.map(b => b.id === updated.id ? updated : b))}
-                  onRemove={() => setBanners(prev => prev.filter(b => b.id !== banner.id))}
-                  onMoveUp={() => moveBanner(idx, idx - 1)}
-                  onMoveDown={() => moveBanner(idx, idx + 1)}
-                />
-              </div>
-            ))}
-          </AnimatePresence>
-
-          {banners.length === 0 && (
-            <div className="text-center py-10 border border-dashed border-ink/20 rounded-2xl text-ink-2 text-sm mb-4">
-              <Monitor className="w-10 h-10 mx-auto mb-3 opacity-30" />
-              <p className="font-bold">Belum ada banner</p>
-              <p className="text-xs mt-1">Klik "Tambah Banner" untuk memulai</p>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={addBanner}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-dashed border-gold-d text-gold-d hover:text-ink hover:border-gold-d hover:bg-gold-l text-sm font-bold transition-all"
-          >
-            <Plus className="w-4 h-4" /> Tambah Banner Baru
+          <span className="flex items-center gap-2">
+            <PixelIcon name={msg.ok ? "check" : "warning"} size={14} />
+            {msg.message}
+          </span>
+          <button type="button" onClick={() => setMsg(null)} className="text-xs underline">
+            Tutup
           </button>
+        </div>
+      )}
 
-          <p className="text-[11px] text-ink-2 mt-3 flex items-center gap-1.5">
-            <Info className="w-3.5 h-3.5 shrink-0" />
-            Banner hanya tampil jika URL gambar diisi. Banner tanpa gambar akan otomatis disembunyikan.
-          </p>
-        </Section>
-
-        {/* ── SECTION 2: Popup Promo ── */}
-        <Section
-          icon={Zap}
-          iconColor="text-gold-d"
-          iconBg="bg-gold-l"
-          title="Popup Promo"
-          subtitle="Popup gambar lama (dipakai hanya jika belum ada popup di menu Popup & Pengumuman). Untuk flash sale, voucher, dan pengumuman bertemplate, buka menu Popup & Pengumuman."
-          badge={
-            <div
-              onClick={() => setPopupActive(!popupActive)}
-              className={`cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
-                popupActive
-                  ? "bg-[#E8F5DF] border-grass text-grass-d"
-                  : "bg-panel-2 border-ink/20 text-ink-2 hover:border-ink/20"
-              }`}
-            >
-              <span className={`w-2 h-2 rounded-full ${popupActive ? "bg-grass-d animate-pulse" : "bg-slot"}`} />
-              {popupActive ? "Aktif" : "Nonaktif"} — klik untuk toggle
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Promo Bar Section */}
+        <section className="px-panel p-5 bg-card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm text-ink">Promo Bar Atas</h2>
+              <p className="text-xs text-ink-2 mt-0.5">
+                Teks berjalan/berganti otomatis di paling atas seluruh halaman toko.
+              </p>
             </div>
-          }
-        >
-          <div className="grid gap-5 md:grid-cols-2">
-            <FieldInput
-              label="URL Gambar Popup"
-              name="popupImageUrl"
-              type="url"
-              placeholder="https://example.com/promo.jpg"
-              value={popupImageUrl}
-              onChange={setPopupImageUrl}
-              hint="Gunakan link gambar langsung (CDN, Discord, Imgur). Aspek rasio 4:5 direkomendasikan."
-            />
-            <FieldInput
-              label="Link Tujuan Popup"
-              name="popupLink"
-              type="url"
-              placeholder="https://wa.me/6281234567890"
-              value={popupLink}
-              onChange={setPopupLink}
-              hint="Halaman yang dibuka saat gambar popup diklik. Kosongkan jika tidak ada link."
-            />
+            <button type="button" onClick={addPromoText} className="px-btn px-btn-cream px-btn-sm">
+              <PixelIcon name="plus" size={12} />
+              Tambah Teks
+            </button>
           </div>
 
-          {/* Preview area */}
-          {popupImageUrl && (
-            <div className="mt-4 bg-cream rounded-2xl p-4 border border-ink/20">
-              <p className="text-[10px] font-bold text-ink-2 uppercase tracking-widest mb-3 flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5" /> Preview Popup
-              </p>
-              <div className="max-w-[200px] mx-auto">
-                <div className="aspect-[4/5] rounded-xl overflow-hidden border border-ink/20 relative">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={popupImageUrl} alt="Popup Preview" className="w-full h-full object-cover" onError={e => (e.currentTarget.style.opacity = "0.2")} />
-                  <div className="absolute inset-0 from-black/60 to-transparent" />
-                  {popupLink && (
-                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1 text-[9px] font-bold text-ink bg-gold-l px-2.5 py-1 rounded-full">
-                      <ExternalLink className="w-2.5 h-2.5" /> Klik untuk membuka
-                    </div>
-                  )}
-                </div>
+          <div className="space-y-2.5">
+            {promoTexts.map((txt, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={txt}
+                  onChange={(e) => updatePromoText(idx, e.target.value)}
+                  placeholder={`Teks promo #${idx + 1} (contoh: Diskon 10% kode ETERHEMAT!)`}
+                  className="px-input flex-1"
+                />
+                <button
+                  type="button"
+                  onClick={() => removePromoText(idx)}
+                  className="px-btn px-btn-red px-btn-icon shrink-0"
+                  aria-label={`Hapus teks promo ${idx + 1}`}
+                >
+                  <PixelIcon name="trash" size={14} />
+                </button>
               </div>
-            </div>
-          )}
-        </Section>
+            ))}
+          </div>
 
-        {/* ── SECTION 3: Promo Bar ── */}
-        <Section
-          icon={Megaphone}
-          iconColor="text-gold-d"
-          iconBg="bg-gold-l"
-          title="Teks Promo Bar"
-          subtitle="Teks yang bergantian tampil di strip promo bagian atas halaman. Jika kosong, akan menggunakan teks default."
-        >
-          <PromoTextEditor texts={promoTexts} onChange={setPromoTexts} />
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
             <div>
-              <label htmlFor="pb-tone" className="mb-1 block text-xs font-semibold">Tipe & warna</label>
-              <select id="pb-tone" value={promoTone} onChange={(e) => setPromoTone(e.target.value)} className="px-input">
-                <option value="promo">Promo (emas)</option>
-                <option value="info">Info (teal)</option>
-                <option value="warning">Penting (merah)</option>
+              <label htmlFor="promo-tone" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                Warna / Nuansa
+              </label>
+              <select
+                id="promo-tone"
+                value={promoTone}
+                onChange={(e) => setPromoTone(e.target.value)}
+                className="px-input w-full"
+              >
+                <option value="promo">Promo (Emas / Hijau)</option>
+                <option value="info">Info (Biru Berlian)</option>
+                <option value="warning">Peringatan (Merah)</option>
               </select>
             </div>
             <div>
-              <label htmlFor="pb-link" className="mb-1 block text-xs font-semibold">Link (opsional)</label>
-              <input id="pb-link" value={promoLink} onChange={(e) => setPromoLink(e.target.value)} placeholder="/shop atau https://..." className="px-input" />
+              <label htmlFor="promo-link" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                Link Tujuan (Opsional)
+              </label>
+              <input
+                id="promo-link"
+                type="text"
+                value={promoLink}
+                onChange={(e) => setPromoLink(e.target.value)}
+                placeholder="/topup atau https://..."
+                className="px-input w-full"
+              />
             </div>
             <div>
-              <label htmlFor="pb-ends" className="mb-1 block text-xs font-semibold">Hitung mundur sampai (opsional)</label>
-              <input id="pb-ends" type="datetime-local" value={localDT(promoEnds)} onChange={(e) => setPromoEnds(e.target.value ? new Date(e.target.value).toISOString() : "")} className="px-input" />
+              <label htmlFor="promo-end" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                Berakhir Pada (Opsional)
+              </label>
+              <input
+                id="promo-end"
+                type="datetime-local"
+                value={promoEndsLocal}
+                onChange={(e) => setPromoEndsLocal(e.target.value)}
+                className="px-input w-full font-mono"
+              />
             </div>
           </div>
-          <p className="text-[11px] text-ink-2 mt-3 flex items-center gap-1.5">
-            <Info className="w-3.5 h-3.5 shrink-0" />
-            Teks berganti setiap 4 detik. Kosongkan semua untuk menggunakan teks default bawaan sistem.
-          </p>
-        </Section>
+        </section>
 
-        {/* ── SECTION 4: Flash Sale ── */}
-        <Section
-          icon={Clock}
-          iconColor="text-redstone"
-          iconBg="bg-redstone-l"
-          title="Flash Sale Countdown"
-          subtitle="Timer hitung mundur yang tampil di storefront. Produk dengan Flash Sale Price akan aktif hingga waktu ini."
-        >
-          <div className="max-w-sm space-y-2">
-            <label className="text-xs font-bold text-ink-2 uppercase tracking-widest">Waktu Selesai Flash Sale</label>
+        {/* Flash Sale & Storefront Flags */}
+        <section className="px-panel p-5 bg-card space-y-4">
+          <h2 className="font-display text-sm text-ink">Flash Sale Top-Up &amp; Mode Toko</h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="px-flat p-3.5 flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showLiveSales}
+                onChange={(e) => setShowLiveSales(e.target.checked)}
+                className="mt-1 h-4 w-4 accent-[#3C8527]"
+              />
+              <div>
+                <span className="block text-sm font-bold text-ink">Tampilkan Status Penjualan Live</span>
+                <span className="block text-xs text-ink-2">Menampilkan indikator aktivitas toko di storefront.</span>
+              </div>
+            </label>
+
+            <label className="px-flat p-3.5 flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={ramadhanMode}
+                onChange={(e) => setRamadhanMode(e.target.checked)}
+                className="mt-1 h-4 w-4 accent-[#3C8527]"
+              />
+              <div>
+                <span className="block text-sm font-bold text-ink">Mode Event Khusus (Ramadhan / Seasonal)</span>
+                <span className="block text-xs text-ink-2">Menandai periode campaign seasonal di konfigurasi situs.</span>
+              </div>
+            </label>
+          </div>
+
+          <div className="max-w-sm">
+            <label htmlFor="flash-end" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+              Batas Waktu Flash Sale Top-Up Digiflazz
+            </label>
             <input
+              id="flash-end"
               type="datetime-local"
-              name="countdownEnd"
-              value={countdownEnd}
-              onChange={e => setCountdownEnd(e.target.value)}
-              className="w-full bg-cream border border-ink/20 rounded-xl h-10 px-4 text-ink text-sm focus:outline-none focus:border-grass-d focus:ring-2 focus:ring-gold/50 transition-all"
+              value={countdownLocal}
+              onChange={(e) => setCountdownLocal(e.target.value)}
+              className="px-input w-full font-mono"
             />
-            <p className="text-[11px] text-ink-2">
-              Kosongkan untuk menyembunyikan timer. Timer otomatis menghilang saat waktu habis.
+            <p className="mt-1 text-[11px] text-ink-2">
+              Produk Top-Up dengan harga Flash Sale aktif hanya memakai harga promo selama tanggal ini belum lewat.
             </p>
           </div>
-        </Section>
+        </section>
 
-        {/* ── SECTION 5: Feature Toggles ── */}
-        <Section
-          icon={ToggleRight}
-          iconColor="text-gold-d"
-          iconBg="bg-gold-l"
-          title="Fitur & Tampilan"
-          subtitle="Aktifkan atau nonaktifkan fitur storefront secara real-time."
-        >
-          <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              {
-                id: "popupActive", label: "Popup Aktif", desc: "Tampilkan banner promo popup",
-                icon: Zap, color: "emerald",
-                checked: popupActive, onChange: () => setPopupActive(!popupActive),
-              },
-              {
-                id: "ramadhanMode", label: "Ramadhan Mode", desc: "Dekorasi islami di PromoBar",
-                icon: Moon, color: "emerald",
-                checked: ramadhanMode, onChange: () => setRamadhanMode(!ramadhanMode),
-              },
-              {
-                id: "showLiveSales", label: "Live Sales Toast", desc: "Notifikasi pembelian simulasi",
-                icon: Bell, color: "violet",
-                checked: showLiveSales, onChange: () => setShowLiveSales(!showLiveSales),
-              },
-            ].map(({ id, label, desc, icon: Icon, color, checked, onChange }) => (
-              <label
-                key={id}
-                className={`flex items-center gap-4 p-4 bg-cream border rounded-2xl cursor-pointer transition-all ${
- checked
- ? `border-${color}-500/30 bg-${color}-500/5`
- : "border-ink/20 hover:border-ink/20"
- }`}
-                onClick={onChange}
-              >
-                <div className={`w-10 h-6 rounded-full relative flex-shrink-0 transition-colors ${checked ? "bg-gold" : "bg-panel-2"}`}>
-                  <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${checked ? "left-5" : "left-1"}`} />
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-ink flex items-center gap-1.5 mb-0.5">
-                    <Icon className={`h-3.5 w-3.5 text-${color === "emerald" ? "emerald" : "violet"}-400`} />
-                    {label}
-                  </span>
-                  <span className="text-[11px] text-ink-2">{desc}</span>
-                </div>
-              </label>
-            ))}
+        {/* Smart Balance Lock */}
+        <section className="px-panel p-5 bg-card space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm text-ink">Smart Lock Paket Top-Up (Saldo Digiflazz)</h2>
+              <p className="text-xs text-ink-2 mt-0.5">
+                Otomatis mengunci nominal Top-Up yang modalnya melebihi saldo Digiflazz agar transaksi pembeli tidak gagal.
+              </p>
+            </div>
+            <span className={`px-chip ${topupBalanceLock ? "bg-[#E8F5DF] text-grass-d" : "bg-slot text-ink-2"}`}>
+              {topupBalanceLock ? "Aktif" : "Mati"}
+            </span>
           </div>
-        </Section>
 
-        {/* ── Info box ── */}
-        <div className="bg-gold-l border border-gold-d rounded-2xl p-4 flex gap-3">
-          <Info className="h-4 w-4 text-gold-d shrink-0 mt-0.5" />
-          <p className="text-ink-2 text-xs leading-relaxed">
-            <strong className="text-ink">Tips:</strong> Popup tampil sekali per sesi browser. Banner hero mendukung image eksternal dari URL apapun. Live Sales Toast adalah data simulasi untuk meningkatkan konversi, bukan data transaksi riil.
-          </p>
-        </div>
+          <label className="px-flat p-3.5 flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={topupBalanceLock}
+              onChange={(e) => setTopupBalanceLock(e.target.checked)}
+              className="mt-1 h-4 w-4 accent-[#3C8527]"
+            />
+            <div>
+              <span className="block text-sm font-bold text-ink">Aktifkan Smart Balance Lock</span>
+              <span className="block text-xs text-ink-2">
+                Paket dengan harga modal &gt; saldo efektif akan tampil sebagai &ldquo;Belum tersedia&rdquo; di web dan ditolak saat checkout.
+              </span>
+            </div>
+          </label>
 
-        {/* ── Save Button ── */}
-        <div className="flex justify-end pt-2 pb-4">
-          <button
-            type="submit"
-            disabled={isPending}
-            className="inline-flex items-center gap-2 h-12 px-8 rounded-2xl bg-gold text-ink font-bold hover:-translate-y-0.5 transition-all active:scale-95 text-sm disabled:opacity-60 disabled:pointer-events-none"
-          >
-            {isPending ? (
-              <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-            ) : (
-              <Save className="h-5 w-5" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+            <div>
+              <label htmlFor="balance-buffer" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                Cadangan / Buffer Saldo (Rp)
+              </label>
+              <input
+                id="balance-buffer"
+                type="number"
+                min={0}
+                step={1000}
+                value={topupBalanceBuffer}
+                onChange={(e) => setTopupBalanceBuffer(e.target.value)}
+                className="px-input w-full font-mono"
+              />
+              <p className="mt-1 text-[11px] text-ink-2">
+                Cadangan saldo ekstra agar tidak mepet, misal Rp 10.000.
+              </p>
+            </div>
+
+            {balanceSummary && (
+              <div className="px-flat p-3.5 bg-slot text-xs space-y-1">
+                <p className="font-bold uppercase tracking-[0.06em] text-ink-2">Status Saat Ini</p>
+                <p className="font-mono text-sm font-bold text-ink">
+                  Saldo efektif: {balanceSummary.effectiveBalance !== null ? formatRupiah(balanceSummary.effectiveBalance) : "Belum terbaca"}
+                </p>
+                <p className="text-ink-2">
+                  {balanceSummary.lockedSkuCount} dari {balanceSummary.totalActiveSkuCount} SKU aktif sedang dikunci
+                </p>
+              </div>
             )}
-            {isPending ? "Menyimpan..." : "Simpan Semua Perubahan"}
+          </div>
+        </section>
+
+        {/* Banners JSON Manager */}
+        <section className="px-panel p-5 bg-card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm text-ink">Daftar Banner Promosi ({banners.length})</h2>
+              <p className="text-xs text-ink-2 mt-0.5">
+                Tersimpan terstruktur di <code className="font-mono">bannerItemsJson</code>.
+              </p>
+            </div>
+            <button type="button" onClick={addBanner} className="px-btn px-btn-cream px-btn-sm">
+              <PixelIcon name="plus" size={12} />
+              Tambah Banner
+            </button>
+          </div>
+
+          {banners.length === 0 ? (
+            <p className="px-flat p-4 text-xs text-ink-2">Belum ada banner tersimpan.</p>
+          ) : (
+            <div className="space-y-3">
+              {banners.map((b, idx) => (
+                <div key={b.id} className="px-flat p-4 space-y-3 bg-slot">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-ink">Banner #{idx + 1}</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveBanner(idx, -1)}
+                        className="px-btn px-btn-cream px-btn-sm"
+                      >
+                        Naik
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === banners.length - 1}
+                        onClick={() => moveBanner(idx, 1)}
+                        className="px-btn px-btn-cream px-btn-sm"
+                      >
+                        Turun
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeBanner(idx)}
+                        className="px-btn px-btn-red px-btn-icon"
+                        aria-label={`Hapus banner ${idx + 1}`}
+                      >
+                        <PixelIcon name="trash" size={12} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase text-ink-2 mb-1">Judul Banner</label>
+                      <input
+                        type="text"
+                        value={b.title}
+                        onChange={(e) => updateBanner(idx, { title: e.target.value })}
+                        className="px-input w-full"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase text-ink-2 mb-1">Subjudul</label>
+                      <input
+                        type="text"
+                        value={b.subtitle ?? ""}
+                        onChange={(e) => updateBanner(idx, { subtitle: e.target.value })}
+                        className="px-input w-full"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase text-ink-2 mb-1">Badge</label>
+                      <input
+                        type="text"
+                        value={b.badge ?? ""}
+                        onChange={(e) => updateBanner(idx, { badge: e.target.value })}
+                        className="px-input w-full"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase text-ink-2 mb-1">Tema Warna</label>
+                      <select
+                        value={b.gradient || GRADIENT_OPTIONS[0].value}
+                        onChange={(e) => updateBanner(idx, { gradient: e.target.value })}
+                        className="px-input w-full"
+                      >
+                        {GRADIENT_OPTIONS.map((g) => (
+                          <option key={g.value} value={g.value}>
+                            {g.label}
+                          </option>
+                        ))}
+                        {!GRADIENT_OPTIONS.some((g) => g.value === b.gradient) && b.gradient && (
+                          <option value={b.gradient}>Kustom ({b.gradient.trim() || "default"})</option>
+                        )}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase text-ink-2 mb-1">URL Gambar</label>
+                      <input
+                        type="text"
+                        value={b.imageUrl ?? ""}
+                        onChange={(e) => updateBanner(idx, { imageUrl: e.target.value })}
+                        className="px-input w-full font-mono text-xs"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase text-ink-2 mb-1">Link CTA</label>
+                        <input
+                          type="text"
+                          value={b.link ?? ""}
+                          onChange={(e) => updateBanner(idx, { link: e.target.value })}
+                          className="px-input w-full"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase text-ink-2 mb-1">Teks CTA</label>
+                        <input
+                          type="text"
+                          value={b.ctaText ?? ""}
+                          onChange={(e) => updateBanner(idx, { ctaText: e.target.value })}
+                          className="px-input w-full"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Legacy Popup Fields (preserved for compatibility) */}
+        <section className="px-panel p-5 bg-card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm text-ink">Popup Lama (Fallback)</h2>
+              <p className="text-xs text-ink-2 mt-0.5">
+                Untuk manajemen popup modern berjadwal, gunakan menu Popup Promo. Kolom ini tetap dipertahankan untuk kompatibilitas.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="legacy-popup-img" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                URL Gambar Popup
+              </label>
+              <input
+                id="legacy-popup-img"
+                type="text"
+                value={popupImageUrl}
+                onChange={(e) => setPopupImageUrl(e.target.value)}
+                className="px-input w-full font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label htmlFor="legacy-popup-link" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                Link Popup
+              </label>
+              <input
+                id="legacy-popup-link"
+                type="text"
+                value={popupLink}
+                onChange={(e) => setPopupLink(e.target.value)}
+                className="px-input w-full"
+              />
+            </div>
+          </div>
+          <label className="flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-ink">
+            <input
+              type="checkbox"
+              checked={popupActive}
+              onChange={(e) => setPopupActive(e.target.checked)}
+              className="h-4 w-4 accent-[#3C8527]"
+            />
+            Aktifkan fallback popup lama
+          </label>
+        </section>
+
+        <div className="flex justify-end">
+          <button type="submit" disabled={isPending} className="px-btn">
+            <PixelIcon name="check" size={14} />
+            {isPending ? "Menyimpan..." : "Simpan Semua Pengaturan"}
           </button>
         </div>
       </form>
-
-      {/* ── Toast ── */}
-      <AnimatePresence>
-        {toast && <SaveToast type={toast.type} msg={toast.msg} />}
-      </AnimatePresence>
     </div>
   );
 }

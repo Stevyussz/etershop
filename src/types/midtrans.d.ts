@@ -2,6 +2,8 @@ export {};
 
 declare global {
   interface Window {
-    snap: any;
+    snap?: {
+      pay: (token: string, options?: Record<string, unknown>) => void;
+    };
   }
 }

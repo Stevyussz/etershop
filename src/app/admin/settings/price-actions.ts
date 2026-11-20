@@ -1,6 +1,6 @@
 /**
  * @file src/app/admin/settings/price-actions.ts
- * @description Server Actions for managing global pricing calculations.
+ * @description Server Actions for managing global pricing calculations & validator settings.
  */
 
 "use server";
@@ -8,30 +8,17 @@
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { verifyAdmin } from "@/lib/auth";
+import { calculateDynamicPrice } from "@/lib/pricing";
+import { runAdminAction, AdminInputError, type ActionResult } from "@/lib/adminAction";
 
-// ─── Helpers ───────────────────────────────────────────────────────────────
-
-function calculateDynamicPrice(cost: number, settings: any): number {
-  const type = settings?.globalMarkupType || "TIERED";
-  const percent = Number(settings?.globalMarkupPercent) || 5.0;
-  const fixed = Number(settings?.globalMarkupFixed) || 2000;
-  const ROUNDING = 100;
-
-  if (type === "PERCENT") {
-    return cost + Math.ceil((cost * percent / 100) / ROUNDING) * ROUNDING;
-  } else if (type === "FIXED") {
-    return cost + fixed;
-  } else {
-    // TIERED (legacy default)
-    if (cost < 50_000) return cost + 2000;
-    return cost + Math.ceil((cost * 0.05) / ROUNDING) * ROUNDING;
-  }
+export interface PriceSettingsData {
+  globalMarkupType: string;
+  globalMarkupPercent: number;
+  globalMarkupFixed: number;
+  gameValidatorUrl: string;
 }
 
-// ─── Fetch ──────────────────────────────────────────────────────────────────
-
-/** Fetches only the 4 pricing fields — serialized, safe for Client Components */
-export async function getPriceSettings() {
+export async function getPriceSettings(): Promise<PriceSettingsData | null> {
   try {
     await verifyAdmin();
     const s = await prisma.siteSettings.findUnique({
@@ -56,20 +43,26 @@ export async function getPriceSettings() {
   }
 }
 
-// ─── Save Settings ───────────────────────────────────────────────────────────
+export async function updatePriceSettings(data: PriceSettingsData): Promise<ActionResult> {
+  return runAdminAction("PriceActions", async () => {
+    const markupType = ["TIERED", "PERCENT", "FIXED"].includes(data.globalMarkupType)
+      ? data.globalMarkupType
+      : "TIERED";
+    const percent = Number(data.globalMarkupPercent ?? 5);
+    const fixed = Number(data.globalMarkupFixed ?? 2000);
 
-/**
- * Saves only the 4 pricing fields to avoid type crashes from unrelated
- * Date fields (countdownEnd, etc.) serialized as strings by the browser.
- */
-export async function updatePriceSettings(data: any) {
-  try {
-    await verifyAdmin();
+    if (!Number.isFinite(percent) || percent < 0 || percent > 500) {
+      throw new AdminInputError("Persentase margin tidak valid (0–500%).");
+    }
+    if (!Number.isFinite(fixed) || fixed < 0) {
+      throw new AdminInputError("Margin tetap tidak boleh negatif.");
+    }
+
     const payload = {
-      globalMarkupType: String(data.globalMarkupType ?? "TIERED"),
-      globalMarkupPercent: Number(data.globalMarkupPercent ?? 5),
-      globalMarkupFixed: Number(data.globalMarkupFixed ?? 2000),
-      gameValidatorUrl: String(data.gameValidatorUrl ?? ""),
+      globalMarkupType: markupType,
+      globalMarkupPercent: percent,
+      globalMarkupFixed: Math.round(fixed),
+      gameValidatorUrl: String(data.gameValidatorUrl ?? "").trim(),
     };
 
     await prisma.siteSettings.upsert({
@@ -79,72 +72,56 @@ export async function updatePriceSettings(data: any) {
     });
 
     revalidatePath("/admin/settings");
+    revalidatePath("/admin/settings/prices");
     revalidatePath("/admin/products");
     revalidatePath("/topup");
     revalidatePath("/");
-
-    return { success: true };
-  } catch (error: any) {
-    console.error("[PriceActions] Update failed:", error);
-    return { success: false, message: error.message };
-  }
+    return "Pengaturan harga berhasil disimpan.";
+  });
 }
 
-// ─── Targeted Apply ──────────────────────────────────────────────────────────
-
-/**
- * Recalculates and updates selling prices WITHOUT touching Digiflazz.
- * Target options:
- *   - mode "all"   → all products
- *   - mode "brand" → only products matching the given brand
- *   - mode "sku"   → only the single product with the given SKU
- */
 export async function applyPricingTarget(
   mode: "all" | "brand" | "sku",
   target?: string
-): Promise<{ success: boolean; message: string }> {
-  try {
-    await verifyAdmin();
-    // 1. Load current pricing settings
+): Promise<ActionResult> {
+  return runAdminAction("PriceActions", async () => {
     const settings = await prisma.siteSettings.findUnique({
       where: { id: "main" },
       select: { globalMarkupType: true, globalMarkupPercent: true, globalMarkupFixed: true },
     });
 
     if (!settings) {
-      return { success: false, message: "Pengaturan harga belum dikonfigurasi. Simpan dulu sebelum menerapkan." };
+      throw new AdminInputError("Pengaturan harga belum dikonfigurasi. Simpan dulu sebelum menerapkan.");
     }
 
-    // 2. Build the where clause
-    const whereClause: any =
-      mode === "brand" && target ? { brand: target } :
-      mode === "sku"   && target ? { sku: target }   :
-      {};                                            // all
+    const whereClause =
+      mode === "brand" && target
+        ? { brand: target }
+        : mode === "sku" && target
+          ? { sku: target }
+          : {};
 
-    // 3. Fetch products to update
     const products = await prisma.topupProduct.findMany({
       where: whereClause,
       select: { id: true, originalPrice: true },
     });
 
     if (products.length === 0) {
-      return { success: false, message: "Tidak ada produk ditemukan untuk target ini." };
+      throw new AdminInputError("Tidak ada produk ditemukan untuk target ini.");
     }
 
-    // 4. Batch update (200 per chunk to avoid DB pool exhaustion)
     const CHUNK = 200;
     let updated = 0;
     for (let i = 0; i < products.length; i += CHUNK) {
       const chunk = products.slice(i, i + CHUNK);
       const updates = chunk.map((p) =>
-        prisma.topupProduct.update({
-          where: { id: p.id },
-          data: { price: calculateDynamicPrice(p.originalPrice, settings) },
-        }).catch((e) => {
-          console.warn(`Failed to update price for product ${p.id}:`, e.message);
-        })
+        prisma.topupProduct
+          .update({
+            where: { id: p.id },
+            data: { price: calculateDynamicPrice(p.originalPrice, settings) },
+          })
+          .catch((e) => console.warn(`Failed to update price for product ${p.id}:`, e.message))
       );
-      
       await Promise.all(updates);
       updated += chunk.length;
     }
@@ -154,41 +131,33 @@ export async function applyPricingTarget(
     revalidatePath("/");
 
     const label =
-      mode === "brand" ? `game "${target}"` :
-      mode === "sku"   ? `SKU "${target}"` :
-      "semua produk";
+      mode === "brand" ? `game "${target}"` : mode === "sku" ? `SKU "${target}"` : "semua produk";
 
-    return { success: true, message: `✅ Berhasil terapkan harga ke ${updated} produk (${label}).` };
-  } catch (err: any) {
-    console.error("[PriceActions] applyPricingTarget error:", err);
-    return { success: false, message: `Gagal: ${err.message}` };
-  }
+    return `Berhasil terapkan harga ke ${updated} produk (${label}).`;
+  });
 }
 
-// ─── Search Products (for SKU picker) ────────────────────────────────────────
-
-/** Returns up to 10 products matching the query by name or SKU. MongoDB-safe (no mode: insensitive). */
-export async function searchProducts(query: string): Promise<
-  { sku: string; name: string; brand: string; price: number; originalPrice: number }[]
-> {
+export async function searchProducts(
+  query: string
+): Promise<{ sku: string; name: string; brand: string; price: number; originalPrice: number }[]> {
   if (!query || query.trim().length < 2) return [];
+  const q = query.trim();
   try {
-    await verifyAdmin(); // exposes cost prices, admin only
-    const results = await prisma.topupProduct.findMany({
+    await verifyAdmin();
+    return await prisma.topupProduct.findMany({
       where: {
         OR: [
-          { name: { contains: query } },
-          { sku:  { contains: query } },
+          { name: { contains: q, mode: "insensitive" } },
+          { sku: { contains: q, mode: "insensitive" } },
+          { brand: { contains: q, mode: "insensitive" } },
         ],
         isActive: true,
       },
       select: { sku: true, name: true, brand: true, price: true, originalPrice: true },
       take: 10,
     });
-    return results;
   } catch (err) {
     console.error("[PriceActions] searchProducts error:", err);
     return [];
   }
 }
-

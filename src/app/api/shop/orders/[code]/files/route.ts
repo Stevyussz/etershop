@@ -4,9 +4,10 @@ import prisma from "@/lib/prisma";
 import { timingSafeEqual } from "@/lib/session";
 import { postBuyerMessage, cleanBody } from "@/lib/shopChat";
 import { storeFile, FileError } from "@/lib/shopFiles";
+import { createRateLimiter } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
-const recent = new Map<string, number[]>();
+const fileLimiter = createRateLimiter({ windowMs: 5 * 60 * 1000, max: 8 });
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ code: string }> }) {
   try {
@@ -18,14 +19,14 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
     if (!order || !t || !timingSafeEqual(t, order.accessToken)) return NextResponse.json({ error: "Link pesanan tidak valid." }, { status: 404 });
     if (order.status === "DIBATALKAN") return NextResponse.json({ error: "Pesanan ini sudah dibatalkan." }, { status: 400 });
 
-    const now = Date.now();
-    const hits = (recent.get(order.id) ?? []).filter((x) => now - x < 5 * 60 * 1000);
-    if (hits.length >= 8) return NextResponse.json({ error: "Terlalu banyak file. Tunggu sebentar ya." }, { status: 429 });
+    if (fileLimiter.isLimited(order.id)) {
+      return NextResponse.json({ error: "Terlalu banyak file. Tunggu sebentar ya." }, { status: 429 });
+    }
 
     const file = form.get("file");
     if (!(file instanceof File)) return NextResponse.json({ error: "Pilih file dulu." }, { status: 400 });
     const meta = await storeFile(order.id, file, "BUYER");
-    hits.push(now); recent.set(order.id, hits);
+    fileLimiter.record(order.id);
     const message = await postBuyerMessage(order, cleanBody(form.get("caption")), meta);
     return NextResponse.json({ message });
   } catch (e) {

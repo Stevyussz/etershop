@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { PixelIcon } from "./PixelIcon";
 import { Sprite } from "./PixelArt";
+import { ADMIN_WA_CATALOG, waLink } from "@/lib/site";
 
 /**
  * EterShop's own service lines (source: owner's catalog in info.md), each with its pixel cover.
@@ -16,8 +17,6 @@ const SERVICES = [
   { cover: "intro-animasi-3d", name: "Intro Animasi 3D Minecraft", note: "Intro custom untuk channelmu" },
 ] as const;
 
-const WA = "6285175224481";
-
 export function ServiceShowcase({ heading = "Layanan Minecraft & jasa", sub }: { heading?: string; sub?: string }) {
   return (
     <section aria-labelledby="layanan-title">
@@ -28,7 +27,7 @@ export function ServiceShowcase({ heading = "Layanan Minecraft & jasa", sub }: {
             {sub ?? "Pilih layanannya, admin balas di WhatsApp dengan pilihan paket dan harga terbaru."}
           </p>
         </div>
-        <a href={`https://wa.me/c/${WA}`} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm">
+        <a href={ADMIN_WA_CATALOG} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm">
           Katalog lengkap di WhatsApp <PixelIcon name="arrow" rotate={180} size={10} />
         </a>
       </div>
@@ -36,7 +35,7 @@ export function ServiceShowcase({ heading = "Layanan Minecraft & jasa", sub }: {
         {SERVICES.map((s) => (
           <li key={s.cover}>
             <a
-              href={`https://wa.me/${WA}?text=${encodeURIComponent(`Halo EterShop, saya mau tanya ${s.name}. Paket dan harganya apa saja?`)}`}
+              href={waLink(`Halo EterShop, saya mau tanya ${s.name}. Paket dan harganya apa saja?`)}
               target="_blank"
               rel="noopener noreferrer"
               className="px-panel hover-bob group flex h-full flex-col"
@@ -79,7 +78,7 @@ export function ServiceShowcase({ heading = "Layanan Minecraft & jasa", sub }: {
               </p>
             </div>
             <a
-              href={`https://wa.me/${WA}?text=${encodeURIComponent("Halo EterShop, saya mau pesan custom: ")}`}
+              href={waLink("Halo EterShop, saya mau pesan custom: ")}
               target="_blank"
               rel="noopener noreferrer"
               className="px-btn self-start"

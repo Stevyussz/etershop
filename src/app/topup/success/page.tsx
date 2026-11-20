@@ -16,6 +16,7 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
+import { waLink } from "@/lib/site";
 import AutoRefresh from "./AutoRefresh";
 import RefreshButton from "./RefreshButton";
 import PremiumInvoice from "@/components/shared/PremiumInvoice";
@@ -105,7 +106,7 @@ export default async function TopupSuccessPage({ searchParams }: PageProps) {
         {!transaction && (
           <p className="px-flat mt-8 flex items-start gap-3 bg-panel-2 p-4 text-sm print-hide">
             <PixelIcon name="info" size={16} className="mt-0.5 shrink-0" />
-            <span>Data pesanan belum ketemu. Cek nomor pesananmu di <Link href="/topup/track" className="font-semibold underline underline-offset-4">Lacak Pesanan</Link>, atau hubungi admin kalau kamu sudah bayar.</span>
+            <span>Data pesanan belum ketemu. Cek nomor pesananmu di <Link href="/lacak" className="font-semibold underline underline-offset-4">Lacak Pesanan</Link>, atau hubungi admin kalau kamu sudah bayar.</span>
           </p>
         )}
 
@@ -134,7 +135,7 @@ export default async function TopupSuccessPage({ searchParams }: PageProps) {
               <div className="px-flat space-y-4 bg-redstone-l p-4">
                 <p className="text-sm"><strong>Tenang, ini kami bantu sampai beres.</strong> Kirim nomor pesanan ke admin untuk dicek manual atau diproses refund.</p>
                 <a
-                  href={`https://wa.me/6285175224481?text=${encodeURIComponent(`Halo Admin EterShop, saya ingin bertanya mengenai pesanan saya dengan Order ID: ${transaction.orderId}.\n\nStatus: GAGAL\nProduk: ${transaction.productName}\n\nMohon bantuannya ya untuk pengecekan!`)}`}
+                  href={waLink(`Halo Admin EterShop, saya ingin bertanya mengenai pesanan saya dengan Order ID: ${transaction.orderId}.\n\nStatus: GAGAL\nProduk: ${transaction.productName}\n\nMohon bantuannya ya untuk pengecekan!`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-btn w-full"
@@ -154,7 +155,7 @@ export default async function TopupSuccessPage({ searchParams }: PageProps) {
         )}
         {orderId && !isWaiting && (
           <p className="mt-6 text-center print-hide">
-            <Link href={`/topup/track?orderId=${encodeURIComponent(orderId)}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">
+            <Link href={`/lacak?code=${encodeURIComponent(orderId)}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">
               <PixelIcon name="map" size={14} /> Lacak pesanan ini
             </Link>
           </p>

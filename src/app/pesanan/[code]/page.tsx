@@ -6,6 +6,8 @@ import { parseItems } from "@/lib/shopOrders";
 import OrderClient from "./OrderClient";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
+import { waLink } from "@/lib/site";
+import type { OrderStatus } from "@/lib/shopOrderStatus";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pesanan", robots: { index: false, follow: false } };
@@ -29,7 +31,7 @@ export default async function OrderPage(props: { params: Promise<{ code: string 
           <h1 className="px-title mt-5 text-3xl">Link pesanan tidak valid</h1>
           <p className="mt-2 text-ink-2">Buka pesanan dari link lengkap yang kamu terima (ada kode rahasia di belakangnya). Kalau hilang, minta ulang ke admin dengan menyebut kode pesanan.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-4">
-            <a href={`https://wa.me/6285175224481?text=${encodeURIComponent(`Halo EterShop, saya minta link pesanan ${code}.`)}`} target="_blank" rel="noopener noreferrer" className="px-btn"><PixelIcon name="chat" size={14} /> Tanya admin</a>
+            <a href={waLink(`Halo EterShop, saya minta link pesanan ${code}.`)} target="_blank" rel="noopener noreferrer" className="px-btn"><PixelIcon name="chat" size={14} /> Tanya admin</a>
             <Link href="/shop" className="px-btn px-btn-cream">Ke toko</Link>
           </div>
         </section>
@@ -53,7 +55,7 @@ export default async function OrderPage(props: { params: Promise<{ code: string 
         totalPrice: order.totalPrice,
         paidAmount: order.paidAmount,
         paymentPlan: order.paymentPlan as "FULL" | "DP" | "CONSULT",
-        status: order.status as any,
+        status: order.status as OrderStatus,
         adminMessage: order.adminMessage,
         deliveryNote: order.deliveryNote,
         createdAt: order.createdAt.toISOString(),

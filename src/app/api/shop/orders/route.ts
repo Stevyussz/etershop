@@ -1,33 +1,34 @@
-import { isValidEmail } from "@/lib/email";
-import { emailOrderCreated } from "@/lib/shopEmails";
-import { shopVoucherDiscount } from "@/lib/shopOrders";
 /**
  * POST /api/shop/orders: creates a shop order from a cart.
  * Prices come from the database; the response returns the order code and the secret link token.
  */
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { priceItems, plansFor, newOrderCode, newToken, orderLink, OrderError, appUrl } from "@/lib/shopOrders";
+import { isValidEmail } from "@/lib/email";
+import { emailOrderCreated } from "@/lib/shopEmails";
+import {
+  priceItems,
+  plansFor,
+  newOrderCode,
+  newToken,
+  orderLink,
+  OrderError,
+  appUrl,
+  shopVoucherDiscount,
+} from "@/lib/shopOrders";
 import { notifyAdmin, escapeHtml } from "@/lib/telegram";
-import { formatRupiah } from "@/lib/utils";
+import { formatRupiah, normalizeWa } from "@/lib/utils";
+import { clientIp, createRateLimiter } from "@/lib/rateLimit";
 import { PLAN_INFO, type PaymentPlan } from "@/lib/shopOrderStatus";
 
-const recent = new Map<string, number[]>();
-
-function normalizeWa(raw: string) {
-  let d = raw.replace(/\D/g, "");
-  if (d.startsWith("0")) d = "62" + d.slice(1);
-  if (d.startsWith("8")) d = "62" + d;
-  return d;
-}
+const orderLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 6 });
 
 export async function POST(req: NextRequest) {
   try {
-    // Light per-instance rate limit: 6 orders per 10 minutes per IP
-    const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
-    const now = Date.now();
-    const hits = (recent.get(ip) ?? []).filter((t) => now - t < 10 * 60 * 1000);
-    if (hits.length >= 6) return NextResponse.json({ error: "Terlalu banyak pesanan dalam waktu singkat. Coba lagi nanti." }, { status: 429 });
+    const ip = clientIp(req);
+    if (orderLimiter.isLimited(ip)) {
+      return NextResponse.json({ error: "Terlalu banyak pesanan dalam waktu singkat. Coba lagi nanti." }, { status: 429 });
+    }
 
     const body = await req.json();
     const customerName = String(body.customerName ?? "").trim().slice(0, 60);
@@ -44,10 +45,11 @@ export async function POST(req: NextRequest) {
     const items = await priceItems(body.items);
     const plans = plansFor(items);
     if (!plans.includes(plan)) throw new OrderError("Pilihan pembayaran tidak tersedia untuk produk ini.");
-    if (plan === "CONSULT" && (!note || note.length < 10)) throw new OrderError("Ceritakan detail pesananmu (minimal 10 huruf) supaya admin bisa menentukan harga.");
+    if (plan === "CONSULT" && (!note || note.length < 10)) {
+      throw new OrderError("Ceritakan detail pesananmu (minimal 10 huruf) supaya admin bisa menentukan harga.");
+    }
 
     const subtotal = items.reduce((n, i) => n + i.unitPrice * i.qty, 0);
-    // Voucher is re-validated here: the client's discount is never trusted
     let voucherCode: string | null = null;
     let discount = 0;
     const rawVoucher = String(body.voucherCode ?? "").trim();
@@ -58,18 +60,28 @@ export async function POST(req: NextRequest) {
       voucherCode = v.code;
       discount = v.discount;
     }
+
     const code = newOrderCode();
     const token = newToken();
     const order = await prisma.shopOrder.create({
       data: {
-        code, accessToken: token, customerName, whatsapp, discord, email, note,
+        code,
+        accessToken: token,
+        customerName,
+        whatsapp,
+        discord,
+        email,
+        note,
         itemsJson: JSON.stringify(items),
-        subtotal, totalPrice: subtotal - discount, voucherCode, discount, paymentPlan: plan,
+        subtotal,
+        totalPrice: subtotal - discount,
+        voucherCode,
+        discount,
+        paymentPlan: plan,
         status: plan === "CONSULT" ? "KONSULTASI" : "MENUNGGU_BAYAR",
       },
     });
-    hits.push(now);
-    recent.set(ip, hits);
+    orderLimiter.record(ip);
 
     await notifyAdmin(
       [
@@ -80,7 +92,14 @@ export async function POST(req: NextRequest) {
         note ? `Catatan: ${escapeHtml(note.slice(0, 500))}` : null,
         plan === "CONSULT" ? "Tentukan harga di admin supaya pembeli bisa bayar." : "Menunggu pembayaran QRIS.",
       ],
-      { text: "Buka di admin", url: `${appUrl()}/admin/shop-orders?o=${order.code}` }
+      {
+        keyboard: [
+          [
+            { text: "📋 Detail & Aksi", callback_data: `ord:${order.code}` },
+            { text: "🌐 Buka di Admin", url: `${appUrl()}/admin/shop-orders?o=${order.code}` },
+          ],
+        ],
+      }
     );
 
     await emailOrderCreated(order, plan === "CONSULT");

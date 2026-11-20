@@ -1,8 +1,20 @@
-/** Review helpers: masking, per-product summaries and batch ratings for product cards. */
+/** Review helpers: masking, per-product summaries, batch ratings, and homepage social proof. */
 import prisma from "@/lib/prisma";
+import { productPath } from "@/lib/productSlug";
 
 export type PublicReview = { id: string; name: string; rating: number; comment: string | null; variant: string | null; createdAt: string };
 export type RatingSummary = { avg: number; count: number; dist: [number, number, number, number, number] };
+
+export interface HomepageReview {
+  id: string;
+  name: string;
+  rating: number;
+  comment: string;
+  variant: string | null;
+  createdAt: string;
+  productTitle: string;
+  productHref: string;
+}
 
 /** "Raka Pratama" -> "R**a P." (enough to feel real, not enough to identify). */
 export function maskName(name: string) {
@@ -37,4 +49,64 @@ export async function ratingsFor(productIds: string[]) {
     console.error("[ratingsFor]", e);
   }
   return map;
+}
+
+/** Latest 4–5 star written reviews joined with active product metadata for homepage social proof. */
+export async function latestPublicReviews(take = 6): Promise<{
+  reviews: HomepageReview[];
+  summary: { avg: number; count: number };
+}> {
+  try {
+    const [rows, agg] = await Promise.all([
+      prisma.review.findMany({
+        where: { isHidden: false, rating: { gte: 4 }, comment: { not: null } },
+        orderBy: [{ rating: "desc" }, { createdAt: "desc" }],
+        take: take * 3,
+      }),
+      prisma.review.aggregate({
+        where: { isHidden: false },
+        _avg: { rating: true },
+        _count: true,
+      }),
+    ]);
+
+    const withComment = rows.filter((r) => Boolean(r.comment && r.comment.trim().length > 0));
+    const productIds = Array.from(new Set(withComment.map((r) => r.productId)));
+    const products =
+      productIds.length > 0
+        ? await prisma.product.findMany({
+            where: { id: { in: productIds }, isActive: true },
+            select: { id: true, title: true, slug: true },
+          })
+        : [];
+    const byId = new Map(products.map((p) => [p.id, p]));
+
+    const reviews: HomepageReview[] = [];
+    for (const r of withComment) {
+      const p = byId.get(r.productId);
+      if (!p) continue;
+      reviews.push({
+        id: r.id,
+        name: maskName(r.name),
+        rating: r.rating,
+        comment: r.comment!.trim(),
+        variant: r.variant,
+        createdAt: r.createdAt.toISOString(),
+        productTitle: p.title,
+        productHref: productPath(p),
+      });
+      if (reviews.length >= take) break;
+    }
+
+    return {
+      reviews,
+      summary: {
+        avg: agg._avg.rating ?? 0,
+        count: agg._count ?? 0,
+      },
+    };
+  } catch (e) {
+    console.error("[latestPublicReviews]", e);
+    return { reviews: [], summary: { avg: 0, count: 0 } };
+  }
 }

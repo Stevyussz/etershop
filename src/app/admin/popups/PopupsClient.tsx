@@ -121,7 +121,7 @@ function Editor({ initial, products, onClose, onSaved }: { initial: AdminPopup; 
                   <label htmlFor="pp-prod" className="mb-1 block text-xs font-semibold">Produk</label>
                   <select id="pp-prod" value={p.productId ?? ""} onChange={(e) => set("productId", e.target.value || null)} className="px-input">
                     <option value="">Pilih produk…</option>
-                    {products.map((x) => <option key={x.id} value={x.id}>{x.title}{x.flashSaleEndsAt && new Date(x.flashSaleEndsAt).getTime() > Date.now() ? " · flash sale aktif" : ""}</option>)}
+                    {products.map((x) => <option key={x.id} value={x.id}>{x.title}{x.flashSaleEndsAt && now != null && new Date(x.flashSaleEndsAt).getTime() > now ? " · flash sale aktif" : ""}</option>)}
                   </select>
                   <p className="mt-1 text-xs text-ink-2">Hitung mundur otomatis memakai waktu flash sale produk ini (atur di Produk Toko), kecuali kamu isi sendiri di bawah.</p>
                 </div>
@@ -208,8 +208,8 @@ export default function PopupsClient({ popups, products, loadFailed }: { popups:
   const [editing, setEditing] = useState<AdminPopup | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, start] = useTransition();
-  const now = useNow(30000) ?? 0;
-  const live = useMemo(() => popups.filter((p) => status(p, now || Date.now()).t === "Tayang"), [popups, now]);
+  const now = useNow(30000);
+  const live = useMemo(() => (now == null ? [] : popups.filter((p) => status(p, now).t === "Tayang")), [popups, now]);
 
   const act = (fn: () => Promise<{ ok: boolean; message: string }>) => start(async () => {
     try { const r = await fn(); setMsg({ ok: r.ok, t: r.message }); if (r.ok) router.refresh(); }
@@ -237,7 +237,7 @@ export default function PopupsClient({ popups, products, loadFailed }: { popups:
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {popups.map((p) => {
-            const st = status(p, now || Date.now());
+            const st = now != null ? status(p, now) : (p.isActive ? { t: "Aktif", c: "bg-[#E8F5DF] text-grass-d" } : { t: "Mati", c: "bg-slot text-ink-2" });
             return (
               <li key={p.id} className="px-panel flex flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-3">

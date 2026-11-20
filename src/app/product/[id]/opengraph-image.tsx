@@ -106,7 +106,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           {/* cover */}
           <div style={{ display: "flex", width: boxW + 12, height: boxH + 12, flexShrink: 0, background: CREAM, border: `6px solid ${INK}`, boxShadow: `10px 10px 0 ${INK}`, alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative" }}>
             {img
-              // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+              // eslint-disable-next-line jsx-a11y/alt-text
               ? <img src={img.src} width={boxW} height={boxH} style={{ objectFit: "cover" }} />
               : <div style={{ display: "flex", fontFamily: "Pixel", fontSize: 120, color: GRASS_D }}>E</div>}
             {flash && (

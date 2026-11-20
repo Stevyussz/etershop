@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { PixelCover } from '@/components/pixel/PixelCover'
+import { ADMIN_WA_CATALOG, DISCORD_URL } from '@/lib/site'
 
 export default function NotFound() {
   return (
@@ -20,9 +21,9 @@ export default function NotFound() {
           </div>
           <p className="mt-8 text-sm text-ink-2">
             Butuh bantuan? Tanya di{' '}
-            <a href="https://dsc.gg/etershop" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">Discord</a>{' '}
+            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">Discord</a>{' '}
             atau{' '}
-            <a href="https://wa.me/c/6285175224481" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">WhatsApp</a>.
+            <a href={ADMIN_WA_CATALOG} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">WhatsApp</a>.
           </p>
         </div>
       </section>

@@ -3,27 +3,32 @@
  * @description Auto-Refund helper for failed Digiflazz topup transactions.
  *
  * SAFETY DESIGN:
- * - Layer 1 (DB Lock): Before calling Midtrans, we atomically set refundStatus = "PENDING_REFUND".
- *   If refundStatus is already set, we bail out immediately. This prevents concurrent execution.
- * - Layer 2 (Midtrans Idempotency): We always pass `refund_key: "refund-{orderId}"`.
- *   Midtrans will reject any duplicate refund request with the same key — impossible to double-refund.
- *
- * ELIGIBILITY:
- * - Only transactions that went through Midtrans (have a snapToken) are eligible.
- * - Refund via API works for: QRIS, GoPay, DANA, ShopeePay, OVO, Credit Card.
- * - VA/Bank Transfer does NOT support API refund → logged as "SKIPPED" for manual processing.
- *
- * This function is designed to be called from both webhook handlers:
- * - /api/midtrans-webhook (immediate Digiflazz failure)
- * - /api/digiflazz-webhook (async callback failure)
+ * - Layer 1 (Atomic DB Lock): `updateMany` checks `refundStatus` is unset/null before setting `PENDING_REFUND`.
+ *   If another caller claimed it first (`count === 0`), we bail out immediately.
+ * - Layer 2 (Midtrans Idempotency): Always passes `refund_key: "refund-{orderId}"`.
  */
 
 import prisma from "@/lib/prisma";
-import { midtransServerKey, midtransIsProduction } from "@/lib/midtransConfig";
+import { midtransBaseUrl, midtransAuthHeader } from "@/lib/midtrans";
+import { appBaseUrl } from "@/lib/site";
+import { notifyAdmin, escapeHtml } from "@/lib/telegram";
+import { formatRupiah } from "@/lib/utils";
 
 type RefundResult = {
   status: "REFUNDED" | "REFUND_FAILED" | "SKIPPED" | "ALREADY_PROCESSED";
   message: string;
+};
+
+interface MidtransRefundResponse {
+  status_code?: string;
+  transaction_status?: string;
+  refund_chargeback_id?: string;
+  status_message?: string;
+  error_messages?: string[];
+}
+
+const UNSET_REFUND_FILTER = {
+  OR: [{ refundStatus: null }, { refundStatus: { isSet: false } }],
 };
 
 export async function triggerAutoRefund(
@@ -33,8 +38,6 @@ export async function triggerAutoRefund(
   const logPrefix = `[AutoRefund] Order ${orderId}`;
 
   try {
-    // === LAYER 1: ATOMIC DB LOCK ==============================================
-    // Read current transaction state — select only the fields we need
     const transaction = await prisma.topupTransaction.findUnique({
       where: { orderId },
       select: {
@@ -49,19 +52,15 @@ export async function triggerAutoRefund(
       return { status: "REFUND_FAILED", message: "Transaction not found." };
     }
 
-    // Guard: If refund has already been initiated or completed, bail out immediately.
-    // This is the primary anti-double-refund check.
     if (transaction.refundStatus !== null && transaction.refundStatus !== undefined) {
       console.log(`${logPrefix} Already processed (refundStatus: ${transaction.refundStatus}). Skipping.`);
       return { status: "ALREADY_PROCESSED", message: `Already: ${transaction.refundStatus}` };
     }
 
-    // Guard: Only refund transactions that came via Midtrans (have a snapToken).
-    // POS transactions (no snapToken) are paid in cash — no Midtrans refund needed.
+    // POS/manual orders have no snapToken — never refund via Midtrans
     if (!transaction.snapToken) {
-      console.log(`${logPrefix} No snapToken (POS/manual order). Skipping auto-refund.`);
-      await prisma.topupTransaction.update({
-        where: { orderId },
+      await prisma.topupTransaction.updateMany({
+        where: { orderId, ...UNSET_REFUND_FILTER },
         data: {
           refundStatus: "SKIPPED",
           refundNote: "Order tidak melalui Midtrans (POS/manual), refund dilakukan manual oleh admin.",
@@ -70,47 +69,41 @@ export async function triggerAutoRefund(
       return { status: "SKIPPED", message: "POS order — no Midtrans refund needed." };
     }
 
-    // ATOMIC LOCK: Set to PENDING_REFUND immediately before any async calls.
-    // If two webhook calls arrive simultaneously for the same orderId,
-    // only the first one to write this will proceed; the second will be caught by the guard above.
-    await prisma.topupTransaction.update({
-      where: { orderId },
+    // Layer 1: Atomic DB lock — only the first caller wins the transition from null/unset -> PENDING_REFUND
+    const lock = await prisma.topupTransaction.updateMany({
+      where: { orderId, ...UNSET_REFUND_FILTER },
       data: {
         refundStatus: "PENDING_REFUND",
         refundNote: "Auto-refund sedang diproses...",
       },
     });
+
+    if (lock.count === 0) {
+      console.log(`${logPrefix} Refund lock already claimed by concurrent handler. Skipping.`);
+      return { status: "ALREADY_PROCESSED", message: "Refund already claimed." };
+    }
     console.log(`${logPrefix} 🔒 DB locked. Proceeding to Midtrans Refund API...`);
 
-    // === LAYER 2: MIDTRANS REFUND API =========================================
-    const serverKey = midtransServerKey();
-    const isProd = midtransIsProduction();
-    const midtransBaseUrl = isProd
-      ? "https://api.midtrans.com/v2"
-      : "https://api.sandbox.midtrans.com/v2";
-
-    const authString = Buffer.from(`${serverKey}:`).toString("base64");
-    // This unique key ensures Midtrans will reject any duplicate request — the second failsafe.
+    // Layer 2: Midtrans Refund API
     const refundKey = `refund-${orderId}`;
-
-    const refundRes = await fetch(`${midtransBaseUrl}/${orderId}/refund`, {
+    const refundRes = await fetch(`${midtransBaseUrl()}/${encodeURIComponent(orderId)}/refund`, {
       method: "POST",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
-        Authorization: `Basic ${authString}`,
+        Authorization: midtransAuthHeader(),
       },
       body: JSON.stringify({
         refund_key: refundKey,
-        amount: amountToRefund,
+        amount: Math.round(amountToRefund),
         reason: `Topup gagal untuk pesanan ${orderId}. Dana dikembalikan otomatis oleh sistem EterShop.`,
       }),
+      signal: AbortSignal.timeout(15000),
     });
 
-    const refundData = await refundRes.json() as any;
+    const refundData = (await refundRes.json().catch(() => ({}))) as MidtransRefundResponse;
     console.log(`${logPrefix} Midtrans Refund API response:`, JSON.stringify(refundData));
 
-    // === HANDLE RESPONSE ======================================================
     if (
       refundRes.ok &&
       (refundData.status_code === "200" ||
@@ -126,48 +119,61 @@ export async function triggerAutoRefund(
         },
       });
       console.log(`${logPrefix} ✅ Refund BERHASIL! Amount: Rp ${amountToRefund.toLocaleString("id-ID")}`);
+      await notifyAdmin(
+        [
+          `💸 <b>Auto-Refund Berhasil</b> · <code>${escapeHtml(orderId)}</code>`,
+          `Nominal dikembalikan: <b>${formatRupiah(amountToRefund)}</b>`,
+        ],
+        { text: "🌐 Log Top-Up", url: `${appBaseUrl()}/admin/transactions` }
+      );
       return { status: "REFUNDED", message: `Refund Rp ${amountToRefund.toLocaleString("id-ID")} berhasil.` };
-
-    } else {
-      // Common non-fatal error: payment method not eligible (Bank VA, etc.)
-      const errorCode = refundData.status_code || refundData.error_messages?.[0];
-      const isNotEligible = [
-        "412", // Cannot modify a transaction
-        "406", // Refund not available for this payment method
-      ].includes(String(errorCode));
-
-      const finalStatus = isNotEligible ? "SKIPPED" : "REFUND_FAILED";
-      const note = isNotEligible
-        ? `Metode pembayaran tidak mendukung auto-refund (VA/Transfer Bank). Proses manual via dashboard Midtrans. Error: ${errorCode}`
-        : `Midtrans refund API gagal. Code: ${errorCode} — ${JSON.stringify(refundData.error_messages || refundData.status_message)}. Tindak lanjut manual diperlukan.`;
-
-      await prisma.topupTransaction.update({
-        where: { orderId },
-        data: {
-          refundStatus: finalStatus,
-          refundNote: note,
-        },
-      });
-
-      console.warn(`${logPrefix} ⚠️ Refund ${finalStatus}. Reason: ${note}`);
-      return { status: finalStatus as RefundResult["status"], message: note };
     }
 
-  } catch (error: any) {
-    // Unexpected error (network, DB) — mark as REFUND_FAILED for admin follow-up
-    const errorMsg = `Unexpected error during refund: ${error?.message}`;
+    const errorCode = refundData.status_code || refundData.error_messages?.[0];
+    const isNotEligible = ["412", "406"].includes(String(errorCode));
+    const finalStatus = isNotEligible ? "SKIPPED" : "REFUND_FAILED";
+    const note = isNotEligible
+      ? `Metode pembayaran tidak mendukung auto-refund (VA/Transfer Bank). Proses manual via dashboard Midtrans. Error: ${errorCode}`
+      : `Midtrans refund API gagal. Code: ${errorCode} — ${JSON.stringify(refundData.error_messages || refundData.status_message)}. Tindak lanjut manual diperlukan.`;
+
+    await prisma.topupTransaction.update({
+      where: { orderId },
+      data: { refundStatus: finalStatus, refundNote: note },
+    });
+
+    console.warn(`${logPrefix} ⚠️ Refund ${finalStatus}. Reason: ${note}`);
+    if (finalStatus === "REFUND_FAILED") {
+      await notifyAdmin(
+        [
+          `⚠️ <b>Auto-Refund Gagal</b> · <code>${escapeHtml(orderId)}</code>`,
+          `Nominal: ${formatRupiah(amountToRefund)}`,
+          `${escapeHtml(note.slice(0, 300))}`,
+          "<i>Perlu proses manual lewat dashboard Midtrans.</i>",
+        ],
+        { text: "🌐 Log Top-Up", url: `${appBaseUrl()}/admin/transactions` }
+      );
+    }
+    return { status: finalStatus, message: note };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    const errorMsg = `Unexpected error during refund: ${message}`;
     console.error(`${logPrefix} ❌ ${errorMsg}`);
     try {
       await prisma.topupTransaction.update({
         where: { orderId },
-        data: {
-          refundStatus: "REFUND_FAILED",
-          refundNote: errorMsg,
-        },
+        data: { refundStatus: "REFUND_FAILED", refundNote: errorMsg },
       });
     } catch (dbErr) {
       console.error(`${logPrefix} Failed to update refundStatus after error:`, dbErr);
     }
+    await notifyAdmin(
+      [
+        `⚠️ <b>Auto-Refund Error</b> · <code>${escapeHtml(orderId)}</code>`,
+        `Nominal: ${formatRupiah(amountToRefund)}`,
+        escapeHtml(errorMsg.slice(0, 300)),
+      ],
+      { text: "🌐 Log Top-Up", url: `${appBaseUrl()}/admin/transactions` }
+    );
     return { status: "REFUND_FAILED", message: errorMsg };
   }
 }

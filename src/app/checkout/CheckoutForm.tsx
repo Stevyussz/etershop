@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import { useCartStore } from "@/lib/store";
 import { PageHero } from "@/components/pixel/PageHero";
 import { VoucherBox, CountTo, type AppliedVoucher } from "./VoucherBox";
+import { CrossSellShelf } from "@/components/cart/CrossSellShelf";
 import { track } from "@/lib/track";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 import { formatRupiah } from "@/lib/utils";
+import { ADMIN_WA_CATALOG, waLink } from "@/lib/site";
 import { PLAN_INFO, dpAmount, type PaymentPlan } from "@/lib/shopOrderStatus";
 
 interface LineInput { productId: string; variantIndex: number | null; qty: number }
@@ -17,7 +19,6 @@ interface PricedItem { productId: string; title: string; variant: string | null;
 
 export const BUY_NOW_KEY = "etershop-buynow";
 const PROFILE_KEY = "etershop-buyer";
-const WA = "6285175224481";
 
 /** Cart ids are "productId" or "productId__variantIndex". */
 function parseCartId(id: string) {
@@ -127,8 +128,8 @@ export default function CheckoutForm() {
   };
 
   const waFallback = quote
-    ? `https://wa.me/${WA}?text=${encodeURIComponent(`Halo EterShop! Saya mau pesan:\n\n${quote.items.map((i) => `- ${i.title}${i.variant ? ` (${i.variant})` : ""} x${i.qty}`).join("\n")}\n\nTotal ${formatRupiah(subtotal)}`)}`
-    : `https://wa.me/c/${WA}`;
+    ? waLink(`Halo EterShop! Saya mau pesan:\n\n${quote.items.map((i) => `- ${i.title}${i.variant ? ` (${i.variant})` : ""} x${i.qty}`).join("\n")}\n\nTotal ${formatRupiah(subtotal)}`)
+    : ADMIN_WA_CATALOG;
 
   return (
     <div>
@@ -254,6 +255,9 @@ export default function CheckoutForm() {
               <a href={waFallback} target="_blank" rel="noopener noreferrer" className="mt-5 flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">
                 <PixelIcon name="chat" size={12} /> Lebih suka pesan lewat WhatsApp?
               </a>
+              {source === "cart" && (
+                <CrossSellShelf excludeIds={lines.map((l) => l.productId)} />
+              )}
             </aside>
           </form>
         )}

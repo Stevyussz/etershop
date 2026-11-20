@@ -8,65 +8,78 @@
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { verifyAdmin } from "@/lib/auth";
+import { runAdminAction, AdminInputError, type ActionResult } from "@/lib/adminAction";
 
-/**
- * Fetches all unique brands currently present in the TopupProduct table,
- * and joins them with their corresponding GameConfig if it exists.
- */
-export async function getGameBrandsWithConfigs() {
+export interface BrandConfigItem {
+  id: string;
+  brand: string;
+  title: string | null;
+  imageUrl: string | null;
+  category: string | null;
+  isPopular: boolean;
+}
+
+export interface BrandWithConfig {
+  brand: string;
+  config: BrandConfigItem | null;
+}
+
+export async function getGameBrandsWithConfigs(): Promise<BrandWithConfig[]> {
   try {
     await verifyAdmin();
-    // 1. Get all unique brands from products
-    const brands = await prisma.topupProduct.findMany({
-      select: { brand: true },
-      distinct: ["brand"],
-      orderBy: { brand: "asc" },
-    });
+    const [brands, configs] = await Promise.all([
+      prisma.topupProduct.findMany({
+        select: { brand: true },
+        distinct: ["brand"],
+        orderBy: { brand: "asc" },
+      }),
+      prisma.gameConfig.findMany({
+        select: { id: true, brand: true, title: true, imageUrl: true, category: true, isPopular: true },
+      }),
+    ]);
 
-    // 2. Get all existing game configs
-    const configs = await prisma.gameConfig.findMany();
-
-    // 3. Merge them
-    return brands.map((b) => {
-      const config = configs.find((c) => c.brand === b.brand);
-      return {
-        brand: b.brand,
-        config: config || null,
-      };
-    });
+    return brands.map((b) => ({
+      brand: b.brand,
+      config: configs.find((c) => c.brand === b.brand) ?? null,
+    }));
   } catch (error) {
     console.error("[AdminGames] Failed to fetch brands:", error);
     return [];
   }
 }
 
-/**
- * Updates or creates a branding configuration for a specific game brand.
- */
 export async function upsertGameConfig(data: {
   brand: string;
   title?: string;
   imageUrl?: string;
   category?: string;
   isPopular?: boolean;
-}) {
-  try {
-    await verifyAdmin();
-    const { brand, ...rest } = data;
+}): Promise<ActionResult> {
+  return runAdminAction("AdminGames", async () => {
+    const brand = data.brand.trim();
+    if (!brand) throw new AdminInputError("Brand wajib diisi.");
 
-    const result = await prisma.gameConfig.upsert({
+    const imageUrl = (data.imageUrl ?? "").trim();
+    if (imageUrl && !/^(\/|https?:\/\/)/.test(imageUrl)) {
+      throw new AdminInputError("URL gambar harus diawali / atau https://");
+    }
+
+    const payload = {
+      title: (data.title ?? "").trim() || null,
+      imageUrl: imageUrl || null,
+      category: (data.category ?? "").trim() || "Games",
+      isPopular: Boolean(data.isPopular),
+    };
+
+    await prisma.gameConfig.upsert({
       where: { brand },
-      update: rest,
-      create: { brand, ...rest },
+      update: payload,
+      create: { brand, ...payload },
     });
 
     revalidatePath("/admin/games");
     revalidatePath("/topup");
     revalidatePath("/");
-
-    return { success: true, data: result };
-  } catch (error: any) {
-    console.error("[AdminGames] Upsert failed:", error);
-    return { success: false, message: error.message };
-  }
+    return `Branding ${brand} berhasil diperbarui.`;
+  });
 }

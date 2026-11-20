@@ -54,7 +54,14 @@ export async function postBuyerMessage(order: { id: string; code: string; custom
       "",
       "<i>Reply pesan ini untuk membalas langsung ke pembeli.</i>",
     ],
-    { text: "Buka chat di admin", url: `${appUrl()}/admin/shop-orders?o=${order.code}` }
+    {
+      keyboard: [
+        [
+          { text: "📋 Detail & Aksi", callback_data: `ord:${order.code}` },
+          { text: "🌐 Buka chat di admin", url: `${appUrl()}/admin/shop-orders?o=${order.code}` },
+        ],
+      ],
+    }
   );
   return toClient(msg);
 }

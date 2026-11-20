@@ -70,6 +70,39 @@ export const emailAdminReplied = (o: OrderLike, preview: string) =>
 export const emailOrderCompleted = (o: OrderLike) =>
   send(o, `Pesanan ${o.code} selesai`, "Pesananmu sudah selesai! 🎉", "hasil pesananmu sudah bisa diambil di halaman pesanan. Kalau puas, kasih ulasan ya, itu sangat membantu kami.", "Ambil hasil & beri ulasan");
 
+/** Sends direct order links when a buyer recovers lost codes via WhatsApp + Email. */
+export async function emailOrderRecovery(to: string, orders: OrderLike[]) {
+  if (!to || orders.length === 0) return;
+  const shown = orders.slice(0, 5);
+  const rowsHtml = shown
+    .map(
+      (o) =>
+        `<li style="margin:0 0 10px"><strong>${esc(o.code)}</strong> — ${o.totalPrice > 0 ? rp(o.totalPrice) : "Konsultasi"}<br><a href="${link(o)}" style="color:#2D6914;font-weight:bold">Buka halaman pesanan &rarr;</a></li>`
+    )
+    .join("");
+  const html = `<!doctype html><html><body style="margin:0;background:#F2EAD3;font-family:Arial,Helvetica,sans-serif;color:#2E2216">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F2EAD3;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFBF0;border:3px solid #2E2216;box-shadow:6px 6px 0 #2E2216">
+<tr><td style="background:#2D6914;padding:14px 22px;border-bottom:3px solid #2E2216;font-size:22px;font-weight:bold;letter-spacing:1px;color:#FFFBF0">Eter<span style="color:#F2B318">Shop</span></td></tr>
+<tr><td style="padding:24px 22px">
+<p style="margin:0 0 6px;font-size:12px;font-weight:bold;letter-spacing:2px;color:#8A5A00;text-transform:uppercase">Pemulihan Link Pesanan</p>
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.25">Daftar pesanan Toko Minecraft kamu</h1>
+<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#5E4A33">Ini link pribadi untuk membuka kembali halaman pesanan dan chat kamu:</p>
+<ul style="margin:0 0 18px;padding:14px 14px 6px 30px;background:#F7EFDC;border:2px dashed #C9B48A;font-size:14px">${rowsHtml}</ul>
+<p style="margin:0;font-size:12px;line-height:1.6;color:#7A644A">Jangan bagikan link ini kepada orang lain selain admin EterShop.</p>
+</td></tr>
+<tr><td style="padding:12px 22px;border-top:3px solid #2E2216;background:#4E3420;font-size:12px;color:#E8D9B5">EterShop · <a href="${base()}" style="color:#F2B318">${base().replace(/^https?:\/\//, "")}</a></td></tr>
+</table></td></tr></table></body></html>`;
+
+  const textLines = shown.map((o) => `- ${o.code}: ${link(o)}`).join("\n");
+  await sendEmail(
+    to,
+    "Link pesanan Toko Minecraft kamu di EterShop",
+    html,
+    `EterShop - Link pesanan kamu:\n\n${textLines}`
+  );
+}
+
 /** Preview helper for the internal mockup route (no email is sent). */
 export function previewEmail(kind: string) {
   const o: OrderLike = { code: "ETR-CONTOH", accessToken: "x", customerName: "Raka", email: "contoh@example.com", totalPrice: 150000, paidAmount: 75000, itemsJson: JSON.stringify([{ title: "Jasa Bikin Website Komunitas", variant: "Pro", qty: 1 }]) };

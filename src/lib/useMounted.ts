@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+
+const emptySubscribe = () => () => {};
 
 /**
- * True only after the first client render. Use it before showing values that come from
- * localStorage (cart, wishlist) so server and client HTML match during hydration.
+ * True only after client hydration. Safe for reading localStorage values
+ * without causing server/client hydration mismatches.
  */
 export function useMounted() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  return mounted;
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 }

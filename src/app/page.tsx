@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
 import prisma from '@/lib/prisma'
-import { ratingsFor } from '@/lib/reviews'
+import { latestPublicReviews, ratingsFor, type HomepageReview } from '@/lib/reviews'
 import { slugifyBrand, formatRupiah } from '@/lib/utils'
-import { ProductCard } from '@/components/product/ProductCard'
+import { ProductCard, type CardProduct } from '@/components/product/ProductCard'
+import { Stars } from '@/components/review/Stars'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { PixelWorld, Sprite, spriteForCategory } from '@/components/pixel/PixelArt'
 import { PixelCover } from '@/components/pixel/PixelCover'
@@ -17,13 +18,15 @@ export const metadata: Metadata = {
 }
 
 export default async function Home() {
-  let featured: any[] = []
+  let featured: CardProduct[] = []
   let categories: { id: string; name: string; slug: string; _count: { products: number } }[] = []
   let popularGames: { brand: string; title: string | null; imageUrl: string | null }[] = []
   let minTopup: number | null = null
+  let homeReviews: HomepageReview[] = []
+  let reviewSummary = { avg: 0, count: 0 }
 
   try {
-    const [f, c, g, cheapest] = await Promise.all([
+    const [f, c, g, cheapest, rv] = await Promise.all([
       prisma.product.findMany({
         where: { isActive: true },
         include: { category: true },
@@ -36,12 +39,15 @@ export default async function Home() {
       }),
       prisma.gameConfig.findMany({ where: { isPopular: true }, take: 8 }),
       prisma.topupProduct.findFirst({ where: { isActive: true }, orderBy: { price: 'asc' }, select: { price: true } }),
+      latestPublicReviews(6),
     ])
     const ratings = await ratingsFor(f.map((x) => x.id))
-    featured = f.map((x) => ({ ...x, rating: ratings[x.id] }))
-    categories = c as any
+    featured = f.map((x) => ({ ...x, stock: x.stock ?? -1, rating: ratings[x.id] }))
+    categories = c
     popularGames = g
     minTopup = cheapest?.price ?? null
+    homeReviews = rv.reviews
+    reviewSummary = rv.summary
   } catch {
     // DB unavailable: sections below render their empty states
   }
@@ -78,7 +84,7 @@ export default async function Home() {
             <span className="px-slot bob-target grid h-20 w-20 place-items-center"><Sprite name="chestGold" size={56} /></span>
             <span>
               <span className="block font-pixel text-2xl">Toko Minecraft</span>
-              <span className="mt-1 block text-sm text-ink-2">Hosting, skin, addon, Realms, website, desain. Checkout via WhatsApp, dibantu admin.</span>
+              <span className="mt-1 block text-sm text-ink-2">Hosting, skin, addon, Realms, website, desain. Checkout & bayar QRIS di web, jasa bisa DP 50%.</span>
               <span className="mt-3 inline-flex items-center gap-2 font-pixel text-base text-grass-d group-hover:underline underline-offset-4">
                 Lihat produk <PixelIcon name="arrow" rotate={180} size={12} />
               </span>
@@ -200,9 +206,9 @@ export default async function Home() {
             </div>
             <ol className="mt-5 space-y-4">
               {[
-                ['Masukkan item ke keranjang', 'Hosting, skin, addon, Realms, website, atau desain.'],
-                ['Checkout ke WhatsApp admin', 'Daftar pesanan otomatis tertulis di chat. Admin konfirmasi detail dan cara bayar.'],
-                ['Dikerjakan dan dikirim admin', 'Waktu pengerjaan tergantung produk. Pesanan custom dibahas langsung di chat.'],
+                ['Pilih produk atau jasa', 'Hosting, skin, addon, Realms, website, atau desain. Bisa tanya dulu sebelum pesan.'],
+                ['Checkout & bayar QRIS di web', 'Bayar penuh, DP 50%, atau konsultasi dulu agar admin menentukan harga.'],
+                ['Pantau di halaman pesanan', 'Chat admin, pelunasan, dan file hasil dikirim langsung di halaman pesananmu.'],
               ].map(([t, d], i) => (
                 <li key={t} className="grid grid-cols-[auto_1fr] gap-3">
                   <span className="px-slot grid h-10 w-10 place-items-center font-pixel text-lg">{i + 1}</span>
@@ -213,6 +219,45 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {/* ── Buyer Reviews ── */}
+      {homeReviews.length > 0 && (
+        <section className="container mx-auto mt-20 px-4" aria-labelledby="ulasan-title">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 id="ulasan-title" className="px-title text-3xl">Kata pembeli</h2>
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-ink-2">
+                <Stars value={reviewSummary.avg} size={16} />
+                <span className="font-semibold text-ink">{reviewSummary.avg.toFixed(1).replace('.', ',')}/5</span>
+                <span>dari {reviewSummary.count} ulasan terverifikasi.</span>
+              </p>
+            </div>
+            <Link href="/shop" className="px-btn px-btn-cream px-btn-sm">
+              Belanja di toko <PixelIcon name="arrow" rotate={180} size={10} />
+            </Link>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {homeReviews.map((r) => (
+              <article key={r.id} className="px-panel flex flex-col justify-between gap-3 p-5">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Stars value={r.rating} size={14} />
+                    <span className="text-xs text-ink-2">{r.name}</span>
+                  </div>
+                  <p className="line-clamp-3 text-sm leading-relaxed text-ink">
+                    &ldquo;{r.comment}&rdquo;
+                  </p>
+                </div>
+                <div className="border-t-2 border-dashed border-ink/20 pt-2.5 text-xs">
+                  <Link href={r.productHref} className="font-semibold text-grass-d hover:underline underline-offset-4">
+                    {r.productTitle}{r.variant ? ` (${r.variant})` : ''} &rarr;
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ── Community ── */}
       <section className="container mx-auto mt-20 px-4" aria-labelledby="komunitas-title">

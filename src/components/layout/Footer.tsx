@@ -2,11 +2,12 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite } from '@/components/pixel/PixelArt'
+import { ADMIN_WA_CATALOG, DISCORD_URL, SUPPORT_EMAIL, WA_GROUP_URL } from '@/lib/site'
 
 const explore = [
   { href: '/topup', label: 'Top Up Game & PPOB' },
   { href: '/shop', label: 'Toko Minecraft' },
-  { href: '/topup/track', label: 'Lacak Pesanan' },
+  { href: '/lacak', label: 'Lacak Pesanan' },
   { href: '/wishlist', label: 'Wishlist' },
 ]
 const help = [
@@ -33,13 +34,13 @@ export function Footer() {
               Toko digital pelajar dan gamer. Hosting, skin, addon, dan Realms Minecraft, jasa website dan desain, plus top up game dan PPOB otomatis.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <a href="https://dsc.gg/etershop" target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm">
+              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm">
                 <PixelIcon name="chat" size={14} /> Discord
               </a>
-              <a href="https://bit.ly/EterShopGrupWa" target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm">
+              <a href={WA_GROUP_URL} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm">
                 <PixelIcon name="chat" size={14} /> Grup WhatsApp
               </a>
-              <a href="https://wa.me/c/6285175224481" target="_blank" rel="noopener noreferrer" className="px-btn px-btn-gold px-btn-sm">
+              <a href={ADMIN_WA_CATALOG} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-gold px-btn-sm">
                 <PixelIcon name="phone" size={14} /> WhatsApp Admin
               </a>
             </div>
@@ -69,8 +70,8 @@ export function Footer() {
                 </li>
               ))}
               <li>
-                <a href="mailto:cs.etershop@proton.me" className="inline-flex min-h-10 items-center gap-2 text-sm text-[#E8D9B5] hover:text-white hover:underline underline-offset-4">
-                  <PixelIcon name="mail" size={12} /> cs.etershop@proton.me
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex min-h-10 items-center gap-2 text-sm text-[#E8D9B5] hover:text-white hover:underline underline-offset-4">
+                  <PixelIcon name="mail" size={12} /> {SUPPORT_EMAIL}
                 </a>
               </li>
             </ul>

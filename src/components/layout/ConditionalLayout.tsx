@@ -1,7 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { MotionConfig } from "framer-motion";
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { MobileHotbar } from '@/components/layout/MobileHotbar'
@@ -12,18 +11,26 @@ import { PageTracker } from '@/components/layout/PageTracker'
 import { LiveSalesToast } from '@/components/ui/LiveSalesToast'
 import { AchievementToasts } from '@/components/pixel/AchievementToast'
 
+export interface LayoutSettings {
+  ramadhanMode?: boolean;
+  promoBarTextsJson?: string | null;
+  promoBarTone?: string | null;
+  promoBarLink?: string | null;
+  promoBarEndsAt?: string | Date | null;
+  showLiveSales?: boolean;
+}
+
 export default function ConditionalLayout({
   children,
   settings
 }: {
   children: React.ReactNode,
-  settings: any
+  settings: LayoutSettings | null
 }) {
   const pathname = usePathname();
   const isAdminArea = pathname?.startsWith('/admin');
 
   if (isAdminArea) {
-    // Admin uses the same light pixel theme (no storefront chrome)
     return <main id="konten" className="admin-scope flex-1 bg-cream text-ink">{children}</main>;
   }
 
@@ -33,7 +40,7 @@ export default function ConditionalLayout({
   } catch {}
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <a
         href="#konten"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] px-btn px-btn-gold"
@@ -51,7 +58,7 @@ export default function ConditionalLayout({
       <AchievementToasts />
       <PopupManager />
       <PageTracker />
-      <LiveSalesToast active={settings?.showLiveSales} />
-    </MotionConfig>
+      <LiveSalesToast active={Boolean(settings?.showLiveSales)} />
+    </>
   );
 }

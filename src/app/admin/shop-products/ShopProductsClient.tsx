@@ -14,6 +14,7 @@ import { PixelDialog } from "@/components/pixel/PixelDialog";
 import { formatRupiah } from "@/lib/utils";
 import { parseVariants, priceRange, galleryOf } from "@/lib/product";
 import { PAYMENT_MODE_INFO, type PaymentMode } from "@/lib/shopOrderStatus";
+import { useNow } from "@/components/product/PromoFx";
 
 export interface AdminProduct {
   id: string;
@@ -55,16 +56,19 @@ type SortKey = "newest" | "sold" | "price_asc" | "price_desc" | "name";
 interface VariantRow { name: string; price: string; originalPrice: string; stock: string }
 
 /** Flash sale end time. Sent as ISO so the server never guesses the admin's timezone. */
+const futureIso = (hours: number) => new Date(Date.now() + hours * 3600000).toISOString();
+
 function FlashSaleField({ initial }: { initial: string | null }) {
   const [iso, setIso] = useState<string>(initial ?? "");
+  const now = useNow(30000);
   const toLocal = (v: string) => {
     if (!v) return "";
     const d = new Date(v);
     const p = (n: number) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
   };
-  const add = (hours: number) => setIso(new Date(Date.now() + hours * 3600000).toISOString());
-  const active = iso && new Date(iso).getTime() > Date.now();
+  const add = (hours: number) => setIso(futureIso(hours));
+  const active = Boolean(iso && now != null && new Date(iso).getTime() > now);
   return (
     <fieldset className="space-y-2 border-t-[3px] border-dashed border-ink/20 pt-3">
       <legend className="mb-1 flex items-center gap-2 text-sm font-semibold"><PixelIcon name="fire" size={14} className="text-redstone" /> Flash sale</legend>
@@ -233,7 +237,7 @@ function ProductEditor({
                     <input id="e-sold" name="soldCount" type="number" min={0} defaultValue={product?.soldCount ?? 0} aria-describedby="e-sold-hint" className="px-input" />
                   </div>
                 </div>
-                <p id="e-sold-hint" className="text-xs text-ink-2">Terjual tampil di halaman produk. Isi sesuai jumlah penjualan nyata. Stok 1–3 otomatis tampil "Sisa N!" dengan efek menyala.</p>
+                <p id="e-sold-hint" className="text-xs text-ink-2">Terjual tampil di halaman produk. Isi sesuai jumlah penjualan nyata. Stok 1–3 otomatis tampil &ldquo;Sisa N!&rdquo; dengan efek menyala.</p>
                 <FlashSaleField initial={product?.flashSaleEndsAt ?? null} />
 
                 {/* Payment mode */}

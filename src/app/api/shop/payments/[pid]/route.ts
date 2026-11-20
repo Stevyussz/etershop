@@ -6,10 +6,11 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { refreshPaymentFromMidtrans } from "@/lib/shopOrders";
 import { timingSafeEqual } from "@/lib/session";
+import { createThrottleMap } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
-const lastCheck = new Map<string, number>();
+const pollThrottle = createThrottleMap(5000);
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ pid: string }> }) {
   const { pid } = await ctx.params;
@@ -19,9 +20,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ pid: string
     return NextResponse.json({ error: "Tidak ditemukan" }, { status: 404 });
   }
 
-  // Ask Midtrans at most every 5 seconds per payment
-  if (payment.status === "PENDING" && Date.now() - (lastCheck.get(pid) ?? 0) > 5000) {
-    lastCheck.set(pid, Date.now());
+  if (payment.status === "PENDING" && pollThrottle.shouldRun(pid)) {
     await refreshPaymentFromMidtrans(pid);
     payment = await prisma.shopPayment.findUnique({ where: { midtransOrderId: pid }, include: { order: true } });
   }

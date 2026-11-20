@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import prisma from '@/lib/prisma'
-import { ProductCard } from '@/components/product/ProductCard'
+import { ProductCard, type CardProduct } from '@/components/product/ProductCard'
 import { ratingsFor } from '@/lib/reviews'
+import { ADMIN_WA_CATALOG, SITE_URL, waLink } from '@/lib/site'
+import { productPath } from '@/lib/productSlug'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite, spriteForCategory } from '@/components/pixel/PixelArt'
 import { PageHero } from '@/components/pixel/PageHero'
@@ -55,7 +57,7 @@ export default async function ShopPage(props: {
     [{ isFeatured: 'desc' as const }, { createdAt: 'desc' as const }]
 
   let categories: { id: string; name: string; slug: string; _count: { products: number } }[] = []
-  let products: any[] = []
+  let products: CardProduct[] = []
   let loadFailed = false
   try {
     const [c, p] = await Promise.all([
@@ -76,9 +78,9 @@ export default async function ShopPage(props: {
         orderBy,
       }),
     ])
-    categories = c as any
+    categories = c
     const ratings = await ratingsFor(p.map((x) => x.id))
-    products = p.map((x) => ({ ...x, rating: ratings[x.id] }))
+    products = p.map((x) => ({ ...x, stock: x.stock ?? -1, rating: ratings[x.id] }))
   } catch {
     loadFailed = true
   }
@@ -95,8 +97,31 @@ export default async function ShopPage(props: {
     return qs ? `/shop?${qs}` : '/shop'
   }
 
+  const shopJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: activeCategory ? `${activeCategory.name} Minecraft` : 'Toko Minecraft EterShop',
+    url: `${SITE_URL}${activeCategory ? `/shop?category=${encodeURIComponent(activeCategory.slug)}` : '/shop'}`,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: products.length,
+      itemListElement: products.slice(0, 24).map((p, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: p.title,
+        url: `${SITE_URL}${productPath(p)}`,
+      })),
+    },
+  }
+
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(shopJsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
       <PageHero kicker="Produk & jasa Minecraft" icon="pickaxe" title={activeCategory ? activeCategory.name : 'Toko Minecraft'} sprites={['server', 'shirt', 'potion', 'monitor']}>
         Hosting server, skin custom, addon, Realms, sampai website komunitas. Checkout dan bayar QRIS langsung di sini, jasa bisa DP 50% atau konsultasi dulu.
       </PageHero>
@@ -153,7 +178,7 @@ export default async function ShopPage(props: {
                   <p className="mt-2 font-pixel text-lg leading-tight">Butuh yang custom?</p>
                   <p className="mt-1 text-xs text-ink-2">Ceritakan idenya, admin kirim estimasi harga.</p>
                   <AskButton subject="Pesanan custom" label="Tanya admin" className="px-btn px-btn-sm mt-3 w-full" />
-                  <a href="https://wa.me/6285175224481?text=Halo%20EterShop%2C%20saya%20mau%20pesan%20custom%3A%20" target="_blank" rel="noopener noreferrer" className="mt-2 block text-center text-xs font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">atau lewat WhatsApp</a>
+                  <a href={waLink("Halo EterShop, saya mau pesan custom: ")} target="_blank" rel="noopener noreferrer" className="mt-2 block text-center text-xs font-semibold text-ink-2 underline underline-offset-4 hover:text-ink">atau lewat WhatsApp</a>
                 </div>
               </div>
             </aside>
@@ -207,7 +232,7 @@ export default async function ShopPage(props: {
                   <PixelIcon name="warning" size={40} className="text-redstone" />
                   <p className="font-pixel text-xl">Gagal memuat produk</p>
                   <p className="max-w-md text-sm text-ink-2">Server sedang sibuk. Muat ulang halaman sebentar lagi, atau tanya stok langsung ke admin.</p>
-                  <a href="https://wa.me/c/6285175224481" target="_blank" rel="noopener noreferrer" className="px-btn">Tanya admin</a>
+                  <a href={ADMIN_WA_CATALOG} target="_blank" rel="noopener noreferrer" className="px-btn">Tanya admin</a>
                 </div>
               ) : products.length === 0 ? (
                 <div className="px-flat mt-4 flex flex-col items-center gap-4 px-6 py-14 text-center">
@@ -218,7 +243,7 @@ export default async function ShopPage(props: {
                 </div>
               ) : (
                 <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 xl:grid-cols-4">
-                  {products.map((p: any) => (
+                  {products.map((p) => (
                     <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />
                   ))}
                 </div>

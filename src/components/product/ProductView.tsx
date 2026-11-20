@@ -1,9 +1,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ProductCard } from '@/components/product/ProductCard'
+import { ProductCard, type CardProduct } from '@/components/product/ProductCard'
 import { ProductGallery } from '@/components/product/ProductGallery'
 import { ProductReviews } from '@/components/review/ProductReviews'
-import { SITE_URL, SITE_NAME, absUrl } from '@/lib/site'
+import { SITE_URL, SITE_NAME, absUrl, ADMIN_WA_CATALOG, DISCORD_URL } from '@/lib/site'
 import { productPath } from '@/lib/productSlug'
 import type { PublicReview, RatingSummary } from '@/lib/reviews'
 import { ProductPurchase } from '@/components/product/ProductPurchase'
@@ -77,7 +77,7 @@ function productJsonLd(product: ProductViewData, images: string[], variants: Ret
 }
 
 /** Marketplace-style product detail. Pure view: data comes from the page (or the mockup route). */
-export function ProductView({ product, related, reviews = [], summary }: { product: ProductViewData; related: any[]; reviews?: PublicReview[]; summary?: RatingSummary }) {
+export function ProductView({ product, related, complementary = [], reviews = [], summary }: { product: ProductViewData; related: CardProduct[]; complementary?: CardProduct[]; reviews?: PublicReview[]; summary?: RatingSummary }) {
   const sprite = spriteForCategory(`${product.category.name} ${product.title}`)
   const images = galleryOf(product)
   const variants = parseVariants(product.variantsJson)
@@ -162,7 +162,7 @@ export function ProductView({ product, related, reviews = [], summary }: { produ
                 <dt className="text-ink-2">Estimasi pengerjaan</dt>
                 <dd className="font-semibold">{product.processTime || 'Dikonfirmasi admin'}</dd>
                 <dt className="text-ink-2">Dikirim lewat</dt>
-                <dd className="font-semibold">WhatsApp / Discord</dd>
+                <dd className="font-semibold">Halaman pesanan (atau WhatsApp / Discord)</dd>
               </dl>
             </section>
 
@@ -215,14 +215,14 @@ export function ProductView({ product, related, reviews = [], summary }: { produ
               </div>
               <div className="space-y-3 p-4 pt-7">
                 <p className="flex items-center gap-2 text-sm"><Sprite name="chestGold" size={20} /> 470+ order sukses</p>
-                <a href="https://wa.me/c/6285175224481" target="_blank" rel="noopener noreferrer" className="px-btn px-btn-sm w-full"><PixelIcon name="chat" size={12} /> Chat admin</a>
-                <a href="https://dsc.gg/etershop" target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm w-full">Discord komunitas</a>
+                <a href={ADMIN_WA_CATALOG} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-sm w-full"><PixelIcon name="chat" size={12} /> Chat admin</a>
+                <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm w-full">Discord komunitas</a>
                 <Link href="/shop" className="block text-center text-sm font-semibold text-grass-d underline underline-offset-4">Lihat semua produk toko</Link>
               </div>
             </div>
             <div className="px-flat bg-gold-l p-4 text-sm">
               <p className="font-pixel text-lg">Ada pertanyaan?</p>
-              <p className="mt-1 text-ink-2">Tanya spesifikasi atau minta versi custom sebelum beli. Pakai tombol "Tanya dulu", admin balas di chat.</p>
+              <p className="mt-1 text-ink-2">Tanya spesifikasi atau minta versi custom sebelum beli. Pakai tombol &ldquo;Tanya dulu&rdquo;, admin balas di chat.</p>
             </div>
           </aside>
         </div>
@@ -236,7 +236,22 @@ export function ProductView({ product, related, reviews = [], summary }: { produ
               <Link href={`/shop?category=${product.category.slug}`} className="px-btn px-btn-cream px-btn-sm">Lihat semua <PixelIcon name="arrow" rotate={180} size={10} /></Link>
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 xl:grid-cols-4">
-              {related.map((p: any) => <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />)}
+              {related.map((p) => <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />)}
+            </div>
+          </section>
+        )}
+
+        {complementary.length > 0 && (
+          <section className="mt-16" aria-labelledby="complementary-title">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <div>
+                <h2 id="complementary-title" className="px-title text-3xl">Lengkapi pesananmu</h2>
+                <p className="mt-1 text-sm text-ink-2">Pilihan kategori lain yang sering dipesan bersamaan.</p>
+              </div>
+              <Link href="/shop" className="px-btn px-btn-cream px-btn-sm">Buka toko <PixelIcon name="arrow" rotate={180} size={10} /></Link>
+            </div>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 xl:grid-cols-4">
+              {complementary.map((p) => <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />)}
             </div>
           </section>
         )}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import FAQClient from './FAQClient'
+import { FAQ_CATEGORIES } from '@/lib/faqData'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/faq' },
@@ -9,5 +10,30 @@ export const metadata: Metadata = {
 }
 
 export default function FAQPage() {
-  return <FAQClient />
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQ_CATEGORIES.flatMap((cat) =>
+      cat.faqs.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      }))
+    ),
+  }
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+      <FAQClient />
+    </>
+  )
 }

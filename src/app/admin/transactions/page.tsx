@@ -1,62 +1,51 @@
-/**
- * @file src/app/admin/transactions/page.tsx
- * @description Admin Transactions Page — server component wrapper.
- *
- * Fetches all transactions with stats, then delegates interactive filtering
- * to the client component (TransactionsClient) for instant UX without
- * full page reloads.
- */
-
 import prisma from "@/lib/prisma";
-import TransactionsClient from "./TransactionsClient";
-import { formatRupiah } from "@/lib/utils";
+import TransactionsClient, { type AdminTopupTx } from "./TransactionsClient";
 
-export const dynamic = "force-dynamic"; // Always fresh data
+export const dynamic = "force-dynamic";
 
 export default async function AdminTransactionsPage() {
-  let transactions: any[] = [];
-  let summaryStats = {
-    totalRevenue: 0,
-    successCount: 0,
-    pendingCount: 0,
-    failedCount: 0,
-    totalCount: 0,
-    revenueFormatted: formatRupiah(0),
-  };
+  let transactions: AdminTopupTx[] = [];
+  let loadFailed = false;
 
   try {
-    const [txs, stats] = await Promise.all([
-      prisma.topupTransaction.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 500,
-      }),
-      prisma.topupTransaction.groupBy({
-        by: ["status"],
-        _count: { id: true },
-        _sum: { price: true },
-      }),
-    ]);
-    transactions = txs;
-    const successStat = stats.find((s) => s.status === "SUCCESS");
-    const pendingStat = stats.find((s) => s.status === "PENDING");
-    const failedStat = stats.find((s) => s.status === "FAILED");
-    const paidStat = stats.find((s) => s.status === "PAID");
-    summaryStats = {
-      totalRevenue: successStat?._sum?.price ?? 0,
-      successCount: successStat?._count?.id ?? 0,
-      pendingCount: (pendingStat?._count?.id ?? 0) + (paidStat?._count?.id ?? 0),
-      failedCount: failedStat?._count?.id ?? 0,
-      totalCount: txs.length,
-      revenueFormatted: formatRupiah(successStat?._sum?.price ?? 0),
-    };
-  } catch {
-    // DB unavailable
+    const rows = await prisma.topupTransaction.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 300,
+    });
+
+    const voucherIds = Array.from(
+      new Set(rows.map((r) => r.voucherId).filter((v): v is string => Boolean(v)))
+    );
+    const vouchers =
+      voucherIds.length > 0
+        ? await prisma.voucher.findMany({
+            where: { id: { in: voucherIds } },
+            select: { id: true, code: true },
+          })
+        : [];
+    const voucherCodeById = new Map(vouchers.map((v) => [v.id, v.code]));
+
+    transactions = rows.map((r) => ({
+      id: r.id,
+      orderId: r.orderId,
+      gameId: r.gameId,
+      zoneId: r.zoneId,
+      sku: r.sku,
+      productName: r.productName,
+      price: r.price,
+      cost: r.cost ?? 0,
+      discount: r.discount,
+      voucherCode: r.voucherId ? voucherCodeById.get(r.voucherId) ?? null : null,
+      status: r.status,
+      digiflazzNote: r.digiflazzNote,
+      refundStatus: r.refundStatus,
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+    }));
+  } catch (error) {
+    console.error("[AdminTransactionsPage] Failed to load transactions:", error);
+    loadFailed = true;
   }
 
-  return (
-    <TransactionsClient
-      transactions={transactions as any}
-      stats={summaryStats}
-    />
-  );
+  return <TransactionsClient initialTransactions={transactions} loadFailed={loadFailed} />;
 }

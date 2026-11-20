@@ -1,440 +1,460 @@
-/**
- * @file src/app/admin/products/ProductDashboardClient.tsx
- * @description Interactive client component for the Admin Products page.
- *
- * Features:
- * - Real-time search by name, brand, or SKU
- * - Filter by brand (auto-built from data)
- * - Margin column showing profit per item
- * - Toggle isActive button (optimistic UI)
- * - Last sync timestamp display
- */
-
 "use client";
 
-import { useTransition, useState, useMemo } from "react";
-import { runDigiflazzSync, toggleProductStatus } from "./actions";
-import { 
-  RefreshCcw, Search, ServerCrash, CheckCircle2, 
-  ShieldAlert, Filter, ToggleLeft, ToggleRight, 
-  TrendingUp, X 
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { runDigiflazzSync, toggleProductStatus, updateFlashSale } from "./actions";
 import { formatRupiah } from "@/lib/utils";
+import { PixelIcon } from "@/components/pixel/PixelIcon";
+import { PixelDialog } from "@/components/pixel/PixelDialog";
 
-interface Product {
+export interface AdminTopupProduct {
   id: string;
   sku: string;
-  brand: string;
   name: string;
-  price: number;
+  brand: string;
+  category: string;
+  type: string;
   originalPrice: number;
+  price: number;
   isActive: boolean;
   isGangguan: boolean;
   isFlashSale: boolean;
   flashSalePrice: number | null;
-  category: string;
 }
 
-export default function ProductDashboardClient({ products }: { products: Product[] }) {
-  const [isPending, startTransition] = useTransition();
-  const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
+type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE" | "GANGGUAN" | "FLASH";
+
+const PAGE_SIZE = 50;
+
+export default function ProductDashboardClient({
+  initialProducts,
+  loadFailed = false,
+}: {
+  initialProducts: AdminTopupProduct[];
+  loadFailed?: boolean;
+}) {
+  const router = useRouter();
+  const [products, setProducts] = useState<AdminTopupProduct[]>(initialProducts);
   const [search, setSearch] = useState("");
   const [brandFilter, setBrandFilter] = useState("ALL");
-  const [showInactive, setShowInactive] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [page, setPage] = useState(1);
+  const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
+  const [isSyncing, startSync] = useTransition();
+  const [isMutating, startMutate] = useTransition();
 
-  // Flash Sale Modal State
-  const [flashSaleModal, setFlashSaleModal] = useState<{ id: string; name: string; price: number; isFlashSale: boolean; flashSalePrice: number | null } | null>(null);
+  const [flashTarget, setFlashTarget] = useState<AdminTopupProduct | null>(null);
+  const [flashEnabled, setFlashEnabled] = useState(false);
+  const [flashPriceInput, setFlashPriceInput] = useState("");
 
-  // Compute total active/inactive counts
-  const activeCount = products.filter((p) => p.isActive).length;
-  const inactiveCount = products.length - activeCount;
-
-  // Unique brands for the filter dropdown
   const brands = useMemo(() => {
-    const set = new Set(products.map((p) => p.brand));
-    return Array.from(set).sort();
+    const s = new Set<string>();
+    for (const p of products) s.add(p.brand);
+    return ["ALL", ...Array.from(s).sort((a, b) => a.localeCompare(b))];
+  }, [products]);
+
+  const stats = useMemo(() => {
+    let active = 0;
+    let gangguan = 0;
+    let flash = 0;
+    for (const p of products) {
+      if (p.isActive) active++;
+      if (p.isGangguan) gangguan++;
+      if (p.isFlashSale) flash++;
+    }
+    return { total: products.length, active, gangguan, flash };
   }, [products]);
 
   const filtered = useMemo(() => {
-    let result = products;
-
-    if (!showInactive) {
-      result = result.filter((p) => p.isActive);
-    }
-
-    if (brandFilter !== "ALL") {
-      result = result.filter((p) => p.brand === brandFilter);
-    }
-
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.brand.toLowerCase().includes(q) ||
-          p.sku.toLowerCase().includes(q)
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => {
+      if (brandFilter !== "ALL" && p.brand !== brandFilter) return false;
+      if (statusFilter === "ACTIVE" && !p.isActive) return false;
+      if (statusFilter === "INACTIVE" && p.isActive) return false;
+      if (statusFilter === "GANGGUAN" && !p.isGangguan) return false;
+      if (statusFilter === "FLASH" && !p.isFlashSale) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        p.brand.toLowerCase().includes(q)
       );
-    }
+    });
+  }, [products, brandFilter, statusFilter, search]);
 
-    return result;
-  }, [products, search, brandFilter, showInactive]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const handleSync = () => {
-    setToast(null);
-    startTransition(async () => {
+    setMsg(null);
+    startSync(async () => {
       const res = await runDigiflazzSync();
-      setToast({ msg: res.message, type: res.success ? "success" : "error" });
-      setTimeout(() => setToast(null), 6000);
+      setMsg(res);
+      if (res.ok) router.refresh();
     });
   };
 
-  const handleToggle = (id: string, currentStatus: boolean) => {
-    startTransition(async () => {
-      const res = await toggleProductStatus(id, currentStatus);
-      if (!res.success) {
-        setToast({ msg: res.message || "Gagal mengubah status.", type: "error" });
+  const handleToggle = (item: AdminTopupProduct) => {
+    startMutate(async () => {
+      const res = await toggleProductStatus(item.id, item.isActive);
+      setMsg(res);
+      if (res.ok) {
+        setProducts((prev) =>
+          prev.map((p) => (p.id === item.id ? { ...p, isActive: !item.isActive } : p))
+        );
       }
     });
   };
 
-  const handleFlashSaleSave = async (e: React.FormEvent) => {
+  const openFlashModal = (item: AdminTopupProduct) => {
+    setFlashTarget(item);
+    setFlashEnabled(item.isFlashSale);
+    setFlashPriceInput(String(item.flashSalePrice ?? item.price));
+  };
+
+  const handleSaveFlash = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!flashSaleModal) return;
-    startTransition(async () => {
-      const { updateFlashSale } = await import("./actions");
-      const res = await updateFlashSale(flashSaleModal.id, flashSaleModal.isFlashSale, flashSaleModal.flashSalePrice);
-      if (res.success) {
-        setToast({ msg: res.message, type: "success" });
-        setFlashSaleModal(null);
-      } else {
-        setToast({ msg: res.message || "Gagal menyimpan", type: "error" });
+    if (!flashTarget) return;
+    const targetId = flashTarget.id;
+    const parsedPrice = flashEnabled ? Math.round(Number(flashPriceInput)) : null;
+
+    startMutate(async () => {
+      const res = await updateFlashSale(targetId, flashEnabled, parsedPrice);
+      setMsg(res);
+      if (res.ok) {
+        setProducts((prev) =>
+          prev.map((p) =>
+            p.id === targetId
+              ? { ...p, isFlashSale: flashEnabled, flashSalePrice: flashEnabled ? parsedPrice : null }
+              : p
+          )
+        );
+        setFlashTarget(null);
+        router.refresh();
       }
     });
   };
-
-  // Compute total margin for currently visible products
-  const totalMargin = useMemo(
-    () => filtered.reduce((sum, p) => sum + (p.price - p.originalPrice), 0),
-    [filtered]
-  );
 
   return (
-    <div>
-      {/* ── Header ── */}
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="px-title px-title-shadow text-3xl md:text-4xl text-ink">Produk Digiflazz</h2>
-          <p className="text-ink-2 font-medium">
-            Sinkronisasi harga otomatis dari API Digiflazz.
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Katalog Provider</p>
+          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+            SKU Top-Up Digiflazz
+          </h1>
+          <p className="mt-1 text-sm text-ink-2">
+            Kelola produk Digiflazz, status aktif, gangguan provider, dan harga Flash Sale.
           </p>
-          <div className="flex gap-3 mt-3">
-            <span className="text-xs font-bold text-grass-d bg-[#E8F5DF] px-3 py-1 rounded-full border border-grass">
-              {activeCount} Aktif
-            </span>
-            {inactiveCount > 0 && (
-              <span className="text-xs font-bold text-ink-2 bg-panel-2 px-3 py-1 rounded-full border border-ink/20">
-                {inactiveCount} Nonaktif
-              </span>
-            )}
-          </div>
         </div>
-
         <button
+          type="button"
           onClick={handleSync}
-          disabled={isPending}
-          className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all text-sm shrink-0 ${
-            isPending
-              ? "bg-slot text-ink-2 cursor-wait border border-ink/20"
-              : "bg-grass-d hover:bg-grass text-white hover:-translate-y-1 "
-          }`}
+          disabled={isSyncing}
+          className="px-btn px-btn-gold"
         >
-          <RefreshCcw className={`w-5 h-5 ${isPending ? "animate-spin" : ""}`} />
-          {isPending ? "Menyinkronisasi..." : "Tarik Data Digiflazz"}
+          <PixelIcon name="refresh" size={14} className={isSyncing ? "animate-spin" : ""} />
+          {isSyncing ? "Menyinkronkan..." : "Sync Digiflazz"}
         </button>
       </div>
 
-      {/* ── Toast Notification ── */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: -16, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mb-6"
-          >
-            <div
-              className={`px-5 py-4 rounded-xl flex items-center gap-3 font-semibold text-sm border ${
-                toast.type === "success"
-                  ? "bg-[#E8F5DF] border-grass text-grass-d"
-                  : "bg-redstone-l border-redstone text-redstone"
-              }`}
-            >
-              {toast.type === "success" ? (
-                <CheckCircle2 className="w-5 h-5 shrink-0" />
-              ) : (
-                <ShieldAlert className="w-5 h-5 shrink-0" />
-              )}
-              {toast.msg}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {loadFailed && (
+        <div role="status" className="px-flat bg-redstone-l text-redstone px-4 py-3 text-sm font-semibold flex items-center gap-2">
+          <PixelIcon name="warning" size={14} />
+          Gagal memuat produk dari database.
+        </div>
+      )}
 
-      {/* ── Table Card ── */}
-      <div className="bg-panel px-flat rounded-3xl overflow-hidden flex flex-col" style={{ minHeight: "65vh" }}>
-        {/* Controls */}
-        <div className="p-4 border-b border-ink/20 flex flex-wrap gap-3 items-center bg-panel-2">
-          {/* Search */}
-          <div className="relative flex-1 min-w-[180px] max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-2" />
-            <input
-              type="text"
-              placeholder="Cari SKU, nama, atau brand..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-white border border-ink/20 text-ink pl-9 pr-4 py-2.5 rounded-xl text-sm focus:border-grass-d focus:outline-none"
-            />
-          </div>
-
-          {/* Brand Filter */}
-          <div className="relative">
-            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-2 pointer-events-none" />
-            <select
-              value={brandFilter}
-              onChange={(e) => setBrandFilter(e.target.value)}
-              className="bg-panel-2 border border-ink/20 text-ink-2 text-sm rounded-xl pl-8 pr-4 py-2.5 focus:outline-none focus:border-grass-d"
-            >
-              <option value="ALL">Semua Brand</option>
-              {brands.map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Toggle Inactive */}
-          <button
-            onClick={() => setShowInactive((v) => !v)}
-            className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all border ${
-              showInactive
-                ? "bg-slot border-ink/20 text-ink-2"
-                : "bg-panel-2 border-ink/20 text-ink-2 hover:text-ink"
-            }`}
-          >
-            {showInactive ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
-            {showInactive ? "Sembunyikan Nonaktif" : "Tampilkan Nonaktif"}
+      {msg && (
+        <div
+          role="status"
+          className={`px-flat px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 ${
+            msg.ok ? "bg-[#E8F5DF] text-grass-d" : "bg-redstone-l text-redstone"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <PixelIcon name={msg.ok ? "check" : "warning"} size={14} />
+            {msg.message}
+          </span>
+          <button type="button" onClick={() => setMsg(null)} className="text-xs underline">
+            Tutup
           </button>
-
-          {/* Reset */}
-          {(search || brandFilter !== "ALL") && (
-            <button
-              onClick={() => { setSearch(""); setBrandFilter("ALL"); }}
-              className="flex items-center gap-1 text-xs text-grass-d hover:text-ink font-bold transition-colors"
-            >
-              <X className="w-3 h-3" /> Reset
-            </button>
-          )}
-
-          {/* Count */}
-          <div className="ml-auto text-ink-2 text-sm font-bold">
-            <span className="text-ink">{filtered.length}</span> item
-          </div>
         </div>
+      )}
 
-        {/* Table */}
-        <div className="flex-1 overflow-auto">
-          <table className="w-full text-left border-collapse min-w-[700px]">
-            <thead className="sticky top-0 z-10 bg-panel ">
-              <tr className="text-xs font-bold text-ink-2 border-b border-ink/20 uppercase tracking-wider">
-                <th className="py-4 px-5 w-10">•</th>
-                <th className="py-4 px-5">SKU</th>
-                <th className="py-4 px-5">Nama Produk</th>
-                <th className="py-4 px-5 text-right">Modal</th>
-                <th className="py-4 px-5 text-right">Harga Jual</th>
-                <th className="py-4 px-5 text-right flex items-center justify-end gap-1">Aksi Khusus</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm divide-y divide-ink/15">
-              {filtered.map((p) => {
-                const margin = p.price - p.originalPrice;
-                const marginPct = p.originalPrice > 0 ? ((margin / p.originalPrice) * 100).toFixed(1) : "0";
-                return (
-                  <tr
-                    key={p.id}
-                    className={`transition-colors group ${p.isActive ? "hover:bg-slot" : "opacity-60 bg-panel-2"}`}
-                  >
-                    <td className="py-3 px-5">
-                      <button
-                        onClick={() => handleToggle(p.id, p.isActive)}
-                        disabled={isPending}
-                        title={p.isActive ? "Klik untuk nonaktifkan" : "Klik untuk aktifkan"}
-                        aria-label={`${p.isActive ? "Nonaktifkan" : "Aktifkan"} ${p.name}`}
-                        aria-pressed={p.isActive}
-                        className={`grid h-11 w-11 place-items-center transition-all duration-300 ${isPending ? "opacity-30 cursor-wait" : "hover:scale-110"}`}
-                      >
-                        {p.isActive ? (
-                          <ToggleRight className="w-7 h-7 text-grass-d fill-[#E8F5DF]" />
-                        ) : (
-                          <ToggleLeft className="w-6 h-6 text-ink-2" />
-                        )}
-                      </button>
-                    </td>
-                    <td className="py-3 px-5 text-ink-2 font-mono text-xs font-bold">{p.sku}</td>
-                    <td className="py-3 px-5">
-                      <div className="flex flex-col items-start gap-1">
-                        <span className="text-ink font-bold block text-sm leading-tight">{p.name}</span>
-                        <div className="flex flex-wrap gap-1 mt-0.5">
-                          <span className="text-xs text-grass-d font-bold bg-[#E8F5DF] px-2 py-0.5 rounded-md border border-grass">
-                            {p.brand}
-                          </span>
-                          {p.isGangguan && (
-                            <span className="text-xs text-redstone font-bold bg-redstone-l px-2 py-0.5 rounded-md border border-redstone flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 bg-redstone rounded-full "></span>
-                              Gangguan
-                            </span>
-                          )}
-                          {p.isFlashSale && (
-                            <span className="text-xs text-gold-d font-bold bg-gold-l px-2 py-0.5 rounded-md border border-gold-d flex items-center gap-1">
-                              ⚡ FS: {formatRupiah(p.flashSalePrice || 0)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3 px-5 text-right text-ink-2 text-sm line-through">
-                      {formatRupiah(p.originalPrice)}
-                    </td>
-                    <td className="py-3 px-5 text-right text-ink font-black">
-                      {formatRupiah(p.price)}
-                    </td>
-                    <td className="py-3 px-5 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => setFlashSaleModal(p)}
-                          className="px-3 py-1.5 bg-panel-2 border border-ink/20 hover:bg-slot text-xs font-bold rounded-lg text-ink-2 transition-colors"
-                        >
-                          ⚡ Set FS
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          {filtered.length === 0 && (
-            <div className="py-16 text-center">
-              <ServerCrash className="w-12 h-12 mx-auto mb-3 text-ink-2" />
-              <p className="font-bold text-ink">Tidak ada produk ditemukan</p>
-              <p className="text-ink-2 text-sm mt-1">
-                {search || brandFilter !== "ALL"
-                  ? "Coba ubah kata kunci atau filter."
-                  : "Klik 'Tarik Data Digiflazz' untuk sinkronisasi pertama."}
-              </p>
-            </div>
-          )}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="px-panel p-3.5 bg-card">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-2">Total SKU</p>
+          <p className="mt-1 font-mono text-lg font-bold text-ink">{stats.total}</p>
         </div>
-
-        {/* Footer Summary */}
-        {filtered.length > 0 && (
-          <div className="p-4 border-t border-ink/20 flex items-center justify-between text-xs text-ink-2 bg-panel-2">
-            <span>
-              Menampilkan <strong className="text-ink">{filtered.length}</strong> produk
-            </span>
-            <span className="font-bold text-grass-d flex items-center gap-1">
-              <TrendingUp className="w-3 h-3" />
-              Total Margin: {formatRupiah(totalMargin)}
-            </span>
-          </div>
-        )}
+        <div className="px-panel p-3.5 bg-card">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-2">Aktif</p>
+          <p className="mt-1 font-mono text-lg font-bold text-grass-d">{stats.active}</p>
+        </div>
+        <div className="px-panel p-3.5 bg-card">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-2">Gangguan</p>
+          <p className="mt-1 font-mono text-lg font-bold text-redstone">{stats.gangguan}</p>
+        </div>
+        <div className="px-panel p-3.5 bg-card">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-2">Flash Sale</p>
+          <p className="mt-1 font-mono text-lg font-bold text-gold-d">{stats.flash}</p>
+        </div>
       </div>
 
-      {/* ── Flash Sale Modal ── */}
-      <AnimatePresence>
-        {flashSaleModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2E2216]/60 "
+      <div className="px-flat p-4 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="relative sm:col-span-2">
+            <PixelIcon name="search" size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Cari nama produk, SKU, atau brand..."
+              className="px-input w-full pl-9"
+            />
+          </div>
+          <select
+            aria-label="Filter brand"
+            value={brandFilter}
+            onChange={(e) => {
+              setBrandFilter(e.target.value);
+              setPage(1);
+            }}
+            className="px-input w-full"
           >
-            <motion.div
-              initial={{ scale: 0.95, y: 10 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 10 }}
-              className="bg-panel px-flat rounded-2xl p-6 w-full max-w-md "
+            {brands.map((b) => (
+              <option key={b} value={b}>
+                {b === "ALL" ? "Semua Brand" : b}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["ALL", "Semua"],
+              ["ACTIVE", "Aktif"],
+              ["INACTIVE", "Nonaktif"],
+              ["GANGGUAN", "Gangguan"],
+              ["FLASH", "Flash Sale"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setStatusFilter(key);
+                setPage(1);
+              }}
+              aria-pressed={statusFilter === key}
+              className="px-slot px-3 py-1.5 text-xs font-bold"
             >
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-bold text-ink flex items-center gap-2">
-                  <span className="text-gold-d">⚡</span> Setup Flash Sale
-                </h3>
-                <button onClick={() => setFlashSaleModal(null)} className="text-ink-2 hover:text-ink">
-                  <X className="w-5 h-5" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="px-panel p-8 bg-card text-center">
+          <p className="text-sm font-semibold text-ink">Tidak ada SKU yang cocok dengan filter ini.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="px-panel bg-card overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="border-b-2 border-[#8C6D46] bg-slot text-[11px] font-bold uppercase tracking-[0.08em] text-ink-2">
+                  <th className="p-3">SKU &amp; Brand</th>
+                  <th className="p-3">Nama Produk</th>
+                  <th className="p-3">Modal</th>
+                  <th className="p-3">Harga Jual</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#8C6D46]/30">
+                {pageItems.map((p) => {
+                  const margin = p.price - p.originalPrice;
+                  return (
+                    <tr key={p.id} className="hover:bg-cream/60">
+                      <td className="p-3 align-top">
+                        <p className="font-mono text-xs font-bold text-ink">{p.sku}</p>
+                        <p className="text-[11px] text-ink-2">{p.brand}</p>
+                      </td>
+                      <td className="p-3 align-top">
+                        <p className="font-semibold text-ink">{p.name}</p>
+                        <p className="text-[11px] text-ink-2">{p.category} · {p.type}</p>
+                      </td>
+                      <td className="p-3 align-top font-mono text-xs text-ink-2">
+                        {formatRupiah(p.originalPrice)}
+                      </td>
+                      <td className="p-3 align-top font-mono">
+                        <p className="text-xs font-bold text-ink">{formatRupiah(p.price)}</p>
+                        <p className={`text-[11px] ${margin >= 0 ? "text-grass-d" : "text-redstone"}`}>
+                          {margin >= 0 ? "+" : ""}{formatRupiah(margin)}
+                        </p>
+                        {p.isFlashSale && p.flashSalePrice && (
+                          <p className="text-[11px] font-bold text-gold-d mt-0.5">
+                            Promo: {formatRupiah(p.flashSalePrice)}
+                          </p>
+                        )}
+                      </td>
+                      <td className="p-3 align-top">
+                        <div className="flex flex-wrap gap-1">
+                          <span className={`px-chip ${p.isActive ? "bg-[#E8F5DF] text-grass-d" : "bg-slot text-ink-2"}`}>
+                            {p.isActive ? "Aktif" : "Nonaktif"}
+                          </span>
+                          {p.isGangguan && (
+                            <span className="px-chip bg-redstone-l text-redstone">Gangguan</span>
+                          )}
+                          {p.isFlashSale && (
+                            <span className="px-chip bg-gold-l text-gold-d">Flash</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-3 align-top text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            disabled={isMutating}
+                            onClick={() => handleToggle(p)}
+                            className={`px-btn px-btn-sm ${p.isActive ? "px-btn-cream" : ""}`}
+                          >
+                            {p.isActive ? "Matikan" : "Aktifkan"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isMutating}
+                            onClick={() => openFlashModal(p)}
+                            className="px-btn px-btn-gold px-btn-sm"
+                          >
+                            <PixelIcon name="fire" size={12} />
+                            Promo
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="text-ink-2">
+                Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} dari {filtered.length} SKU
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="px-btn px-btn-cream px-btn-sm"
+                >
+                  Sebelumnya
+                </button>
+                <span className="font-mono font-bold text-ink">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-btn px-btn-cream px-btn-sm"
+                >
+                  Berikutnya
                 </button>
               </div>
-              <p className="text-sm text-ink-2 mb-6 line-clamp-2">{flashSaleModal.name}</p>
+            </div>
+          )}
+        </div>
+      )}
 
-              <form onSubmit={handleFlashSaleSave} className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-panel-2 border border-ink/20 rounded-xl">
-                  <div>
-                    <p className="font-bold text-ink text-sm">Aktifkan Flash Sale</p>
-                    <p className="text-xs text-ink-2">Status produk ini dalam kampanye</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setFlashSaleModal(prev => prev ? { ...prev, isFlashSale: !prev.isFlashSale } : null)}
-                    className="hover:scale-110 transition-transform"
-                  >
-                    {flashSaleModal.isFlashSale ? (
-                      <ToggleRight className="w-8 h-8 text-gold-d" />
-                    ) : (
-                      <ToggleLeft className="w-8 h-8 text-ink-2" />
-                    )}
-                  </button>
-                </div>
+      <PixelDialog
+        open={Boolean(flashTarget)}
+        onClose={() => !isMutating && setFlashTarget(null)}
+        labelledBy="flash-dialog-title"
+        className="w-full max-w-md"
+      >
+        <div className="px-panel bg-card p-5 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-2">Flash Sale SKU</p>
+              <h2 id="flash-dialog-title" className="mt-0.5 font-display text-sm text-ink">
+                {flashTarget?.name}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFlashTarget(null)}
+              disabled={isMutating}
+              className="px-btn px-btn-cream px-btn-icon"
+              aria-label="Tutup dialog"
+            >
+              <PixelIcon name="close" size={14} />
+            </button>
+          </div>
 
-                {flashSaleModal.isFlashSale && (
-                  <div>
-                    <label className="block text-xs font-bold text-ink-2 uppercase tracking-wider mb-2">
-                      Harga Flash Sale (Rp)
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min={0}
-                      value={flashSaleModal.flashSalePrice || ""}
-                      onChange={(e) => setFlashSaleModal(prev => prev ? { ...prev, flashSalePrice: parseFloat(e.target.value) || 0 } : null)}
-                      className="w-full bg-white border border-ink/20 focus:border-grass-d text-ink rounded-xl px-4 py-3 outline-none transition-colors"
-                      placeholder="Masukkan harga coret..."
-                    />
-                    <p className="text-xs text-ink-2 mt-2">
-                      Harga asli saat ini: <strong className="line-through">{formatRupiah(flashSaleModal.price)}</strong>
-                    </p>
-                  </div>
-                )}
+          <form onSubmit={handleSaveFlash} className="space-y-4">
+            <label className="px-flat p-3 flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={flashEnabled}
+                onChange={(e) => setFlashEnabled(e.target.checked)}
+                className="h-4 w-4 accent-[#3C8527]"
+              />
+              <div>
+                <span className="block text-sm font-bold text-ink">Aktifkan Harga Flash Sale</span>
+                <span className="block text-xs text-ink-2">
+                  Harga normal: {flashTarget ? formatRupiah(flashTarget.price) : "-"} · Modal:{" "}
+                  {flashTarget ? formatRupiah(flashTarget.originalPrice) : "-"}
+                </span>
+              </div>
+            </label>
 
-                <div className="pt-4 flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setFlashSaleModal(null)}
-                    className="flex-1 py-3 px-4 rounded-xl font-bold text-ink-2 bg-panel-2 hover:bg-slot transition-colors"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isPending}
-                    className="flex-1 py-3 px-4 rounded-xl font-bold text-ink bg-gold hover:bg-[#F7C53A] transition-colors flex justify-center items-center gap-2"
-                  >
-                    {isPending ? "Menyimpan..." : "Simpan"}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {flashEnabled && (
+              <div>
+                <label htmlFor="flash-price" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                  Harga Promo (Rupiah)
+                </label>
+                <input
+                  id="flash-price"
+                  type="number"
+                  min={1000}
+                  step={100}
+                  value={flashPriceInput}
+                  onChange={(e) => setFlashPriceInput(e.target.value)}
+                  className="px-input w-full font-mono"
+                  required
+                />
+                <p className="mt-1 text-[11px] text-ink-2">Minimal Rp 1.000 (batas minimum QRIS Midtrans).</p>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setFlashTarget(null)}
+                disabled={isMutating}
+                className="px-btn px-btn-cream"
+              >
+                Batal
+              </button>
+              <button type="submit" disabled={isMutating} className="px-btn">
+                <PixelIcon name="check" size={14} />
+                {isMutating ? "Menyimpan..." : "Simpan Promo"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </PixelDialog>
     </div>
   );
 }

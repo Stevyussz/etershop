@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { PixelIcon, type PixelIconName } from '@/components/pixel/PixelIcon'
 import { useNow } from '@/components/product/PromoFx'
@@ -13,6 +13,16 @@ interface PromoBarProps {
   link?: string | null
   endsAt?: string | Date | null
 }
+
+const DISMISS_EVENT = 'etershop-promo-dismiss'
+const subscribeDismiss = (cb: () => void) => {
+  window.addEventListener(DISMISS_EVENT, cb)
+  return () => window.removeEventListener(DISMISS_EVENT, cb)
+}
+const getDismissed = () => {
+  try { return sessionStorage.getItem('promo-dismissed') === '1' } catch { return false }
+}
+const getDismissedServer = () => true
 
 const TONE: Record<string, { bg: string; fg: string; edge: string; icon: PixelIconName }> = {
   promo: { bg: '#F2B318', fg: '#2E2216', edge: '#C98F0E', icon: 'coin' },
@@ -34,30 +44,25 @@ const ramadhanPromos = [
 
 export function PromoBar({ ramadhanMode, customTexts, tone, link, endsAt }: PromoBarProps) {
   const now = useNow()
+  const dismissed = useSyncExternalStore(subscribeDismiss, getDismissed, getDismissedServer)
   const t = TONE[tone ?? 'promo'] ?? TONE.promo
   const left = endsAt && now != null ? new Date(endsAt).getTime() - now : null
-  const [visible, setVisible] = useState(false)
   const [paused, setPaused] = useState(false)
   const [index, setIndex] = useState(0)
 
   const custom = (customTexts ?? []).filter(Boolean)
   const promos = custom.length > 0 ? custom : ramadhanMode ? ramadhanPromos : defaultPromos
-
-  useEffect(() => {
-    let dismissed = false
-    try { dismissed = sessionStorage.getItem('promo-dismissed') === '1' } catch {}
-    if (!dismissed) setVisible(true)
-  }, [])
+  const visible = !dismissed
 
   useEffect(() => {
     if (!visible || paused || promos.length < 2) return
-    const t = setInterval(() => setIndex(i => (i + 1) % promos.length), 5000)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setIndex(i => (i + 1) % promos.length), 5000)
+    return () => clearInterval(timer)
   }, [visible, paused, promos.length])
 
   const dismiss = () => {
     try { sessionStorage.setItem('promo-dismissed', '1') } catch {}
-    setVisible(false)
+    window.dispatchEvent(new Event(DISMISS_EVENT))
   }
 
   if (!visible) return null

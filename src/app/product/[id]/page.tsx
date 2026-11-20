@@ -3,10 +3,12 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import prisma from '@/lib/prisma'
 import { reviewsForProduct, ratingsFor } from '@/lib/reviews'
 import { findProductByParam } from '@/lib/productLookup'
+import { getCrossSellProducts } from '@/lib/recommendations'
 import { productPath } from '@/lib/productSlug'
 import { priceRange } from '@/lib/product'
 import { formatRupiah } from '@/lib/utils'
 import { ProductView } from '@/components/product/ProductView'
+import type { CardProduct } from '@/components/product/ProductCard'
 
 export const revalidate = 60
 
@@ -47,7 +49,8 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
 export default async function ProductPage(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params
   let found: Awaited<ReturnType<typeof findProductByParam>> = null
-  let related: any[] = []
+  let related: CardProduct[] = []
+  let complementary: CardProduct[] = []
   let reviewData: Awaited<ReturnType<typeof reviewsForProduct>> | null = null
 
   try {
@@ -67,12 +70,21 @@ export default async function ProductPage(props: { params: Promise<{ id: string 
       orderBy: [{ isFeatured: 'desc' }, { soldCount: 'desc' }],
       take: 4,
     })
-    const [rv, ratings] = await Promise.all([reviewsForProduct(product.id).catch(() => null), ratingsFor(related.map((r) => r.id))])
+    const [rv, ratings, comp] = await Promise.all([
+      reviewsForProduct(product.id).catch(() => null),
+      ratingsFor(related.map((r) => r.id)),
+      getCrossSellProducts({
+        excludeIds: [product.id, ...related.map((r) => r.id)],
+        excludeCategoryIds: [product.categoryId],
+        take: 4,
+      }),
+    ])
     reviewData = rv
+    complementary = comp
     related = related.map((r) => ({ ...r, rating: ratings[r.id] }))
   } catch {
     // DB unavailable
   }
 
-  return <ProductView product={{ ...product, images: product.images ?? [] }} related={related} reviews={reviewData?.reviews ?? []} summary={reviewData?.summary} />
+  return <ProductView product={{ ...product, images: product.images ?? [] }} related={related} complementary={complementary} reviews={reviewData?.reviews ?? []} summary={reviewData?.summary} />
 }

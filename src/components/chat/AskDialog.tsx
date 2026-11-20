@@ -39,7 +39,7 @@ export function AskDialog({
       const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
       if (p) { setName((n) => n || p.name || ""); setWa((w) => w || p.wa || ""); setEmail((e) => e || p.email || ""); }
     } catch {}
-  }, [open]);
+  }, [open, productId]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

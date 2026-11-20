@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PixelIcon, type PixelIconName } from '@/components/pixel/PixelIcon'
+import { ADMIN_WA_CATALOG, DISCORD_URL, SUPPORT_EMAIL } from '@/lib/site'
 
 // Pixel stand-ins for the section icons
 const px = (name: PixelIconName) => function PxIcon({ className }: { className?: string }) {
@@ -146,7 +147,7 @@ export default function TermsPage() {
                 <p className="text-sm font-bold text-ink mb-1">Ada pertanyaan?</p>
                 <p className="text-sm text-ink-2 mb-3">Kami bantu lewat WhatsApp dan Discord.</p>
                 <Link
-                  href="https://wa.me/c/6285175224481"
+                  href={ADMIN_WA_CATALOG}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-btn px-btn-sm w-full"
@@ -166,10 +167,10 @@ export default function TermsPage() {
               <SectionTitle icon={FileText} title="1. Ketentuan Umum" color="violet" />
               <Prose>
                 <p>
-                  EterShop (<strong className="text-ink">"kami"</strong> atau <strong className="text-ink">"platform"</strong>) adalah platform layanan top-up game, pulsa, token listrik, e-wallet, dan layanan digital lainnya yang beroperasi di wilayah Republik Indonesia.
+                  EterShop (<strong className="text-ink">&ldquo;kami&rdquo;</strong> atau <strong className="text-ink">&ldquo;platform&rdquo;</strong>) adalah platform layanan top-up game, pulsa, token listrik, e-wallet, dan layanan digital lainnya yang beroperasi di wilayah Republik Indonesia.
                 </p>
                 <p>
-                  Dengan mengakses dan menggunakan layanan EterShop, Anda (<strong className="text-ink">"Pengguna"</strong>) menyatakan bahwa:
+                  Dengan mengakses dan menggunakan layanan EterShop, Anda (<strong className="text-ink">&ldquo;Pengguna&rdquo;</strong>) menyatakan bahwa:
                 </p>
                 <Ul items={[
                   'Anda telah berusia minimal 13 tahun atau memiliki izin dari orang tua/wali.',
@@ -251,7 +252,7 @@ export default function TermsPage() {
                 {[
                   { label: 'Refund Otomatis', desc: 'Jika produk gagal terkirim akibat kesalahan sistem kami, dana dikembalikan otomatis.', icon: RefreshCw, color: 'emerald' },
                   { label: 'Tanpa Refund', desc: 'Pembelian berhasil tidak dapat di-refund. Pastikan data tujuan benar sebelum bayar.', icon: AlertTriangle, color: 'amber' },
-                ].map(({ label, desc, icon: Icon, color }) => (
+                ].map(({ label, desc, icon: Icon }) => (
                   <div key={label} className="px-slot p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <Icon className="text-grass-d" />
@@ -404,10 +405,10 @@ export default function TermsPage() {
               </Prose>
               <div className="grid sm:grid-cols-2 gap-3 mt-5">
                 {[
-                  { label: 'Email Support', sub: 'cs.etershop@proton.me', href: 'mailto:cs.etershop@proton.me', emoji: '📧' },
-                  { label: 'WhatsApp Admin', sub: 'Respons 1–24 jam', href: 'https://wa.me/c/6285175224481', emoji: '💬' },
-                  { label: 'Discord Server', sub: 'Support & komunitas', href: 'https://dsc.gg/etershop', emoji: '🎮' },
-                  { label: 'Lacak Pesanan', sub: 'Cek status transaksi', href: '/topup/track', emoji: '📦' },
+                  { label: 'Email Support', sub: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}`, emoji: '📧' },
+                  { label: 'WhatsApp Admin', sub: 'Respons 1–24 jam', href: ADMIN_WA_CATALOG, emoji: '💬' },
+                  { label: 'Discord Server', sub: 'Support & komunitas', href: DISCORD_URL, emoji: '🎮' },
+                  { label: 'Lacak Pesanan', sub: 'Cek status transaksi', href: '/lacak', emoji: '📦' },
                 ].map(({ label, sub, href, emoji }) => (
                   <a
                     key={label}

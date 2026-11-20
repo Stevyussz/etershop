@@ -70,6 +70,12 @@ model SiteSettings {
   // Nickname Validator Settings (Cek ID)
   gameValidatorUrl    String   @default("https://api.vany.my.id/api/game/")
 
+  // Smart Top-Up Balance Lock
+  topupBalanceLock         Boolean?  @default(true)
+  topupBalanceBuffer       Float?    @default(0)
+  cachedDigiflazzBalance   Float?
+  cachedDigiflazzBalanceAt DateTime?
+
   updatedAt      DateTime @updatedAt
 }
 
@@ -170,7 +176,7 @@ model ShopOrder {
   voucherCode   String?                      // shop voucher applied at checkout
   discount      Float    @default(0)         // voucher discount (subtotal - discount = totalPrice)
   voucherCounted Boolean @default(false)     // voucher usage counted once, on first payment
-  status        String                       // KONSULTASI | MENUNGGU_BAYAR | DIPROSES | MENUNGGU_PELUNASAN | SELESAI | DIBATALKAN
+  status        String                       // PERTANYAAN | KONSULTASI | MENUNGGU_BAYAR | DIPROSES | MENUNGGU_PELUNASAN | SELESAI | DIBATALKAN
   adminMessage  String?                      // message from admin shown on the order page
   deliveryNote  String?                      // result link / instructions, shown once fully paid
   stockApplied  Boolean  @default(false)     // stock & sold count already updated

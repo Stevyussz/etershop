@@ -10,8 +10,11 @@
  */
 
 import prisma from "@/lib/prisma";
+import type { GameConfig } from "@prisma/client";
 import TopupCatalogClient from "./TopupCatalogClient";
 import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/site";
+import { slugifyBrand } from "@/lib/utils";
 
 export const revalidate = 60; // ISR: re-fetch data at most once per minute
 
@@ -46,7 +49,7 @@ export const metadata: Metadata = {
 
 export default async function TopupPage() {
   let brands: { brand: string; category: string }[] = [];
-  let configs: any[] = [];
+  let configs: GameConfig[] = [];
 
   try {
     // 1. Get all active brands from products
@@ -63,5 +66,32 @@ export default async function TopupPage() {
     console.error("[TopupPage] Database access failed during prerender:", error);
   }
 
-  return <TopupCatalogClient games={brands} configs={configs} />;
+  const topupListJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Katalog Top Up Game & PPOB EterShop",
+    url: `${SITE_URL}/topup`,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: brands.length,
+      itemListElement: brands.slice(0, 24).map((b, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        name: b.brand,
+        url: `${SITE_URL}/topup/${slugifyBrand(b.brand)}`,
+      })),
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(topupListJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <TopupCatalogClient games={brands} configs={configs} />
+    </>
+  );
 }

@@ -1,5 +1,5 @@
 /**
- * Canonical site identity. Every absolute URL (SEO, emails, payment callbacks, share links) comes from here.
+ * Canonical site identity & contact constants. Every absolute URL (SEO, emails, payment callbacks, share links) comes from here.
  * Old domains 308-redirect to SITE_URL in src/proxy.ts (API routes excluded so webhooks keep working).
  */
 export const SITE_URL = "https://etershop.eterverse.my.id";
@@ -7,6 +7,15 @@ export const SITE_HOST = new URL(SITE_URL).host;
 export const SITE_NAME = "EterShop";
 export const SITE_ALT_NAMES = ["Eter Shop", "EterShop Eterverse", "EterShop Minecraft", "EterShop Top Up"];
 export const OLD_HOSTS = ["etershop.yusrilastaghina.my.id", "etershop.vercel.app", "etershop.biz.id", "www.etershop.biz.id"];
+
+export const ADMIN_WA = "6285175224481";
+export const ADMIN_WA_CHAT = `https://wa.me/${ADMIN_WA}`;
+export const ADMIN_WA_CATALOG = `https://wa.me/c/${ADMIN_WA}`;
+export const waLink = (text: string) => `${ADMIN_WA_CHAT}?text=${encodeURIComponent(text)}`;
+
+export const DISCORD_URL = "https://dsc.gg/etershop";
+export const WA_GROUP_URL = "https://bit.ly/EterShopGrupWa";
+export const SUPPORT_EMAIL = "cs.etershop@proton.me";
 
 /** Base URL for links: NEXT_PUBLIC_APP_URL wins unless it still points at an old domain. */
 export function appBaseUrl() {

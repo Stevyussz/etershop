@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { refreshDigiflazzBalance } from "./actions";
 
@@ -10,15 +11,17 @@ interface RefreshBalanceButtonProps {
 
 /**
  * A client component button that triggers a server action to clear
- * the Digiflazz balance cache.
+ * the Digiflazz balance cache and refresh the current route.
  */
 export default function RefreshBalanceButton({ isOnline }: RefreshBalanceButtonProps) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleRefresh = () => {
     startTransition(async () => {
       try {
-        await refreshDigiflazzBalance();
+        const res = await refreshDigiflazzBalance();
+        if (res.ok) router.refresh();
       } catch (error) {
         console.error("Failed to refresh balance:", error);
       }

@@ -1,16 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
-import { readOrderHistory, removeOrderHistory, type SavedOrder } from "@/lib/orderHistory";
+import { HISTORY_EVENT, HISTORY_KEY, readOrderHistory, removeOrderHistory, type SavedOrder } from "@/lib/orderHistory";
 import { STATUS_INFO, type OrderStatus } from "@/lib/shopOrderStatus";
+
+const EMPTY: SavedOrder[] = [];
+let cachedRaw: string | null = null;
+let cachedList: SavedOrder[] = EMPTY;
+
+function subscribe(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(HISTORY_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(HISTORY_EVENT, onStoreChange);
+  };
+}
+
+function getSnapshot(): SavedOrder[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (raw === cachedRaw) return cachedList;
+    cachedRaw = raw;
+    cachedList = readOrderHistory();
+    return cachedList;
+  } catch {
+    return EMPTY;
+  }
+}
+
+const getServerSnapshot = () => EMPTY;
 
 /** Shop orders and questions opened on this device (links kept in localStorage). */
 export function SavedOrders() {
-  const [list, setList] = useState<SavedOrder[] | null>(null);
-  useEffect(() => { setList(readOrderHistory()); }, []);
-  if (!list || list.length === 0) return null;
+  const list = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  if (list.length === 0) return null;
 
   return (
     <section className="px-panel mt-8 p-5" aria-labelledby="saved-orders">
@@ -28,7 +54,7 @@ export function SavedOrders() {
                 </span>
                 {st && <span className={`px-chip shrink-0 text-[11px] font-bold ${st.tone}`}>{st.label}</span>}
               </Link>
-              <button type="button" aria-label={`Hapus ${o.code} dari perangkat ini`} onClick={() => { removeOrderHistory(o.code); setList(readOrderHistory()); }}
+              <button type="button" aria-label={`Hapus ${o.code} dari perangkat ini`} onClick={() => removeOrderHistory(o.code)}
                 className="grid h-11 w-11 shrink-0 place-items-center text-ink-2 hover:text-redstone"><PixelIcon name="trash" size={14} /></button>
             </li>
           );

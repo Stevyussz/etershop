@@ -1,16 +1,15 @@
 /**
  * @file src/lib/midtrans.ts
- * @description Minimal Midtrans Core API helpers for shop orders (QRIS charge + status check).
- * The top-up flow keeps its own code in /api/create-transaction; this file is used by the shop only.
+ * @description Shared Midtrans Core API & Snap fallback helpers (used by both Shop and Top-Up).
  */
 import { appBaseUrl } from "@/lib/site";
 import { midtransServerKey, midtransIsProduction, midtransKeyHint } from "@/lib/midtransConfig";
 
-function baseUrl() {
+export function midtransBaseUrl(): string {
   return midtransIsProduction() ? "https://api.midtrans.com/v2" : "https://api.sandbox.midtrans.com/v2";
 }
 
-function authHeader() {
+export function midtransAuthHeader(): string {
   return `Basic ${Buffer.from(`${midtransServerKey()}:`).toString("base64")}`;
 }
 
@@ -20,11 +19,37 @@ export interface QrisCharge {
   expiredAt: Date;
 }
 
+interface MidtransAction {
+  name?: string;
+  url?: string;
+}
+
+interface MidtransApiErrorShape {
+  status_code?: string;
+  status_message?: string;
+  error?: string;
+  error_messages?: string[];
+  qr_string?: string;
+  actions?: MidtransAction[];
+  transaction_status?: string;
+  gross_amount?: string;
+  redirect_url?: string;
+  token?: string;
+}
+
+export class MidtransTimeoutError extends Error {}
+
+function extractMidtransError(data: MidtransApiErrorShape, httpStatus: number): string {
+  return data?.error_messages?.join(", ") || data?.status_message || data?.error || `HTTP ${httpStatus}`;
+}
+
 /** Creates a QRIS charge that expires after `expiryMinutes`. Throws with a readable message on failure. */
 export async function createQrisCharge(opts: {
   orderId: string;
   amount: number;
   itemName: string;
+  itemId?: string;
+  category?: string;
   expiryMinutes?: number;
 }): Promise<QrisCharge> {
   const expiry = opts.expiryMinutes ?? 15;
@@ -34,28 +59,42 @@ export async function createQrisCharge(opts: {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
-    const res = await fetch(`${baseUrl()}/charge`, {
+    const res = await fetch(`${midtransBaseUrl()}/charge`, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: authHeader() },
+      headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: midtransAuthHeader() },
       body: JSON.stringify({
         payment_type: "qris",
         transaction_details: { order_id: opts.orderId, gross_amount: amount },
-        item_details: [{ id: opts.orderId, price: amount, quantity: 1, name: opts.itemName.substring(0, 50) }],
+        item_details: [
+          {
+            id: opts.itemId ?? opts.orderId,
+            price: amount,
+            quantity: 1,
+            name: opts.itemName.substring(0, 50),
+            ...(opts.category ? { category: opts.category } : {}),
+          },
+        ],
         custom_expiry: { expiry_duration: expiry, unit: "minute" },
         notification_url: `${appUrl}/api/midtrans-webhook`,
       }),
       signal: controller.signal,
     });
-    const data = await res.json().catch(() => ({}));
+    const data = (await res.json().catch(() => ({}))) as MidtransApiErrorShape;
     if (!res.ok || (data.status_code !== "201" && data.status_code !== "200")) {
-      const msg = data?.error_messages?.join(", ") || data?.status_message || data?.error || `HTTP ${res.status}`;
-      console.error("[Midtrans/shop] Charge failed:", JSON.stringify(data));
+      const msg = extractMidtransError(data, res.status);
+      console.error("[Midtrans] Charge failed:", JSON.stringify(data));
       throw new Error(`Gagal membuat QRIS: ${msg}`);
     }
-    const action = (data.actions as any[] | undefined)?.find((a) => a.name === "generate-qr-code");
-    return { qrString: data.qr_string || "", qrImageUrl: action?.url || "", expiredAt: new Date(Date.now() + expiry * 60 * 1000) };
-  } catch (e: any) {
-    if (e?.name === "AbortError") throw new Error("Server pembayaran tidak merespons. Coba lagi.");
+    const action = data.actions?.find((a) => a.name === "generate-qr-code");
+    return {
+      qrString: data.qr_string || "",
+      qrImageUrl: action?.url || "",
+      expiredAt: new Date(Date.now() + expiry * 60 * 1000),
+    };
+  } catch (e: unknown) {
+    if (e instanceof Error && e.name === "AbortError") {
+      throw new MidtransTimeoutError("Server pembayaran tidak merespons. Coba lagi.");
+    }
     throw e;
   } finally {
     clearTimeout(timeout);
@@ -65,11 +104,12 @@ export async function createQrisCharge(opts: {
 /** Returns Midtrans' transaction_status ("settlement", "pending", "expire", ...) or null if unknown. */
 export async function getMidtransStatus(orderId: string): Promise<{ status: string; grossAmount: number } | null> {
   try {
-    const res = await fetch(`${baseUrl()}/${encodeURIComponent(orderId)}/status`, {
-      headers: { Accept: "application/json", Authorization: authHeader() },
+    const res = await fetch(`${midtransBaseUrl()}/${encodeURIComponent(orderId)}/status`, {
+      headers: { Accept: "application/json", Authorization: midtransAuthHeader() },
       cache: "no-store",
     });
-    const data = await res.json();
+    if (!res.ok) return null;
+    const data = (await res.json()) as MidtransApiErrorShape;
     if (!data?.transaction_status) return null;
     return { status: data.transaction_status, grossAmount: parseFloat(data.gross_amount || "0") };
   } catch {
@@ -115,7 +155,7 @@ export async function createSnapLink(opts: { orderId: string; amount: number; it
   const base = midtransIsProduction() ? "https://app.midtrans.com" : "https://app.sandbox.midtrans.com";
   const res = await fetch(`${base}/snap/v1/transactions`, {
     method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: authHeader() },
+    headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: midtransAuthHeader() },
     body: JSON.stringify({
       transaction_details: { order_id: opts.orderId, gross_amount: amount },
       item_details: [{ id: opts.orderId, price: amount, quantity: 1, name: opts.itemName.substring(0, 50) }],
@@ -125,9 +165,9 @@ export async function createSnapLink(opts: { orderId: string; amount: number; it
     }),
     signal: AbortSignal.timeout(15000),
   });
-  const data = await res.json().catch(() => ({}));
+  const data = (await res.json().catch(() => ({}))) as MidtransApiErrorShape;
   if (!res.ok || !data?.redirect_url) {
-    const msg = data?.error_messages?.join(", ") || data?.status_message || data?.error || `HTTP ${res.status}`;
+    const msg = extractMidtransError(data, res.status);
     console.error("[Midtrans/snap] create failed:", JSON.stringify(data));
     throw new Error(`Gagal membuat QRIS: ${msg}`);
   }

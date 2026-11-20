@@ -1,376 +1,494 @@
-/**
- * @file src/app/admin/vouchers/VoucherManagerClient.tsx
- * @description Advanced management interface for promotional codes.
- */
-
 "use client";
 
-import { useState, useTransition, useMemo } from "react";
-import { getVouchers, upsertVoucher, deleteVoucher } from "./voucher-actions";
-import { 
-  Plus, Ticket, Trash2, Edit2, Search, 
-  Calendar, CheckCircle2, ShieldAlert, X, 
-  Save, Loader2, Tag
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import { formatDate } from "@/lib/utils";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  deleteVoucher,
+  upsertVoucher,
+  type SerializedVoucher,
+  type VoucherInput,
+} from "./voucher-actions";
+import { formatDate, formatRupiah } from "@/lib/utils";
+import { useNow } from "@/components/product/PromoFx";
+import { PixelIcon } from "@/components/pixel/PixelIcon";
+import { PixelDialog } from "@/components/pixel/PixelDialog";
 
-interface Voucher {
-  id: string;
-  code: string;
-  discountType: string;
-  discountValue: number;
-  minPurchase: number;
-  maxDiscount?: number | null;
-  usageLimit: number;
-  usedCount: number;
-  isActive: boolean;
-  expiryDate?: Date | string | null;
-  scope?: string;
+const SCOPE_LABELS: Record<string, { label: string; tone: string }> = {
+  TOPUP: { label: "Top-Up Game", tone: "bg-[#DDF0F7] text-diamond-d" },
+  SHOP: { label: "Toko Minecraft", tone: "bg-[#E8F5DF] text-grass-d" },
+  ALL: { label: "Semua Layanan", tone: "bg-gold-l text-gold-d" },
+};
+
+function toDateTimeLocal(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export default function VoucherManagerClient({ initialVouchers }: { initialVouchers: Voucher[] }) {
-  const [vouchers, setVouchers] = useState<Voucher[]>(initialVouchers);
+export default function VoucherManagerClient({
+  initialVouchers,
+}: {
+  initialVouchers: SerializedVoucher[];
+}) {
+  const router = useRouter();
+  const now = useNow(60000);
+  const [vouchers, setVouchers] = useState<SerializedVoucher[]>(initialVouchers);
+  const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [search, setSearch] = useState("");
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingVoucher, setEditingVoucher] = useState<Partial<Voucher> | null>(null);
-  const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
 
-  const filtered = useMemo(() => {
-    return vouchers.filter(v => 
-      v.code.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [vouchers, search]);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | undefined>(undefined);
+  const [code, setCode] = useState("");
+  const [scope, setScope] = useState<"TOPUP" | "SHOP" | "ALL">("ALL");
+  const [discountType, setDiscountType] = useState<"FIXED" | "PERCENT">("FIXED");
+  const [discountValue, setDiscountValue] = useState("5000");
+  const [maxDiscount, setMaxDiscount] = useState("");
+  const [minPurchase, setMinPurchase] = useState("0");
+  const [usageLimit, setUsageLimit] = useState("-1");
+  const [expiryDate, setExpiryDate] = useState("");
+  const [isActive, setIsActive] = useState(true);
 
-  const handleSave = async (e: React.FormEvent) => {
+  const [confirmDelete, setConfirmDelete] = useState<SerializedVoucher | null>(null);
+
+  const openNew = () => {
+    setEditingId(undefined);
+    setCode("");
+    setScope("ALL");
+    setDiscountType("FIXED");
+    setDiscountValue("5000");
+    setMaxDiscount("");
+    setMinPurchase("0");
+    setUsageLimit("-1");
+    setExpiryDate("");
+    setIsActive(true);
+    setMsg(null);
+    setEditorOpen(true);
+  };
+
+  const openEdit = (v: SerializedVoucher) => {
+    setEditingId(v.id);
+    setCode(v.code);
+    setScope((["TOPUP", "SHOP", "ALL"].includes(v.scope) ? v.scope : "TOPUP") as "TOPUP" | "SHOP" | "ALL");
+    setDiscountType(v.discountType === "PERCENT" ? "PERCENT" : "FIXED");
+    setDiscountValue(String(v.discountValue));
+    setMaxDiscount(v.maxDiscount ? String(v.maxDiscount) : "");
+    setMinPurchase(String(v.minPurchase));
+    setUsageLimit(String(v.usageLimit));
+    setExpiryDate(toDateTimeLocal(v.expiryDate));
+    setIsActive(v.isActive);
+    setMsg(null);
+    setEditorOpen(true);
+  };
+
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingVoucher?.code || !editingVoucher?.discountValue) return;
+    const payload: VoucherInput = {
+      id: editingId,
+      code: code.trim().toUpperCase(),
+      scope,
+      discountType,
+      discountValue: Number(discountValue),
+      maxDiscount: discountType === "PERCENT" && maxDiscount ? Number(maxDiscount) : null,
+      minPurchase: Number(minPurchase) || 0,
+      usageLimit: Number(usageLimit),
+      expiryDate: expiryDate ? new Date(expiryDate).toISOString() : null,
+      isActive,
+    };
 
     startTransition(async () => {
-      const res = await upsertVoucher(editingVoucher);
-      if (res.success) {
-        setToast({ msg: "Voucher berhasil disimpan!", type: "success" });
-        // Refresh local state (simplification: re-fetch or update manually)
-        const updated = await getVouchers();
-        // @ts-ignore
-        setVouchers(updated);
-        setIsModalOpen(false);
-      } else {
-        setToast({ msg: res.message || "Gagal menyimpan voucher.", type: "error" });
+      const res = await upsertVoucher(payload);
+      setMsg(res);
+      if (res.ok) {
+        setEditorOpen(false);
+        router.refresh();
+        // Also optimistically reload local copy via full refresh fallback
+        window.setTimeout(() => window.location.reload(), 150);
       }
-      setTimeout(() => setToast(null), 3000);
     });
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Hapus voucher ini?")) return;
+  const handleQuickToggle = (v: SerializedVoucher) => {
+    startTransition(async () => {
+      const res = await upsertVoucher({
+        id: v.id,
+        code: v.code,
+        scope: v.scope,
+        discountType: v.discountType,
+        discountValue: v.discountValue,
+        maxDiscount: v.maxDiscount,
+        minPurchase: v.minPurchase,
+        usageLimit: v.usageLimit,
+        expiryDate: v.expiryDate,
+        isActive: !v.isActive,
+      });
+      setMsg(res);
+      if (res.ok) {
+        setVouchers((prev) =>
+          prev.map((item) => (item.id === v.id ? { ...item, isActive: !v.isActive } : item))
+        );
+      }
+    });
+  };
+
+  const executeDelete = () => {
+    if (!confirmDelete) return;
+    const id = confirmDelete.id;
     startTransition(async () => {
       const res = await deleteVoucher(id);
-      if (res.success) {
-        setVouchers(vouchers.filter(v => v.id !== id));
-        setToast({ msg: "Voucher dihapus.", type: "success" });
+      setMsg(res);
+      setConfirmDelete(null);
+      if (res.ok) {
+        setVouchers((prev) => prev.filter((item) => item.id !== id));
       }
-      setTimeout(() => setToast(null), 3000);
     });
-  };
-
-  const openAddModal = () => {
-    setEditingVoucher({
-      code: "",
-      discountType: "FIXED",
-      discountValue: 0,
-      minPurchase: 0,
-      usageLimit: -1,
-      isActive: true,
-      scope: "TOPUP",
-    });
-    setIsModalOpen(true);
-  };
-
-  const openEditModal = (v: Voucher) => {
-    setEditingVoucher(v);
-    setIsModalOpen(true);
   };
 
   return (
-    <div className="space-y-8">
-      {/* HEADER */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="px-title px-title-shadow text-3xl md:text-4xl text-ink">Voucher Manager</h2>
-          <p className="text-ink-2 font-medium">Kelola kode promo dan diskon pelanggan.</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Promosi</p>
+          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+            Voucher Diskon ({vouchers.length})
+          </h1>
+          <p className="mt-1 text-sm text-ink-2">
+            Buat kode promo potongan harga tetap atau persentase untuk Top-Up Game, Toko Minecraft, atau keduanya.
+          </p>
         </div>
-        <button 
-          onClick={openAddModal}
-          className="flex items-center gap-2 bg-gold hover:bg-[#F7C53A] text-ink px-6 py-3 rounded-2xl font-bold transition-all active:scale-95"
-        >
-          <Plus className="w-5 h-5" /> Tambah Voucher
+        <button type="button" onClick={openNew} className="px-btn">
+          <PixelIcon name="plus" size={14} />
+          Buat Voucher
         </button>
       </div>
 
-      {/* STATS & SEARCH */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="md:col-span-3 relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-2 w-5 h-5" />
-          <input 
-            type="text"
-            placeholder="Cari kode voucher..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-4 pl-12 pr-4 text-ink placeholder:text-ink-3 focus:outline-none focus:border-grass-d transition-colors"
-          />
-        </div>
-        <div className="bg-panel-2 border border-ink/20 rounded-2xl p-4 flex items-center justify-center gap-3">
-          <Ticket className="w-5 h-5 text-gold-d" />
-          <span className="text-ink font-bold">{vouchers.length} Total</span>
-        </div>
-      </div>
-
-      {/* TABLE */}
-      <div className="bg-panel-2 border border-ink/20 rounded-3xl overflow-hidden ">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="border-b border-ink/20 bg-panel-2">
-                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Kode</th>
-                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Potongan</th>
-                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Minimal Beli</th>
-                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Kadaluarsa</th>
-                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Pemakaian</th>
-                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider">Status</th>
-                <th className="py-5 px-6 text-ink-2 font-bold text-xs uppercase tracking-wider text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ink/15 text-sm">
-              <AnimatePresence mode="popLayout">
-                {filtered.map((v) => (
-                  <motion.tr 
-                    key={v.id}
-                    layout
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="hover:bg-slot transition-colors"
-                  >
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-gold-l flex items-center justify-center">
-                          <Tag className="w-4 h-4 text-gold-d" />
-                        </div>
-                        <span className="text-ink font-black tracking-tight">{v.code}</span>
-                        <span className={`px-chip font-sans text-[10px] font-bold ${(v.scope ?? "TOPUP") === "SHOP" ? "bg-[#E8F5DF] text-grass-d" : (v.scope ?? "TOPUP") === "ALL" ? "bg-gold-l text-gold-d" : "bg-[#DDF0F7] text-diamond-d"}`}>{(v.scope ?? "TOPUP") === "SHOP" ? "Toko" : (v.scope ?? "TOPUP") === "ALL" ? "Semua" : "Top Up"}</span>
-                      </div>
-                    </td>
-                    <td className="py-4 px-6 text-ink font-bold">
-                      {v.discountType === "PERCENT" ? `${v.discountValue}%` : `Rp ${v.discountValue.toLocaleString()}`}
-                    </td>
-                    <td className="py-4 px-6 text-ink-2">Rp {v.minPurchase.toLocaleString()}</td>
-                    <td className="py-4 px-6 text-ink-2">
-                      {v.expiryDate ? new Date(v.expiryDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : "Tanpa Batas"}
-                    </td>
-                    <td className="py-4 px-6">
-                      <div className="flex flex-col gap-1">
-                        <span className="text-ink font-medium">{v.usedCount} {v.usageLimit === -1 ? "" : `/ ${v.usageLimit}`}</span>
-                        {v.usageLimit !== -1 && (
-                          <div className="w-24 h-1 bg-panel-2 rounded-full overflow-hidden">
-                            <div 
-                              className="h-full bg-gold" 
-                              style={{ width: `${(v.usedCount / v.usageLimit) * 100}%` }}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-4 px-6">
-                      <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                        v.isActive ? "bg-[#E8F5DF] text-grass-d border border-grass" : "bg-redstone-l text-redstone border border-redstone"
-                      }`}>
-                        {v.isActive ? "Aktif" : "Nonaktif"}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button 
-                          onClick={() => openEditModal(v)}
-                          className="p-2 hover:bg-slot rounded-lg text-ink-2 hover:text-ink transition-all"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={() => handleDelete(v.id)}
-                          className="p-2 hover:bg-redstone-l rounded-lg text-ink-2 hover:text-redstone transition-all"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </motion.tr>
-                ))}
-              </AnimatePresence>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* MODAL EDIT/ADD */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <motion.div 
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            className="absolute inset-0 bg-[#2E2216]/80 "
-            onClick={() => setIsModalOpen(false)}
-          />
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-panel px-flat w-full max-w-lg rounded-3xl relative z-10 overflow-hidden"
-          >
-            <form onSubmit={handleSave}>
-              <div className="p-6 border-b border-ink/20 flex items-center justify-between bg-panel-2">
-                <h3 className="text-xl font-black text-ink">{editingVoucher?.id ? "Edit Voucher" : "Tambah Voucher Baru"}</h3>
-                <button type="button" onClick={() => setIsModalOpen(false)} className="text-ink-2 hover:text-ink">
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
-
-              <div className="p-8 space-y-6">
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Kode Voucher</label>
-                  <input 
-                    type="text"
-                    required
-                    value={editingVoucher?.code}
-                    onChange={(e) => setEditingVoucher({...editingVoucher, code: e.target.value.toUpperCase()})}
-                    className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none focus:border-grass-d"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Berlaku untuk</label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[{ v: "TOPUP", t: "Top Up" }, { v: "SHOP", t: "Toko Minecraft" }, { v: "ALL", t: "Semua" }].map((o) => (
-                      <button key={o.v} type="button" aria-pressed={(editingVoucher?.scope ?? "TOPUP") === o.v} onClick={() => setEditingVoucher({ ...editingVoucher, scope: o.v })} className="px-slot min-h-11 px-3 text-sm font-bold">{o.t}</button>
-                    ))}
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Tipe Potongan</label>
-                    <select 
-                      value={editingVoucher?.discountType}
-                      onChange={(e) => setEditingVoucher({...editingVoucher, discountType: e.target.value})}
-                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none"
-                    >
-                      <option value="FIXED" className="bg-panel">Potongan Rupiah</option>
-                      <option value="PERCENT" className="bg-panel">Persentase (%)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Nilai Potongan</label>
-                    <input 
-                      type="number"
-                      required
-                      value={editingVoucher?.discountValue}
-                      onChange={(e) => setEditingVoucher({...editingVoucher, discountValue: Number(e.target.value)})}
-                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Minimal Beli</label>
-                    <input 
-                      type="number"
-                      value={editingVoucher?.minPurchase}
-                      onChange={(e) => setEditingVoucher({...editingVoucher, minPurchase: Number(e.target.value)})}
-                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-black uppercase tracking-widest text-ink-2 mb-2">Kuota Pakai (-1=∞)</label>
-                    <input 
-                      type="number"
-                      value={editingVoucher?.usageLimit}
-                      onChange={(e) => setEditingVoucher({...editingVoucher, usageLimit: Number(e.target.value)})}
-                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none focus:border-grass-d transition-colors"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <AnimatePresence mode="popLayout">
-                    {editingVoucher?.discountType === "PERCENT" && (
-                      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
-                        <label className="block text-[10px] font-black uppercase tracking-widest text-ink-2 mb-2 flex items-center justify-between">
-                          Maksimal Diskon
-                          <span className="text-ink-2 font-normal lowercase">(Opsional)</span>
-                        </label>
-                        <input 
-                          type="number"
-                          placeholder="Tanpa batas"
-                          value={editingVoucher?.maxDiscount || ""}
-                          onChange={(e) => setEditingVoucher({...editingVoucher, maxDiscount: e.target.value ? Number(e.target.value) : null})}
-                          className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink placeholder:text-ink-3 focus:outline-none focus:border-grass-d transition-colors"
-                        />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                  <div className={editingVoucher?.discountType !== "PERCENT" ? "col-span-2" : ""}>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-ink-2 mb-2 flex items-center justify-between">
-                      Batas Kadaluarsa
-                      <span className="text-ink-2 font-normal lowercase">(Opsional)</span>
-                    </label>
-                    <input 
-                      type="datetime-local"
-                      value={editingVoucher?.expiryDate ? new Date(editingVoucher.expiryDate).toISOString().slice(0, 16) : ""}
-                      onChange={(e) => setEditingVoucher({...editingVoucher, expiryDate: e.target.value})}
-                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-ink focus:outline-none focus:border-grass-d transition-colors [&::-webkit-calendar-picker-indicator]:invert"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 bg-panel-2 p-4 rounded-2xl border border-ink/20">
-                  <input 
-                    type="checkbox"
-                    id="is-active"
-                    checked={editingVoucher?.isActive}
-                    onChange={(e) => setEditingVoucher({...editingVoucher, isActive: e.target.checked})}
-                    className="w-5 h-5 accent-fuchsia-500"
-                  />
-                  <label htmlFor="is-active" className="text-sm font-bold text-ink cursor-pointer select-none">Voucher Aktif</label>
-                </div>
-              </div>
-
-              <div className="p-8 pt-0 flex gap-3">
-                <button 
-                  type="submit"
-                  disabled={isPending}
-                  className="flex-1 bg-gold hover:bg-[#F7C53A] disabled:opacity-50 text-ink font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all "
-                >
-                  {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />} Simpan Voucher
-                </button>
-              </div>
-            </form>
-          </motion.div>
+      {msg && (
+        <div
+          role="status"
+          className={`px-flat px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 ${
+            msg.ok ? "bg-[#E8F5DF] text-grass-d" : "bg-redstone-l text-redstone"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <PixelIcon name={msg.ok ? "check" : "warning"} size={14} />
+            {msg.message}
+          </span>
+          <button type="button" onClick={() => setMsg(null)} className="text-xs underline">
+            Tutup
+          </button>
         </div>
       )}
 
-      {/* TOAST PANEL */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div 
-            initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 50 }}
-            className={`fixed bottom-8 right-8 z-[100] px-6 py-4 rounded-2xl flex items-center gap-3 border ${
-              toast.type === "success" ? "bg-[#E8F5DF] border-grass text-grass-d" : "bg-redstone-l border-redstone text-redstone"
-            }`}
-          >
-            {toast.type === "success" ? <CheckCircle2 className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
-            <span className="font-bold">{toast.msg}</span>
-            <button onClick={() => setToast(null)}><X className="w-4 h-4" /></button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {vouchers.length === 0 ? (
+        <div className="px-panel p-8 bg-card text-center space-y-3">
+          <p className="text-sm font-semibold text-ink">Belum ada voucher promo.</p>
+          <button type="button" onClick={openNew} className="px-btn">
+            <PixelIcon name="plus" size={14} />
+            Tambah Voucher Pertama
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {vouchers.map((v) => {
+            const scopeInfo = SCOPE_LABELS[v.scope] ?? { label: v.scope, tone: "bg-slot text-ink-2" };
+            const expired = Boolean(v.expiryDate && now != null && new Date(v.expiryDate).getTime() <= now);
+            const quotaFull = v.usageLimit > 0 && v.usedCount >= v.usageLimit;
+
+            return (
+              <article key={v.id} className="px-panel p-4 bg-card flex flex-col justify-between gap-4">
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-base font-bold text-ink tracking-wider bg-slot px-2.5 py-1 border-2 border-[#8C6D46]">
+                      {v.code}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className={`px-chip ${scopeInfo.tone}`}>{scopeInfo.label}</span>
+                      <span
+                        className={`px-chip ${
+                          !v.isActive
+                            ? "bg-slot text-ink-2"
+                            : expired || quotaFull
+                            ? "bg-redstone-l text-redstone"
+                            : "bg-[#E8F5DF] text-grass-d"
+                        }`}
+                      >
+                        {!v.isActive ? "Mati" : expired ? "Kadaluarsa" : quotaFull ? "Kuota Habis" : "Aktif"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="text-sm font-bold text-ink">
+                    Diskon{" "}
+                    {v.discountType === "PERCENT"
+                      ? `${v.discountValue}%${v.maxDiscount ? ` (maks ${formatRupiah(v.maxDiscount)})` : ""}`
+                      : formatRupiah(v.discountValue)}
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs text-ink-2 pt-1">
+                    <div>
+                      <span>Min. Belanja:</span>
+                      <p className="font-mono font-semibold text-ink">{formatRupiah(v.minPurchase)}</p>
+                    </div>
+                    <div>
+                      <span>Pemakaian:</span>
+                      <p className="font-mono font-semibold text-ink">
+                        {v.usedCount} / {v.usageLimit === -1 ? "Tak terbatas" : v.usageLimit}
+                      </p>
+                    </div>
+                    <div className="col-span-2">
+                      <span>Berlaku s/d:</span>
+                      <p className="font-semibold text-ink">
+                        {v.expiryDate ? formatDate(v.expiryDate) : "Selamanya"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-dashed border-[#8C6D46]/30">
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleQuickToggle(v)}
+                    className={`px-btn px-btn-sm ${v.isActive ? "px-btn-cream" : ""}`}
+                  >
+                    {v.isActive ? "Nonaktifkan" : "Aktifkan"}
+                  </button>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => openEdit(v)}
+                      className="px-btn px-btn-cream px-btn-sm"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => setConfirmDelete(v)}
+                      className="px-btn px-btn-red px-btn-sm"
+                    >
+                      <PixelIcon name="trash" size={12} />
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <PixelDialog
+        open={editorOpen}
+        onClose={() => !isPending && setEditorOpen(false)}
+        labelledBy="voucher-editor-title"
+        className="w-full max-w-lg"
+      >
+        <div className="px-panel bg-card p-5 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <h2 id="voucher-editor-title" className="font-display text-sm text-ink">
+              {editingId ? `Edit Voucher ${code}` : "Buat Voucher Baru"}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setEditorOpen(false)}
+              disabled={isPending}
+              className="px-btn px-btn-cream px-btn-icon"
+              aria-label="Tutup dialog"
+            >
+              <PixelIcon name="close" size={14} />
+            </button>
+          </div>
+
+          <form onSubmit={handleSave} className="space-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="v-code" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                  Kode Voucher
+                </label>
+                <input
+                  id="v-code"
+                  type="text"
+                  maxLength={30}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  placeholder="ETERHEMAT"
+                  className="px-input w-full font-mono uppercase"
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="v-scope" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                  Berlaku Untuk
+                </label>
+                <select
+                  id="v-scope"
+                  value={scope}
+                  onChange={(e) => setScope(e.target.value as "TOPUP" | "SHOP" | "ALL")}
+                  className="px-input w-full"
+                >
+                  <option value="ALL">Semua (Top-Up &amp; Toko)</option>
+                  <option value="TOPUP">Khusus Top-Up Game</option>
+                  <option value="SHOP">Khusus Toko Minecraft</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="v-type" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                  Tipe Diskon
+                </label>
+                <select
+                  id="v-type"
+                  value={discountType}
+                  onChange={(e) => setDiscountType(e.target.value as "FIXED" | "PERCENT")}
+                  className="px-input w-full"
+                >
+                  <option value="FIXED">Potongan Nominal (Rp)</option>
+                  <option value="PERCENT">Persentase (%)</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="v-val" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                  {discountType === "PERCENT" ? "Persentase (1-100)" : "Nominal Potongan (Rp)"}
+                </label>
+                <input
+                  id="v-val"
+                  type="number"
+                  min={1}
+                  max={discountType === "PERCENT" ? 100 : undefined}
+                  value={discountValue}
+                  onChange={(e) => setDiscountValue(e.target.value)}
+                  className="px-input w-full font-mono"
+                  required
+                />
+              </div>
+            </div>
+
+            {discountType === "PERCENT" && (
+              <div>
+                <label htmlFor="v-max" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                  Maksimal Diskon (Rp, opsional)
+                </label>
+                <input
+                  id="v-max"
+                  type="number"
+                  min={0}
+                  value={maxDiscount}
+                  onChange={(e) => setMaxDiscount(e.target.value)}
+                  placeholder="Kosongkan bila tanpa batas"
+                  className="px-input w-full font-mono"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="v-min" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                  Min. Belanja (Rp)
+                </label>
+                <input
+                  id="v-min"
+                  type="number"
+                  min={0}
+                  value={minPurchase}
+                  onChange={(e) => setMinPurchase(e.target.value)}
+                  className="px-input w-full font-mono"
+                />
+              </div>
+              <div>
+                <label htmlFor="v-limit" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                  Kuota Pakai (-1 = Bebas)
+                </label>
+                <input
+                  id="v-limit"
+                  type="number"
+                  min={-1}
+                  value={usageLimit}
+                  onChange={(e) => setUsageLimit(e.target.value)}
+                  className="px-input w-full font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="v-exp" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                Kadaluarsa (Opsional)
+              </label>
+              <input
+                id="v-exp"
+                type="datetime-local"
+                value={expiryDate}
+                onChange={(e) => setExpiryDate(e.target.value)}
+                className="px-input w-full font-mono"
+              />
+            </div>
+
+            <label className="px-flat p-3 flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+                className="h-4 w-4 accent-[#3C8527]"
+              />
+              <span className="text-sm font-bold text-ink">Voucher aktif dan dapat dipakai</span>
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditorOpen(false)}
+                disabled={isPending}
+                className="px-btn px-btn-cream"
+              >
+                Batal
+              </button>
+              <button type="submit" disabled={isPending} className="px-btn">
+                <PixelIcon name="check" size={14} />
+                {isPending ? "Menyimpan..." : "Simpan Voucher"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </PixelDialog>
+
+      <PixelDialog
+        open={Boolean(confirmDelete)}
+        onClose={() => !isPending && setConfirmDelete(null)}
+        labelledBy="voucher-del-title"
+        className="w-full max-w-sm"
+      >
+        <div className="px-panel bg-card p-5 space-y-4">
+          <h2 id="voucher-del-title" className="font-display text-sm text-ink">
+            Hapus Voucher {confirmDelete?.code}?
+          </h2>
+          <p className="text-xs text-ink-2">
+            Voucher yang dihapus tidak dapat dipulihkan. Transaksi lama tetap menyimpan kode voucher di riwayatnya.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(null)}
+              disabled={isPending}
+              className="px-btn px-btn-cream"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={executeDelete}
+              disabled={isPending}
+              className="px-btn px-btn-red"
+            >
+              <PixelIcon name="trash" size={14} />
+              {isPending ? "Menghapus..." : "Hapus Permanen"}
+            </button>
+          </div>
+        </div>
+      </PixelDialog>
     </div>
   );
 }

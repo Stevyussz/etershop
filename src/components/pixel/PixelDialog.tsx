@@ -27,8 +27,10 @@ export function PixelDialog({
   // Keep the latest callbacks without re-running the focus effect on every render
   const onCloseRef = useRef(onClose);
   const escRef = useRef(closeOnEscape);
-  onCloseRef.current = onClose;
-  escRef.current = closeOnEscape;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    escRef.current = closeOnEscape;
+  });
 
   useEffect(() => {
     if (!open) return;

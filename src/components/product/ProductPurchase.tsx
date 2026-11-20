@@ -15,9 +15,7 @@ import { FlashBanner, StockMeter, useNow } from '@/components/product/PromoFx'
 import { isFlashActive, LOW_STOCK } from '@/lib/product'
 import { track } from '@/lib/track'
 import { productPath } from '@/lib/productSlug'
-import { absUrl } from '@/lib/site'
-
-const WA = '6285175224481'
+import { absUrl, waLink } from '@/lib/site'
 
 interface Props {
   product: {
@@ -36,7 +34,7 @@ interface Props {
 
 /**
  * Price block, variant picker, quantity stepper and buy buttons.
- * "Beli sekarang" opens WhatsApp with just this item; "Keranjang" adds it to the cart.
+ * "Beli sekarang" goes straight to web checkout (?buy=1); "Masukkan keranjang" adds it to the cart.
  */
 export function ProductPurchase({ product, variants, sprite }: Props) {
   const router = useRouter()
@@ -94,7 +92,7 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
     const msg =
       `Halo EterShop! Saya mau beli:\n\n- ${lineTitle} (x${qty}): ${formatRupiah(total)}\n\n` +
       `Link: ${absUrl(productPath(product))}\n\nMohon info cara pembayarannya. Terima kasih!`
-    window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener')
+    window.open(waLink(msg), '_blank', 'noopener')
   }
 
   const share = async () => {
@@ -177,7 +175,7 @@ export function ProductPurchase({ product, variants, sprite }: Props) {
         </button>
       </div>
       {soldOut && (
-        <a href={`https://wa.me/${WA}?text=${encodeURIComponent(`Halo EterShop, ${lineTitle} stoknya habis. Bisa pre-order?`)}`} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-gold mt-4 w-full">
+        <a href={waLink(`Halo EterShop, ${lineTitle} stoknya habis. Bisa pre-order?`)} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-gold mt-4 w-full">
           Tanya pre-order ke admin
         </a>
       )}

@@ -10,7 +10,7 @@ import { parseVariants } from "@/lib/product";
 import { createQrisCharge, getMidtransStatus, createSnapLink, isChannelNotActivated } from "@/lib/midtrans";
 import { notifyAdmin, escapeHtml } from "@/lib/telegram";
 import { emailPaymentReceived } from "@/lib/shopEmails";
-import { validateVoucher } from "@/app/admin/vouchers/voucher-actions";
+import { validateVoucher } from "@/lib/vouchers";
 import { formatRupiah } from "@/lib/utils";
 import { allowedPlans, dpAmount, remainingOf, type PaymentMode, type PaymentPlan } from "@/lib/shopOrderStatus";
 
@@ -188,7 +188,14 @@ export async function applyPaidPayment(midtransOrderId: string, grossAmount: num
       fullyPaid ? "✅ Sudah lunas. Kerjakan lalu kirim hasilnya." : `Sisa ${formatRupiah(remainingOf(order))} (dilunasi nanti).`,
       `WA: ${escapeHtml(order.whatsapp)}`,
     ],
-    { text: "Buka di admin", url: `${appUrl()}/admin/shop-orders?o=${order.code}` }
+    {
+      keyboard: [
+        [
+          { text: "📋 Detail & Aksi", callback_data: `ord:${order.code}` },
+          { text: "🌐 Buka di Admin", url: `${appUrl()}/admin/shop-orders?o=${order.code}` },
+        ],
+      ],
+    }
   );
   return { ok: true as const, reason: "applied" };
 }

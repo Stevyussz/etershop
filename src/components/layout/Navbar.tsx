@@ -12,21 +12,21 @@ import { useMounted } from '@/lib/useMounted'
 const navLinks: { href: string; label: string; icon: PixelIconName; external?: boolean }[] = [
   { href: '/topup', label: 'Top Up', icon: 'bolt' },
   { href: '/shop', label: 'Toko Minecraft', icon: 'pickaxe' },
-  { href: '/topup/track', label: 'Lacak Pesanan', icon: 'map' },
+  { href: '/lacak', label: 'Lacak Pesanan', icon: 'map' },
   { href: '/faq', label: 'Bantuan', icon: 'info' },
 ]
 
 export function isNavActive(pathname: string | null, href: string) {
   if (!pathname) return false
   if (href === '/') return pathname === '/'
-  if (href === '/topup') return pathname === '/topup' || (pathname.startsWith('/topup/') && !pathname.startsWith('/topup/track'))
+  if (href === '/topup') return pathname === '/topup' || pathname.startsWith('/topup/')
   if (href === '/shop') return pathname.startsWith('/shop') || pathname.startsWith('/product')
   return pathname.startsWith(href)
 }
 
 export function Navbar() {
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
+  const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null)
+  const [searchOpenPath, setSearchOpenPath] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
@@ -35,16 +35,17 @@ export function Navbar() {
   const storedWishlist = useWishlistStore(s => s.ids.length)
   const wishlistCount = mounted ? storedWishlist : 0
 
+  const mobileOpen = mobileOpenPath === pathname
+  const searchOpen = searchOpenPath === pathname
+
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus()
   }, [searchOpen])
 
-  useEffect(() => { setMobileOpen(false); setSearchOpen(false) }, [pathname])
-
   useEffect(() => {
     if (!mobileOpen && !searchOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setMobileOpen(false); setSearchOpen(false) }
+      if (e.key === 'Escape') { setMobileOpenPath(null); setSearchOpenPath(null) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -54,8 +55,8 @@ export function Navbar() {
     e.preventDefault()
     if (!query.trim()) return
     router.push(`/search?q=${encodeURIComponent(query.trim())}`)
-    setSearchOpen(false)
-    setMobileOpen(false)
+    setSearchOpenPath(null)
+    setMobileOpenPath(null)
     setQuery('')
   }
 
@@ -108,7 +109,7 @@ export function Navbar() {
               <button type="submit" className="px-btn px-btn-gold px-btn-sm">Cari</button>
               <button
                 type="button"
-                onClick={() => { setSearchOpen(false); setQuery('') }}
+                onClick={() => { setSearchOpenPath(null); setQuery('') }}
                 aria-label="Tutup pencarian"
                 className="grid h-11 w-11 place-items-center text-white hover:text-gold"
               >
@@ -121,7 +122,7 @@ export function Navbar() {
             {!searchOpen && (
               <button
                 type="button"
-                onClick={() => setSearchOpen(true)}
+                onClick={() => setSearchOpenPath(pathname)}
                 aria-label="Cari produk"
                 className="px-btn px-btn-cream px-btn-icon hidden md:inline-flex"
               >
@@ -140,7 +141,7 @@ export function Navbar() {
             <button
               type="button"
               className="px-btn px-btn-cream px-btn-icon lg:hidden"
-              onClick={() => setMobileOpen(o => !o)}
+              onClick={() => setMobileOpenPath(o => (o === pathname ? null : pathname))}
               aria-label="Menu"
               aria-expanded={mobileOpen}
               aria-controls="menu-mobile"

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { countdown } from '@/lib/product'
 
@@ -9,15 +9,51 @@ import { countdown } from '@/lib/product'
  * Everything here is driven by real data (flash sale end time, real stock), never invented urgency.
  */
 
-/** Current time, ticking every second. null until mounted so server and client render the same HTML. */
+interface ClockEntry {
+  now: number | null
+  subs: Set<() => void>
+  timer: ReturnType<typeof setInterval> | null
+}
+
+const clocks = new Map<number, ClockEntry>()
+
+function getClock(tickMs: number): ClockEntry {
+  let c = clocks.get(tickMs)
+  if (!c) {
+    c = { now: null, subs: new Set(), timer: null }
+    clocks.set(tickMs, c)
+  }
+  return c
+}
+
+const serverNow = () => null
+
+/** Current time, ticking on an interval. null until hydrated so server and client HTML match. */
 export function useNow(tickMs = 1000) {
-  const [now, setNow] = useState<number | null>(null)
-  useEffect(() => {
-    setNow(Date.now())
-    const t = setInterval(() => setNow(Date.now()), tickMs)
-    return () => clearInterval(t)
-  }, [tickMs])
-  return now
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      const clock = getClock(tickMs)
+      clock.now = Date.now()
+      clock.subs.add(onStoreChange)
+      if (!clock.timer) {
+        clock.timer = setInterval(() => {
+          clock.now = Date.now()
+          clock.subs.forEach((fn) => fn())
+        }, tickMs)
+      }
+      return () => {
+        clock.subs.delete(onStoreChange)
+        if (clock.subs.size === 0 && clock.timer) {
+          clearInterval(clock.timer)
+          clock.timer = null
+        }
+      }
+    },
+    [tickMs]
+  )
+
+  const getSnapshot = useCallback(() => getClock(tickMs).now, [tickMs])
+  return useSyncExternalStore(subscribe, getSnapshot, serverNow)
 }
 
 const FLAME = [

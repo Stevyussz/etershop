@@ -1,65 +1,113 @@
 /**
  * @file src/app/api/track-order/route.ts
- * @description Public API endpoint for customers to track their order status.
- *
- * This endpoint is intentionally minimal — it only returns safe, customer-facing
- * data. It does NOT expose internal fields like `snapToken` or `cost`.
- *
- * Usage: GET /api/track-order?orderId=TRX-1234567890-ABCDEF
+ * @description Public API endpoint for customers to track Top-Up (`TRX-`/`POS-`) and Shop (`ETR-`) orders safely.
+ * Returns only non-sensitive public status fields; never exposes `accessToken`, `snapToken`, `cost`, or buyer PII.
  */
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { clientIp, createRateLimiter } from "@/lib/rateLimit";
+import { parseItems } from "@/lib/shopOrders";
+
+const trackLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
+const SHOP_CODE_RE = /^ETR-[A-Z0-9]{6}$/;
 
 export async function GET(req: NextRequest) {
+  const ip = clientIp(req);
+  if (!trackLimiter.consume(ip)) {
+    return NextResponse.json(
+      { error: "Terlalu banyak pencarian. Tunggu sebentar lalu coba lagi." },
+      { status: 429 }
+    );
+  }
+
   try {
     const { searchParams } = new URL(req.url);
-    const orderId = searchParams.get("orderId");
+    const raw = (searchParams.get("code") || searchParams.get("orderId") || "").trim().toUpperCase();
 
-    // ── Input Validation ──────────────────────────────────
-    if (!orderId) {
+    if (!raw) {
       return NextResponse.json(
-        { error: "Parameter 'orderId' wajib disertakan. Contoh: ?orderId=TRX-xxx" },
+        { error: "Masukkan nomor pesanan (contoh: TRX-..., POS-..., atau ETR-...)." },
         { status: 400 }
       );
     }
 
-    // Basic format validation — Order IDs should start with "TRX-"
-    if (!orderId.startsWith("TRX-") && !orderId.startsWith("POS-")) {
-      return NextResponse.json(
-        { error: "Format Order ID tidak valid. Gunakan TRX-... atau POS-..." },
-        { status: 400 }
-      );
+    if (raw.startsWith("TRX-") || raw.startsWith("POS-")) {
+      const transaction = await prisma.topupTransaction.findUnique({
+        where: { orderId: raw },
+        select: {
+          orderId: true,
+          gameId: true,
+          zoneId: true,
+          productName: true,
+          price: true,
+          status: true,
+          digiflazzNote: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+
+      if (!transaction) {
+        return NextResponse.json(
+          { error: "Pesanan tidak ditemukan. Periksa kembali nomor pesanan kamu." },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({ success: true, kind: "TOPUP", data: transaction });
     }
 
-    // ── Database Lookup ───────────────────────────────────────
-    const transaction = await prisma.topupTransaction.findUnique({
-      where: { orderId },
-      // SECURITY: Only select customer-safe fields.
-      // We intentionally omit snapToken (contains QR/payment data), cost (internal pricing),
-      // voucherId, and refundStatus (internal fields).
-      select: {
-        orderId: true,
-        gameId: true,
-        zoneId: true,
-        productName: true,
-        price: true,
-        status: true,
-        digiflazzNote: true, // SN (for SUCCESS) or error message
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+    if (SHOP_CODE_RE.test(raw)) {
+      const order = await prisma.shopOrder.findUnique({
+        where: { code: raw },
+        select: {
+          code: true,
+          status: true,
+          paymentPlan: true,
+          totalPrice: true,
+          paidAmount: true,
+          itemsJson: true,
+          email: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
 
-    if (!transaction) {
-      return NextResponse.json(
-        { error: "Pesanan tidak ditemukan. Periksa kembali Order ID Anda." },
-        { status: 404 }
-      );
+      if (!order) {
+        return NextResponse.json(
+          { error: "Pesanan toko tidak ditemukan. Periksa kembali kode ETR- kamu." },
+          { status: 404 }
+        );
+      }
+
+      const items = parseItems(order.itemsJson).map((i) => ({
+        title: i.title,
+        variant: i.variant,
+        qty: i.qty,
+      }));
+
+      return NextResponse.json({
+        success: true,
+        kind: "SHOP",
+        data: {
+          code: order.code,
+          status: order.status,
+          paymentPlan: order.paymentPlan,
+          totalPrice: order.totalPrice,
+          paidAmount: order.paidAmount,
+          items,
+          hasEmail: Boolean(order.email),
+          createdAt: order.createdAt,
+          updatedAt: order.updatedAt,
+        },
+      });
     }
 
-    return NextResponse.json({ success: true, data: transaction });
-
+    return NextResponse.json(
+      { error: "Format nomor pesanan tidak dikenali. Gunakan awalan TRX-..., POS-..., atau ETR-..." },
+      { status: 400 }
+    );
   } catch (error) {
     console.error("[TrackOrder] Unexpected error:", error);
     return NextResponse.json(

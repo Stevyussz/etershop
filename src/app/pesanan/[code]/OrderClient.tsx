@@ -13,8 +13,7 @@ import { saveOrderHistory } from "@/lib/orderHistory";
 import { OrderReviews } from "@/components/review/OrderReviews";
 import { formatRupiah, formatDate } from "@/lib/utils";
 import { STATUS_INFO, PLAN_INFO, dpAmount, remainingOf, type OrderStatus, type PaymentPlan } from "@/lib/shopOrderStatus";
-
-const WA = "6285175224481";
+import { waLink } from "@/lib/site";
 
 export interface OrderView {
   code: string;
@@ -274,7 +273,7 @@ export default function OrderClient({ order, token, autoPay }: { order: OrderVie
               <p className="text-sm font-semibold">Simpan link pesanan ini</p>
               <p className="text-xs text-ink-2">Dipakai untuk bayar, cek status, dan mengambil hasil. Jangan bagikan ke orang lain.</p>
               <button type="button" onClick={copyLink} className="px-btn px-btn-cream px-btn-sm w-full"><PixelIcon name={copied ? "check" : "copy"} size={12} /> <span aria-live="polite">{copied ? "Link disalin" : "Salin link pesanan"}</span></button>
-              <a href={`https://wa.me/${WA}?text=${encodeURIComponent(`Halo EterShop, saya mau tanya pesanan ${order.code}.`)}`} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-sm w-full"><PixelIcon name="chat" size={12} /> Tanya admin</a>
+              <a href={waLink(`Halo EterShop, saya mau tanya pesanan ${order.code}.`)} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-sm w-full"><PixelIcon name="chat" size={12} /> Tanya admin</a>
               <Link href="/shop" className="block text-center text-sm text-ink-2 underline underline-offset-4 hover:text-ink">Belanja lagi</Link>
             </section>
           </aside>

@@ -1,6 +1,10 @@
 import prisma from "@/lib/prisma";
+import type { GameConfig, TopupProduct } from "@prisma/client";
+import { getEffectiveTopupBalanceState, isProductBalanceLocked } from "@/lib/topupBalanceLock";
 import CheckoutClient from "./CheckoutClient";
 import { notFound } from "next/navigation";
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata(props: { params: Promise<{ game: string }> }) {
   const params = await props.params;
@@ -32,9 +36,10 @@ export default async function GameTopupPage(props: { params: Promise<{ game: str
   const params = await props.params;
   const gameSlug = params.game;
   
-  let products: any[] = [];
+  let products: TopupProduct[] = [];
   let matchedBrand: string | undefined = undefined;
-  let gameConfig: any = null;
+  let gameConfig: GameConfig | null = null;
+  let lockedSkus: string[] = [];
 
   try {
     const distinctBrands = await prisma.topupProduct.findMany({
@@ -46,18 +51,22 @@ export default async function GameTopupPage(props: { params: Promise<{ game: str
     matchedBrand = distinctBrands.find(p => p.brand.toLowerCase().replace(/[^a-z0-9]+/g, '-') === gameSlug)?.brand;
 
     if (matchedBrand) {
-      // Parallel fetch products and branding config
-      const [pData, cData] = await Promise.all([
+      // Parallel fetch products, branding config, and balance lock state
+      const [pData, cData, lockState] = await Promise.all([
         prisma.topupProduct.findMany({
           where: { brand: matchedBrand, isActive: true },
           orderBy: { price: "asc" }
         }),
         prisma.gameConfig.findFirst({
           where: { brand: matchedBrand }
-        })
+        }),
+        getEffectiveTopupBalanceState(),
       ]);
       products = pData;
       gameConfig = cData;
+      lockedSkus = products
+        .filter((p) => isProductBalanceLocked(p.originalPrice, lockState))
+        .map((p) => p.sku);
     }
   } catch {
     // DB unavailable
@@ -92,7 +101,7 @@ export default async function GameTopupPage(props: { params: Promise<{ game: str
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <CheckoutClient products={products} brand={matchedBrand} config={gameConfig} />
+      <CheckoutClient products={products} brand={matchedBrand} config={gameConfig} lockedSkus={lockedSkus} />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { Plus_Jakarta_Sans, Pixelify_Sans } from 'next/font/google'
 import './globals.css'
 import ConditionalLayout from '@/components/layout/ConditionalLayout'
 import prisma from '@/lib/prisma'
-import { SITE_URL, SITE_NAME, SITE_ALT_NAMES } from '@/lib/site'
+import { SITE_URL, SITE_NAME, SITE_ALT_NAMES, ADMIN_WA_CHAT } from '@/lib/site'
 
 const font = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     description: DESC,
     images: ['/logo.jpg'],
   },
-  icons: { icon: '/logo.jpg', shortcut: '/logo.jpg', apple: '/logo.jpg' },
+  // Favicon, icon.png and apple-icon.png live in src/app (file convention, EterShop logo)
   manifest: '/manifest.json',
   robots: {
     index: true,
@@ -76,7 +76,7 @@ const SITE_JSONLD = {
       logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.jpg`, width: 1024, height: 1024 },
       description: DESC,
       areaServed: { '@type': 'Country', name: 'Indonesia' },
-      contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', url: 'https://wa.me/6285175224481', availableLanguage: ['Indonesian'] },
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', url: ADMIN_WA_CHAT, availableLanguage: ['Indonesian'] },
     },
     {
       '@type': 'WebSite',

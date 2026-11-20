@@ -1,453 +1,367 @@
-/**
- * @file src/app/admin/settings/PriceSettingsClient.tsx
- * @description Advanced management interface for global markup and profit margins.
- *   - Save pricing strategy (TIERED / PERCENT / FIXED)
- *   - Apply prices to: All Products | Per Game (brand) | Per Item (SKU)
- */
-
 "use client";
 
-import { useState, useTransition, useRef } from "react";
-import { updatePriceSettings, applyPricingTarget, searchProducts } from "./price-actions";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
-  TrendingUp, Percent, Coins, Save,
-  RefreshCcw, CheckCircle2, ShieldAlert,
-  Info, Loader2, Zap, Gamepad2, Package,
-  Search, X, ChevronDown
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+  applyPricingTarget,
+  searchProducts,
+  updatePriceSettings,
+  type PriceSettingsData,
+} from "./price-actions";
+import { calculateDynamicPrice } from "@/lib/pricing";
+import { formatRupiah } from "@/lib/utils";
+import { PixelIcon } from "@/components/pixel/PixelIcon";
+import { PixelDialog } from "@/components/pixel/PixelDialog";
 
-interface Settings {
-  globalMarkupType: string;
-  globalMarkupPercent: number;
-  globalMarkupFixed: number;
-  gameValidatorUrl?: string;
-}
-
-interface SearchResult {
-  sku: string;
-  name: string;
-  brand: string;
-  price: number;
-  originalPrice: number;
-}
-
-type ApplyMode = "all" | "brand" | "sku";
+const SAMPLE_MODAL_PRICES = [5000, 20000, 75000, 150000, 400000];
 
 export default function PriceSettingsClient({
   initialSettings,
-  brands = [],
+  brands,
 }: {
-  initialSettings: Settings | null;
-  brands?: string[];
+  initialSettings: PriceSettingsData | null;
+  brands: string[];
 }) {
-  const [settings, setSettings] = useState<Settings>(
-    initialSettings || {
-      globalMarkupType: "TIERED",
-      globalMarkupPercent: 5,
-      globalMarkupFixed: 2000,
-      gameValidatorUrl: "https://api.vany.my.id/api/game/",
-    }
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const [markupType, setMarkupType] = useState(initialSettings?.globalMarkupType ?? "TIERED");
+  const [markupPercent, setMarkupPercent] = useState(String(initialSettings?.globalMarkupPercent ?? 5));
+  const [markupFixed, setMarkupFixed] = useState(String(initialSettings?.globalMarkupFixed ?? 2000));
+  const [validatorUrl, setValidatorUrl] = useState(
+    initialSettings?.gameValidatorUrl ?? "https://api.vany.my.id/api/game/"
   );
 
-  // Apply mode state
-  const [applyMode, setApplyMode] = useState<ApplyMode>("all");
-  const [selectedBrand, setSelectedBrand] = useState<string>("");
-  const [brandDropdownOpen, setBrandDropdownOpen] = useState(false);
-
-  // SKU search state
+  const [selectedBrand, setSelectedBrand] = useState(brands[0] ?? "");
   const [skuQuery, setSkuQuery] = useState("");
-  const [skuResults, setSkuResults] = useState<SearchResult[]>([]);
-  const [selectedSku, setSelectedSku] = useState<SearchResult | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
-  const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [skuResults, setSkuResults] = useState<
+    { sku: string; name: string; brand: string; price: number; originalPrice: number }[]
+  >([]);
+  const [selectedSku, setSelectedSku] = useState("");
 
-  // Transitions
-  const [isSaving, startSaveTransition] = useTransition();
-  const [isApplying, startApplyTransition] = useTransition();
-  const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
+  const [confirmApply, setConfirmApply] = useState<{
+    mode: "all" | "brand" | "sku";
+    target?: string;
+    label: string;
+  } | null>(null);
 
-  const showToast = (msg: string, type: "success" | "error") => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 5000);
+  const previewSettings = {
+    globalMarkupType: markupType,
+    globalMarkupPercent: Number(markupPercent) || 0,
+    globalMarkupFixed: Number(markupFixed) || 0,
   };
 
-  // ── Save settings ─────────────────────────────────────────────────────────
-  const handleSave = (e: React.FormEvent) => {
+  const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
-    startSaveTransition(async () => {
-      const res = await updatePriceSettings(settings);
-      if (res.success) {
-        showToast("✅ Pengaturan harga berhasil disimpan!", "success");
-      } else {
-        showToast(`Gagal: ${res.message || "Simpan gagal."}`, "error");
-      }
+    setMsg(null);
+    startTransition(async () => {
+      const res = await updatePriceSettings({
+        globalMarkupType: markupType,
+        globalMarkupPercent: Number(markupPercent),
+        globalMarkupFixed: Number(markupFixed),
+        gameValidatorUrl: validatorUrl.trim(),
+      });
+      setMsg(res);
+      if (res.ok) router.refresh();
     });
   };
 
-  // ── Apply prices ──────────────────────────────────────────────────────────
-  const handleApply = () => {
-    if (applyMode === "brand" && !selectedBrand) {
-      showToast("Pilih game terlebih dahulu.", "error");
-      return;
-    }
-    if (applyMode === "sku" && !selectedSku) {
-      showToast("Pilih item/SKU terlebih dahulu.", "error");
-      return;
-    }
-
-    const target =
-      applyMode === "brand" ? selectedBrand :
-      applyMode === "sku"   ? selectedSku!.sku :
-      undefined;
-
-    const confirmMsg =
-      applyMode === "all"   ? "Ini akan memperbarui SEMUA harga produk. Lanjutkan?" :
-      applyMode === "brand" ? `Terapkan harga baru ke semua item game "${selectedBrand}"?` :
-                              `Terapkan harga baru ke item "${selectedSku!.name}"?`;
-
-    if (!confirm(confirmMsg)) return;
-
-    startApplyTransition(async () => {
-      // Save first to ensure latest settings are used
-      await updatePriceSettings(settings);
-      const res = await applyPricingTarget(applyMode, target);
-      showToast(res.message, res.success ? "success" : "error");
-    });
-  };
-
-  // ── SKU search with debounce ──────────────────────────────────────────────
-  const handleSkuSearch = (q: string) => {
+  const handleSearchSku = async (q: string) => {
     setSkuQuery(q);
-    setSelectedSku(null);
-    if (searchTimeout.current) clearTimeout(searchTimeout.current);
-    if (q.length < 2) { setSkuResults([]); return; }
-    setIsSearching(true);
-    searchTimeout.current = setTimeout(async () => {
-      const results = await searchProducts(q);
-      setSkuResults(results);
-      setIsSearching(false);
-    }, 400);
+    if (q.trim().length < 2) {
+      setSkuResults([]);
+      return;
+    }
+    const results = await searchProducts(q);
+    setSkuResults(results);
   };
 
-  // ── Apply button label ────────────────────────────────────────────────────
-  const applyLabel =
-    applyMode === "all"   ? "Terapkan ke Semua Produk" :
-    applyMode === "brand" ? (selectedBrand ? `Terapkan ke Game "${selectedBrand}"` : "Pilih Game Dulu") :
-                            (selectedSku ? `Terapkan ke "${selectedSku.name}"` : "Pilih Item Dulu");
+  const executeApply = () => {
+    if (!confirmApply) return;
+    const { mode, target } = confirmApply;
+    startTransition(async () => {
+      const res = await applyPricingTarget(mode, target);
+      setConfirmApply(null);
+      setMsg(res);
+      if (res.ok) router.refresh();
+    });
+  };
 
   return (
-    <div className="max-w-4xl space-y-8">
-      {/* ── Header ── */}
-      <div>
-        <h2 className="px-title px-title-shadow text-3xl md:text-4xl text-ink flex items-center gap-3">
-          <TrendingUp className="w-8 h-8 text-gold-d" />
-          Manager Harga Jual
-        </h2>
-        <p className="text-ink-2 font-medium mt-1">
-          Atur strategi margin dan terapkan harga secara massal, per game, atau per item.
-        </p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Pricing Engine</p>
+          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+            Atur Margin Harga &amp; Validator
+          </h1>
+          <p className="mt-1 text-sm text-ink-2">
+            Tentukan rumus keuntungan otomatis produk Digiflazz, endpoint validasi nickname game, lalu terapkan ke katalog.
+          </p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* ── LEFT: Strategy + Validator ── */}
-        <div className="md:col-span-2 space-y-6">
-          {/* Strategy card */}
-          <div className="bg-panel-2 border border-ink/20 rounded-3xl p-8 space-y-8">
-            {/* Strategy selector */}
-            <div className="space-y-4">
-              <label className="block text-xs font-black uppercase tracking-widest text-ink-2">
-                Strategi Keuntungan
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                  { id: "TIERED",  label: "Tiered (Auto)",  icon: Zap,     desc: "<50k: +2rb, >50k: +5%" },
-                  { id: "PERCENT", label: "Persentase (%)", icon: Percent,  desc: "Ambil untung % dari modal" },
-                  { id: "FIXED",   label: "Flat (Rp)",      icon: Coins,   desc: "Ambil untung tetap per item" },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setSettings({ ...settings, globalMarkupType: t.id })}
-                    className={`p-4 rounded-2xl border text-left transition-all ${
-                      settings.globalMarkupType === t.id
-                        ? "bg-gold-l border-gold-d text-ink "
-                        : "bg-panel-2 border-ink/20 text-ink-2 hover:border-ink/20"
-                    }`}
-                  >
-                    <t.icon className={`w-5 h-5 mb-2 ${settings.globalMarkupType === t.id ? "text-gold-d" : "text-ink-2"}`} />
-                    <div className="font-bold text-sm">{t.label}</div>
-                    <div className="text-[10px] opacity-60 leading-tight mt-1">{t.desc}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Dynamic input */}
-            <AnimatePresence mode="wait">
-              {settings.globalMarkupType === "PERCENT" && (
-                <motion.div key="percent" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-2">
-                  <label className="block text-xs font-black uppercase tracking-widest text-ink-2">Persentase Margin (%)</label>
-                  <div className="relative">
-                    <input
-                      type="number" step="0.1"
-                      value={settings.globalMarkupPercent}
-                      onChange={(e) => setSettings({ ...settings, globalMarkupPercent: Number(e.target.value) })}
-                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-4 px-6 text-xl font-bold text-ink focus:outline-none focus:border-grass-d"
-                    />
-                    <div className="absolute right-6 top-1/2 -translate-y-1/2 text-ink-2 font-black">%</div>
-                  </div>
-                  <p className="text-[10px] text-ink-2 flex items-center gap-1">
-                    <Info className="w-3 h-3" /> Harga jual = Modal + (Modal × {settings.globalMarkupPercent}%)
-                  </p>
-                </motion.div>
-              )}
-
-              {settings.globalMarkupType === "FIXED" && (
-                <motion.div key="fixed" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-2">
-                  <label className="block text-xs font-black uppercase tracking-widest text-ink-2">Margin Tetap (Rupiah)</label>
-                  <div className="relative">
-                    <div className="absolute left-6 top-1/2 -translate-y-1/2 text-ink-2 font-black">Rp</div>
-                    <input
-                      type="number"
-                      value={settings.globalMarkupFixed}
-                      onChange={(e) => setSettings({ ...settings, globalMarkupFixed: Number(e.target.value) })}
-                      className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-4 pl-14 pr-6 text-xl font-bold text-ink focus:outline-none focus:border-grass-d"
-                    />
-                  </div>
-                  <p className="text-[10px] text-ink-2 flex items-center gap-1">
-                    <Info className="w-3 h-3" /> Harga jual = Modal + Rp {settings.globalMarkupFixed.toLocaleString("id-ID")}
-                  </p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving}
-              className="px-btn w-full text-lg"
-            >
-              {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-              Simpan Pengaturan
-            </button>
-          </div>
-
-          {/* Validator settings */}
-          <div className="bg-panel-2 border border-ink/20 rounded-3xl p-8 space-y-6">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#E8F5DF] flex items-center justify-center text-grass-d">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <h3 className="text-lg font-black text-ink">Nickname Validator (Cek ID)</h3>
-            </div>
-            <div className="space-y-4">
-              <p className="text-xs text-ink-2 font-medium leading-relaxed">
-                URL API gratis yang digunakan untuk mengecek nickname pemain sebelum transaksi.
-                Ganti jika layanan yang sekarang sedang gangguan.
-              </p>
-              <div className="space-y-2">
-                <label className="block text-[10px] font-black uppercase tracking-widest text-ink-2 ml-1">Validator Endpoint URL</label>
-                <input
-                  type="text"
-                  value={settings.gameValidatorUrl || ""}
-                  onChange={(e) => setSettings({ ...settings, gameValidatorUrl: e.target.value })}
-                  placeholder="https://api.vany.my.id/api/game/"
-                  className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-4 px-6 text-sm font-medium text-ink focus:outline-none focus:border-grass-d"
-                />
-              </div>
-              <div className="p-4 rounded-2xl bg-[#E8F5DF] border border-grass flex items-start gap-3">
-                <Info className="w-4 h-4 text-grass-d shrink-0 mt-0.5" />
-                <p className="text-[10px] text-ink-2 leading-relaxed">
-                  Format harus diakhiri <code>/</code> (mis: <code>.../api/game/</code>). Sistem akan menambahkan nama game otomatis.
-                </p>
-              </div>
-            </div>
-          </div>
+      {msg && (
+        <div
+          role="status"
+          className={`px-flat px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 ${
+            msg.ok ? "bg-[#E8F5DF] text-grass-d" : "bg-redstone-l text-redstone"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <PixelIcon name={msg.ok ? "check" : "warning"} size={14} />
+            {msg.message}
+          </span>
+          <button type="button" onClick={() => setMsg(null)} className="text-xs underline">
+            Tutup
+          </button>
         </div>
+      )}
 
-        {/* ── RIGHT: Apply Panel ── */}
-        <div className="space-y-4">
-          <div className="bg-gold-l border border-gold-d rounded-3xl p-6 space-y-5">
-            <div className="w-12 h-12 rounded-2xl bg-gold-l flex items-center justify-center">
-              <RefreshCcw className="w-6 h-6 text-gold-d" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <form onSubmit={handleSaveSettings} className="px-panel p-5 bg-card lg:col-span-2 space-y-4">
+          <h2 className="font-display text-sm text-ink">Konfigurasi Formula Harga</h2>
+
+          <div>
+            <label htmlFor="markup-type" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+              Strategi Margin
+            </label>
+            <select
+              id="markup-type"
+              value={markupType}
+              onChange={(e) => setMarkupType(e.target.value)}
+              className="px-input w-full"
+            >
+              <option value="TIERED">TIERED — Otomatis Bertingkat (Rekomendasi)</option>
+              <option value="PERCENT">PERCENT — Persentase Tetap dari Harga Modal</option>
+              <option value="FIXED">FIXED — Nominal Tetap (Rp)</option>
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="markup-percent" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                Persentase Margin (%)
+              </label>
+              <input
+                id="markup-percent"
+                type="number"
+                min={0}
+                max={500}
+                step={0.5}
+                value={markupPercent}
+                onChange={(e) => setMarkupPercent(e.target.value)}
+                disabled={markupType !== "PERCENT"}
+                className="px-input w-full font-mono disabled:opacity-50"
+              />
             </div>
             <div>
-              <h3 className="text-lg font-black text-ink">Terapkan Harga</h3>
-              <p className="text-ink-2 text-xs mt-1 leading-relaxed">
-                Pilih target penerapan harga berdasarkan pengaturan yang aktif.
-              </p>
+              <label htmlFor="markup-fixed" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+                Margin Tetap (Rupiah)
+              </label>
+              <input
+                id="markup-fixed"
+                type="number"
+                min={0}
+                step={100}
+                value={markupFixed}
+                onChange={(e) => setMarkupFixed(e.target.value)}
+                disabled={markupType !== "FIXED"}
+                className="px-input w-full font-mono disabled:opacity-50"
+              />
             </div>
-
-            {/* ── Mode tabs ── */}
-            <div className="grid grid-cols-3 gap-1.5 p-1 bg-panel-2 rounded-2xl">
-              {([
-                { mode: "all"   as ApplyMode, label: "Semua",   icon: RefreshCcw },
-                { mode: "brand" as ApplyMode, label: "Per Game", icon: Gamepad2   },
-                { mode: "sku"   as ApplyMode, label: "Per Item", icon: Package    },
-              ]).map(({ mode, label, icon: Icon }) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => { setApplyMode(mode); setSelectedBrand(""); setSelectedSku(null); setSkuQuery(""); setSkuResults([]); }}
-                  className={`flex flex-col items-center gap-1 py-2.5 px-1 rounded-xl text-[11px] font-bold transition-all ${
-                    applyMode === mode
-                      ? "bg-gold text-ink "
-                      : "text-ink-2 hover:text-ink"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {/* ── Mode-specific selector ── */}
-            <AnimatePresence mode="wait">
-
-              {/* All — no selector needed */}
-              {applyMode === "all" && (
-                <motion.div key="all" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                  className="p-3 rounded-xl bg-panel-2 border border-ink/20 text-xs text-ink-2 text-center">
-                  Semua produk aktif akan diperbarui harganya.
-                </motion.div>
-              )}
-
-              {/* Per Brand */}
-              {applyMode === "brand" && (
-                <motion.div key="brand" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-ink-2">Pilih Game</label>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setBrandDropdownOpen(!brandDropdownOpen)}
-                      className="w-full flex items-center justify-between bg-panel-2 border border-ink/20 rounded-2xl py-3 px-4 text-sm text-ink hover:border-gold-d transition-all"
-                    >
-                      <span className={selectedBrand ? "text-ink font-semibold" : "text-ink-2"}>
-                        {selectedBrand || "— Pilih Game —"}
-                      </span>
-                      <ChevronDown className={`w-4 h-4 text-ink-2 transition-transform ${brandDropdownOpen ? "rotate-180" : ""}`} />
-                    </button>
-                    <AnimatePresence>
-                      {brandDropdownOpen && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}
-                          className="absolute z-20 mt-1 w-full bg-panel px-flat rounded-2xl overflow-auto max-h-48"
-                        >
-                          {brands.length === 0 ? (
-                            <p className="p-4 text-xs text-ink-2 text-center">Tidak ada game aktif.</p>
-                          ) : brands.map((b) => (
-                            <button
-                              key={b}
-                              type="button"
-                              onClick={() => { setSelectedBrand(b); setBrandDropdownOpen(false); }}
-                              className={`w-full text-left px-4 py-2.5 text-sm transition-colors hover:bg-gold-l ${selectedBrand === b ? "text-gold-d font-bold" : "text-ink-2"}`}
-                            >
-                              {b}
-                            </button>
-                          ))}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* Per SKU */}
-              {applyMode === "sku" && (
-                <motion.div key="sku" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-ink-2">Cari Item / SKU</label>
-
-                  {selectedSku ? (
-                    <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-gold-l border border-gold-d">
-                      <div>
-                        <p className="text-xs font-bold text-ink line-clamp-1">{selectedSku.name}</p>
-                        <p className="text-[10px] text-ink-2">{selectedSku.sku} · {selectedSku.brand}</p>
-                      </div>
-                      <button type="button" onClick={() => { setSelectedSku(null); setSkuQuery(""); setSkuResults([]); }}
-                        className="shrink-0 p-1 rounded-lg bg-panel-2 hover:bg-redstone-l text-ink-2 hover:text-redstone transition-colors">
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="relative">
-                      <div className="relative flex items-center">
-                        <Search className="absolute left-3 w-4 h-4 text-ink-2" />
-                        <input
-                          type="text"
-                          value={skuQuery}
-                          onChange={(e) => handleSkuSearch(e.target.value)}
-                          placeholder="Nama produk atau SKU..."
-                          className="w-full bg-panel-2 border border-ink/20 rounded-2xl py-3 pl-9 pr-4 text-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-grass-d"
-                        />
-                        {isSearching && <Loader2 className="absolute right-3 w-4 h-4 text-gold-d animate-spin" />}
-                      </div>
-                      <AnimatePresence>
-                        {skuResults.length > 0 && (
-                          <motion.div
-                            initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}
-                            className="absolute z-20 mt-1 w-full bg-panel px-flat rounded-2xl overflow-auto max-h-52"
-                          >
-                            {skuResults.map((r) => (
-                              <button
-                                key={r.sku}
-                                type="button"
-                                onClick={() => { setSelectedSku(r); setSkuQuery(r.name); setSkuResults([]); }}
-                                className="w-full text-left px-4 py-3 hover:bg-gold-l border-b border-ink/20 last:border-0 transition-colors"
-                              >
-                                <p className="text-xs font-semibold text-ink line-clamp-1">{r.name}</p>
-                                <p className="text-[10px] text-ink-2">{r.sku} · <span className="text-gold-d">{r.brand}</span></p>
-                              </button>
-                            ))}
-                          </motion.div>
-                        )}
-                        {!isSearching && skuQuery.length >= 2 && skuResults.length === 0 && (
-                          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                            className="absolute z-20 mt-1 w-full bg-panel px-flat rounded-2xl p-4 text-center">
-                            <p className="text-xs text-ink-2">Tidak ada hasil untuk &ldquo;{skuQuery}&rdquo;</p>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Apply button */}
-            <button
-              type="button"
-              onClick={handleApply}
-              disabled={isApplying || (applyMode === "brand" && !selectedBrand) || (applyMode === "sku" && !selectedSku)}
-              className="w-full bg-gold hover:bg-[#F7C53A] disabled:opacity-40 disabled:cursor-not-allowed text-ink font-black py-4 rounded-2xl flex items-center justify-center gap-2 transition-all text-sm"
-            >
-              {isApplying ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCcw className="w-5 h-5" />}
-              {isApplying ? "Menerapkan..." : applyLabel}
-            </button>
-
-            <p className="text-[10px] text-ink-2 text-center leading-relaxed">
-              Harga diperbarui langsung dari database tanpa mengambil ulang data Digiflazz.
-            </p>
           </div>
-        </div>
+
+          <div>
+            <label htmlFor="validator-url" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
+              Primary Nickname Validator Base URL
+            </label>
+            <input
+              id="validator-url"
+              type="url"
+              value={validatorUrl}
+              onChange={(e) => setValidatorUrl(e.target.value)}
+              placeholder="https://api.vany.my.id/api/game/"
+              className="px-input w-full font-mono text-xs"
+            />
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button type="submit" disabled={isPending} className="px-btn">
+              <PixelIcon name="check" size={14} />
+              {isPending ? "Menyimpan..." : "Simpan Pengaturan Harga"}
+            </button>
+          </div>
+        </form>
+
+        {/* Live Simulator */}
+        <section className="px-panel p-5 bg-card space-y-3">
+          <h2 className="font-display text-sm text-ink">Simulasi Harga Jual</h2>
+          <p className="text-xs text-ink-2">
+            Pratinjau langsung hasil perhitungan dengan pembulatan Rp 100 ke atas.
+          </p>
+          <div className="space-y-2 pt-1">
+            {SAMPLE_MODAL_PRICES.map((modal) => {
+              const sell = calculateDynamicPrice(modal, previewSettings);
+              const profit = sell - modal;
+              return (
+                <div key={modal} className="px-flat p-2.5 flex items-center justify-between text-xs">
+                  <div>
+                    <span className="text-ink-2">Modal:</span>{" "}
+                    <strong className="font-mono text-ink">{formatRupiah(modal)}</strong>
+                  </div>
+                  <div className="text-right font-mono">
+                    <span className="font-bold text-ink">{formatRupiah(sell)}</span>
+                    <span className="block text-[10px] text-grass-d">+{formatRupiah(profit)}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </div>
 
-      {/* ── Toast ── */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 50 }}
-            className={`fixed bottom-8 right-8 z-[100] px-6 py-4 rounded-2xl flex items-center gap-3 border ${
-              toast.type === "success"
-                ? "bg-[#E8F5DF] border-grass text-grass-d"
-                : "bg-redstone-l border-redstone text-redstone"
-            }`}
-          >
-            {toast.type === "success" ? <CheckCircle2 className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
-            <span className="font-bold text-sm">{toast.msg}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Bulk Apply Panel */}
+      <section className="px-panel p-5 bg-card space-y-5">
+        <div>
+          <h2 className="font-display text-sm text-ink">Terapkan Formula ke Database Produk</h2>
+          <p className="text-xs text-ink-2 mt-0.5">
+            Pastikan kamu sudah menekan <strong>Simpan Pengaturan Harga</strong> sebelum menerapkan perubahan massal ke produk yang sudah disync.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="px-flat p-4 space-y-3 flex flex-col justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-ink">1. Semua SKU</h3>
+              <p className="text-xs text-ink-2 mt-1">Hitung ulang seluruh harga jual produk top-up aktif maupun nonaktif.</p>
+            </div>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() =>
+                setConfirmApply({
+                  mode: "all",
+                  label: "SEMUA produk top-up di database",
+                })
+              }
+              className="px-btn px-btn-gold w-full"
+            >
+              Terapkan ke Semua
+            </button>
+          </div>
+
+          <div className="px-flat p-4 space-y-3 flex flex-col justify-between">
+            <div className="space-y-2">
+              <h3 className="text-sm font-bold text-ink">2. Per Game / Brand</h3>
+              <select
+                aria-label="Pilih game"
+                value={selectedBrand}
+                onChange={(e) => setSelectedBrand(e.target.value)}
+                className="px-input w-full"
+              >
+                {brands.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              disabled={isPending || !selectedBrand}
+              onClick={() =>
+                setConfirmApply({
+                  mode: "brand",
+                  target: selectedBrand,
+                  label: `semua produk brand "${selectedBrand}"`,
+                })
+              }
+              className="px-btn px-btn-cream w-full"
+            >
+              Terapkan ke Brand Ini
+            </button>
+          </div>
+
+          <div className="px-flat p-4 space-y-3 flex flex-col justify-between">
+            <div className="space-y-2">
+              <h3 className="text-sm font-bold text-ink">3. SKU Spesifik</h3>
+              <input
+                type="search"
+                value={skuQuery}
+                onChange={(e) => handleSearchSku(e.target.value)}
+                placeholder="Ketik minimal 2 huruf nama/SKU..."
+                className="px-input w-full text-xs"
+              />
+              {skuResults.length > 0 && (
+                <select
+                  aria-label="Pilih hasil pencarian SKU"
+                  value={selectedSku}
+                  onChange={(e) => setSelectedSku(e.target.value)}
+                  className="px-input w-full text-xs"
+                >
+                  <option value="">-- Pilih SKU ({skuResults.length}) --</option>
+                  {skuResults.map((r) => (
+                    <option key={r.sku} value={r.sku}>
+                      [{r.sku}] {r.name} ({formatRupiah(r.price)})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={isPending || !selectedSku}
+              onClick={() =>
+                setConfirmApply({
+                  mode: "sku",
+                  target: selectedSku,
+                  label: `SKU "${selectedSku}"`,
+                })
+              }
+              className="px-btn px-btn-cream w-full"
+            >
+              Terapkan ke SKU Ini
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <PixelDialog
+        open={Boolean(confirmApply)}
+        onClose={() => !isPending && setConfirmApply(null)}
+        labelledBy="apply-price-title"
+        className="w-full max-w-md"
+      >
+        <div className="px-panel bg-card p-5 space-y-4">
+          <h2 id="apply-price-title" className="font-display text-sm text-ink">
+            Terapkan Harga Jual Baru?
+          </h2>
+          <p className="text-xs text-ink-2 leading-relaxed">
+            Harga jual untuk <strong>{confirmApply?.label}</strong> akan dihitung ulang dari harga modal terbaru menggunakan pengaturan tersimpan.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmApply(null)}
+              disabled={isPending}
+              className="px-btn px-btn-cream"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={executeApply}
+              disabled={isPending}
+              className="px-btn"
+            >
+              <PixelIcon name="check" size={14} />
+              {isPending ? "Memproses..." : "Ya, Terapkan"}
+            </button>
+          </div>
+        </div>
+      </PixelDialog>
     </div>
   );
 }

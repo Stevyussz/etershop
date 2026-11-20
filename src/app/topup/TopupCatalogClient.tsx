@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { slugifyBrand } from "@/lib/utils";
@@ -10,6 +10,14 @@ import { PixelCover, coverForTopup } from "@/components/pixel/PixelCover";
 import { PageHero } from "@/components/pixel/PageHero";
 
 type GameCategory = "Semua" | "Games" | "Pulsa & Data" | "Token PLN" | "E-Wallet" | "Voucher";
+
+export interface GameConfigItem {
+  brand: string;
+  title?: string | null;
+  imageUrl?: string | null;
+  category?: string | null;
+  isPopular?: boolean;
+}
 
 interface GameMeta {
   slug: string;
@@ -22,7 +30,7 @@ interface GameMeta {
 
 interface Props {
   games: { brand: string; category?: string }[];
-  configs: any[];
+  configs: GameConfigItem[];
 }
 
 const CATEGORIES: { label: GameCategory; icon: PixelIconName; sprite: SpriteName; param: string }[] = [
@@ -34,10 +42,22 @@ const CATEGORIES: { label: GameCategory; icon: PixelIconName; sprite: SpriteName
   { label: "Voucher", icon: "gift", sprite: "chestGold", param: "voucher" },
 ];
 
+const subscribeUrl = (cb: () => void) => {
+  window.addEventListener("popstate", cb);
+  return () => window.removeEventListener("popstate", cb);
+};
+
+function getKategoriParam(): string | null {
+  try {
+    return new URLSearchParams(window.location.search).get("kategori");
+  } catch {
+    return null;
+  }
+}
+
 function GameTile({ game }: { game: GameMeta }) {
   const [imgError, setImgError] = useState(false);
   const showImage = game.img && !imgError;
-  const cat = CATEGORIES.find((c) => c.label === game.ctg) ?? CATEGORIES[1];
 
   return (
     <li>
@@ -73,18 +93,15 @@ function GameTile({ game }: { game: GameMeta }) {
 }
 
 export default function TopupCatalogClient({ games, configs }: Props) {
-  const [activeTab, setActiveTab] = useState<GameCategory>("Semua");
+  const urlParam = useSyncExternalStore(subscribeUrl, getKategoriParam, () => null);
+  const [selectedTab, setSelectedTab] = useState<GameCategory | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Read ?kategori= after mount so the full catalog stays in the static HTML
-  useEffect(() => {
-    const param = new URLSearchParams(window.location.search).get("kategori");
-    const match = CATEGORIES.find((c) => c.param === param);
-    if (match) setActiveTab(match.label);
-  }, []);
+  const activeTab: GameCategory =
+    selectedTab ?? CATEGORIES.find((c) => c.param === urlParam)?.label ?? "Semua";
 
   const selectTab = (label: GameCategory) => {
-    setActiveTab(label);
+    setSelectedTab(label);
     setSearchQuery("");
     const param = CATEGORIES.find((c) => c.label === label)?.param;
     const url = label === "Semua" ? "/topup" : `/topup?kategori=${param}`;
@@ -97,7 +114,7 @@ export default function TopupCatalogClient({ games, configs }: Props) {
       const config = configs.find((c) => c.brand.trim().toUpperCase() === (g.brand || "").trim().toUpperCase());
       const slug = slugifyBrand(g.brand);
       if (seen.has(slug)) return;
-      let uiCtg: string | undefined = config?.category;
+      let uiCtg: string | null | undefined = config?.category;
       if (uiCtg === "Mobile" || uiCtg === "PC") uiCtg = "Games";
       if (!uiCtg || !CATEGORIES.some((c) => c.label === uiCtg)) {
         const raw = g.category || "Games";
@@ -155,7 +172,6 @@ export default function TopupCatalogClient({ games, configs }: Props) {
         </div>
       </section>
 
-      {/* Filters */}
       <section className="container mx-auto mt-10 px-4" aria-label="Filter layanan">
         <div className="px-flat flex flex-col gap-4 bg-panel-2 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div role="group" aria-label="Kategori" className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 py-1">
@@ -188,7 +204,6 @@ export default function TopupCatalogClient({ games, configs }: Props) {
         </div>
       </section>
 
-      {/* Catalog */}
       <div className="container mx-auto mt-10 px-4">
         {allGames.length === 0 ? (
           <div className="px-flat flex flex-col items-center gap-3 px-6 py-14 text-center">

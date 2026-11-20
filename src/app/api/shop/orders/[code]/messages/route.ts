@@ -7,11 +7,11 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { timingSafeEqual } from "@/lib/session";
 import { listMessages, postBuyerMessage, cleanBody } from "@/lib/shopChat";
+import { createRateLimiter } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
-// Per-order flood guard (per server instance): 12 messages per 5 minutes
-const recent = new Map<string, number[]>();
+const messageLimiter = createRateLimiter({ windowMs: 5 * 60 * 1000, max: 12 });
 
 async function findOrder(code: string, t: string) {
   const order = await prisma.shopOrder.findUnique({ where: { code } });
@@ -38,11 +38,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ code: stri
     const text = cleanBody(body);
     if (!text) return NextResponse.json({ error: "Pesan masih kosong." }, { status: 400 });
 
-    const now = Date.now();
-    const hits = (recent.get(order.id) ?? []).filter((x) => now - x < 5 * 60 * 1000);
-    if (hits.length >= 12) return NextResponse.json({ error: "Terlalu banyak pesan. Tunggu sebentar ya." }, { status: 429 });
-    hits.push(now);
-    recent.set(order.id, hits);
+    if (!messageLimiter.consume(order.id)) {
+      return NextResponse.json({ error: "Terlalu banyak pesan. Tunggu sebentar ya." }, { status: 429 });
+    }
 
     const message = await postBuyerMessage(order, text);
     return NextResponse.json({ message });

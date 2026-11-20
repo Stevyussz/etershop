@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import prisma from '@/lib/prisma'
-import { ProductCard } from '@/components/product/ProductCard'
+import { ProductCard, type CardProduct } from '@/components/product/ProductCard'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite } from '@/components/pixel/PixelArt'
 import { PageHero } from '@/components/pixel/PageHero'
@@ -11,7 +11,7 @@ export default async function SearchPage(props: { searchParams: Promise<{ q?: st
   const { q } = await props.searchParams
   const query = q?.trim() ?? ''
 
-  let products: any[] = []
+  let products: CardProduct[] = []
   let failed = false
   if (query) {
     try {
@@ -70,7 +70,7 @@ export default async function SearchPage(props: { searchParams: Promise<{ q?: st
           <>
             <p className="mb-4 text-sm text-ink-2" aria-live="polite">{products.length} item ditemukan</p>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 xl:grid-cols-4">
-              {products.map((p: any) => <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />)}
+              {products.map((p) => <ProductCard key={p.id} product={{ ...p, stock: p.stock ?? -1 }} />)}
             </div>
           </>
         )}
