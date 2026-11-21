@@ -90,7 +90,7 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: B
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Katalog Top-Up</p>
-          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+          <h1 className="mt-1 px-title px-title-shadow text-3xl md:text-4xl text-ink">
             Branding Game ({brands.length})
           </h1>
           <p className="mt-1 text-sm text-ink-2">
@@ -167,7 +167,7 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: B
                       <span className="px-chip bg-slot text-ink-2">{c?.category || "Games"}</span>
                       {c?.isPopular && <span className="px-chip bg-gold-l text-gold-d">Populer</span>}
                     </div>
-                    <h2 className="mt-1.5 font-display text-sm text-ink truncate">
+                    <h2 className="mt-1.5 font-pixel text-lg text-ink truncate">
                       {c?.title || item.brand}
                     </h2>
                     <p className="mt-0.5 font-mono text-[11px] text-ink-2 truncate">
@@ -207,7 +207,7 @@ export default function GameBrandingClient({ initialBrands }: { initialBrands: B
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-2">
                 Edit Branding
               </p>
-              <h2 id="game-edit-title" className="mt-0.5 font-display text-base text-ink">
+              <h2 id="game-edit-title" className="mt-0.5 font-pixel text-xl text-ink">
                 {editing?.brand}
               </h2>
             </div>

@@ -176,7 +176,7 @@ export default function SettingsClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Konfigurasi</p>
-          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+          <h1 className="mt-1 px-title px-title-shadow text-3xl md:text-4xl text-ink">
             Pengaturan Situs &amp; Promo Bar
           </h1>
           <p className="mt-1 text-sm text-ink-2">
@@ -214,7 +214,7 @@ export default function SettingsClient({
         <section className="px-panel p-5 bg-card space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-sm text-ink">Promo Bar Atas</h2>
+              <h2 className="font-pixel text-xl text-ink">Promo Bar Atas</h2>
               <p className="text-xs text-ink-2 mt-0.5">
                 Teks berjalan/berganti otomatis di paling atas seluruh halaman toko.
               </p>
@@ -293,7 +293,7 @@ export default function SettingsClient({
 
         {/* Flash Sale & Storefront Flags */}
         <section className="px-panel p-5 bg-card space-y-4">
-          <h2 className="font-display text-sm text-ink">Flash Sale Top-Up &amp; Mode Toko</h2>
+          <h2 className="font-pixel text-xl text-ink">Flash Sale Top-Up &amp; Mode Toko</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="px-flat p-3.5 flex items-start gap-3 cursor-pointer">
@@ -344,7 +344,7 @@ export default function SettingsClient({
         <section className="px-panel p-5 bg-card space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="font-display text-sm text-ink">Smart Lock Paket Top-Up (Saldo Digiflazz)</h2>
+              <h2 className="font-pixel text-xl text-ink">Smart Lock Paket Top-Up (Saldo Digiflazz)</h2>
               <p className="text-xs text-ink-2 mt-0.5">
                 Otomatis mengunci nominal Top-Up yang modalnya melebihi saldo Digiflazz agar transaksi pembeli tidak gagal.
               </p>
@@ -406,7 +406,7 @@ export default function SettingsClient({
         <section className="px-panel p-5 bg-card space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-sm text-ink">Daftar Banner Promosi ({banners.length})</h2>
+              <h2 className="font-pixel text-xl text-ink">Daftar Banner Promosi ({banners.length})</h2>
               <p className="text-xs text-ink-2 mt-0.5">
                 Tersimpan terstruktur di <code className="font-mono">bannerItemsJson</code>.
               </p>
@@ -538,7 +538,7 @@ export default function SettingsClient({
         <section className="px-panel p-5 bg-card space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-sm text-ink">Popup Lama (Fallback)</h2>
+              <h2 className="font-pixel text-xl text-ink">Popup Lama (Fallback)</h2>
               <p className="text-xs text-ink-2 mt-0.5">
                 Untuk manajemen popup modern berjadwal, gunakan menu Popup Promo. Kolom ini tetap dipertahankan untuk kompatibilitas.
               </p>

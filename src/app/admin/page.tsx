@@ -276,7 +276,7 @@ export default async function AdminOverviewPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Command center</p>
-          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+          <h1 className="mt-1 px-title px-title-shadow text-3xl md:text-4xl text-ink">
             Ringkasan EterShop
           </h1>
         </div>
@@ -384,7 +384,7 @@ export default async function AdminOverviewPage() {
         <section className="px-panel p-4 sm:p-5 bg-card lg:col-span-2">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <h2 className="font-display text-sm text-ink">Omzet Top-Up 7 Hari Terakhir (WIB)</h2>
+              <h2 className="font-pixel text-xl text-ink">Omzet Top-Up 7 Hari Terakhir (WIB)</h2>
               <p className="text-xs text-ink-2 mt-0.5">Akumulasi transaksi berstatus sukses per hari</p>
             </div>
             <Link href="/admin/transactions" className="px-btn px-btn-cream px-btn-sm">
@@ -416,7 +416,7 @@ export default async function AdminOverviewPage() {
 
         <section className="px-panel p-4 sm:p-5 bg-card flex flex-col justify-between gap-4">
           <div>
-            <h2 className="font-display text-sm text-ink">Aksi Cepat</h2>
+            <h2 className="font-pixel text-xl text-ink">Aksi Cepat</h2>
             <p className="text-xs text-ink-2 mt-0.5">Jalan pintas operasional harian</p>
             <div className="mt-3 grid grid-cols-1 gap-2">
               <Link href="/admin/shop-orders" className="px-btn justify-between w-full">
@@ -457,7 +457,7 @@ export default async function AdminOverviewPage() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <section className="px-panel p-4 sm:p-5 bg-card">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="font-display text-sm text-ink">Pesanan Toko Terbaru</h2>
+            <h2 className="font-pixel text-xl text-ink">Pesanan Toko Terbaru</h2>
             <Link href="/admin/shop-orders" className="text-xs font-bold text-grass-d hover:underline">
               Lihat semua &rarr;
             </Link>
@@ -506,7 +506,7 @@ export default async function AdminOverviewPage() {
 
         <section className="px-panel p-4 sm:p-5 bg-card">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="font-display text-sm text-ink">Transaksi Top-Up Terbaru</h2>
+            <h2 className="font-pixel text-xl text-ink">Transaksi Top-Up Terbaru</h2>
             <Link href="/admin/transactions" className="text-xs font-bold text-grass-d hover:underline">
               Lihat semua &rarr;
             </Link>
@@ -547,7 +547,7 @@ export default async function AdminOverviewPage() {
       <section className="px-panel p-4 sm:p-5 bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-sm text-ink">Tiket Pos Bantuan Terbaru</h2>
+            <h2 className="font-pixel text-xl text-ink">Tiket Pos Bantuan Terbaru</h2>
             {openTicketsCount > 0 && (
               <span className="px-chip bg-gold-l text-gold-d">{openTicketsCount} aktif</span>
             )}

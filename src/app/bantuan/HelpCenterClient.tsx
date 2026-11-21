@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
-import { Sprite } from "@/components/pixel/PixelArt";
 import { SavedTickets } from "@/components/ticket/SavedTickets";
 import { ACCEPT, ALLOWED_FILE_TYPES, MAX_FILE_BYTES, fileExt, formatBytes } from "@/lib/fileTypes";
 import { saveTicketHistory } from "@/lib/ticketHistory";
@@ -508,11 +507,7 @@ export default function HelpCenterClient() {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <p className="flex items-center gap-2 text-xs text-ink-2">
-                <Sprite name="bell" size={20} />
-                Tiket langsung masuk ke Telegram &amp; Dashboard Admin EterShop.
-              </p>
+            <div className="flex justify-end">
               <button
                 type="submit"
                 disabled={submitting}

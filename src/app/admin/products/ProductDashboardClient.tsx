@@ -141,7 +141,7 @@ export default function ProductDashboardClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Katalog Provider</p>
-          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+          <h1 className="mt-1 px-title px-title-shadow text-3xl md:text-4xl text-ink">
             SKU Top-Up Digiflazz
           </h1>
           <p className="mt-1 text-sm text-ink-2">
@@ -387,7 +387,7 @@ export default function ProductDashboardClient({
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-2">Flash Sale SKU</p>
-              <h2 id="flash-dialog-title" className="mt-0.5 font-display text-sm text-ink">
+              <h2 id="flash-dialog-title" className="mt-0.5 font-pixel text-xl text-ink">
                 {flashTarget?.name}
               </h2>
             </div>

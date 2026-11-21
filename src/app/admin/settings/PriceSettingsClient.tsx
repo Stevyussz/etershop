@@ -93,7 +93,7 @@ export default function PriceSettingsClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Pricing Engine</p>
-          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+          <h1 className="mt-1 px-title px-title-shadow text-3xl md:text-4xl text-ink">
             Atur Margin Harga &amp; Validator
           </h1>
           <p className="mt-1 text-sm text-ink-2">
@@ -121,7 +121,7 @@ export default function PriceSettingsClient({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         <form onSubmit={handleSaveSettings} className="px-panel p-5 bg-card lg:col-span-2 space-y-4">
-          <h2 className="font-display text-sm text-ink">Konfigurasi Formula Harga</h2>
+          <h2 className="font-pixel text-xl text-ink">Konfigurasi Formula Harga</h2>
 
           <div>
             <label htmlFor="markup-type" className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-2 mb-1.5">
@@ -197,7 +197,7 @@ export default function PriceSettingsClient({
 
         {/* Live Simulator */}
         <section className="px-panel p-5 bg-card space-y-3">
-          <h2 className="font-display text-sm text-ink">Simulasi Harga Jual</h2>
+          <h2 className="font-pixel text-xl text-ink">Simulasi Harga Jual</h2>
           <p className="text-xs text-ink-2">
             Pratinjau langsung hasil perhitungan dengan pembulatan Rp 100 ke atas.
           </p>
@@ -225,7 +225,7 @@ export default function PriceSettingsClient({
       {/* Bulk Apply Panel */}
       <section className="px-panel p-5 bg-card space-y-5">
         <div>
-          <h2 className="font-display text-sm text-ink">Terapkan Formula ke Database Produk</h2>
+          <h2 className="font-pixel text-xl text-ink">Terapkan Formula ke Database Produk</h2>
           <p className="text-xs text-ink-2 mt-0.5">
             Pastikan kamu sudah menekan <strong>Simpan Pengaturan Harga</strong> sebelum menerapkan perubahan massal ke produk yang sudah disync.
           </p>
@@ -335,7 +335,7 @@ export default function PriceSettingsClient({
         className="w-full max-w-md"
       >
         <div className="px-panel bg-card p-5 space-y-4">
-          <h2 id="apply-price-title" className="font-display text-sm text-ink">
+          <h2 id="apply-price-title" className="font-pixel text-xl text-ink">
             Terapkan Harga Jual Baru?
           </h2>
           <p className="text-xs text-ink-2 leading-relaxed">

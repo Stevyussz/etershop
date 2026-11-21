@@ -123,7 +123,7 @@ export default function TransactionsClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Riwayat Top-Up</p>
-          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+          <h1 className="mt-1 px-title px-title-shadow text-3xl md:text-4xl text-ink">
             Transaksi Top-Up Game
           </h1>
           <p className="mt-1 text-sm text-ink-2">
@@ -314,7 +314,7 @@ export default function TransactionsClient({
       >
         <div className="px-panel bg-card p-5 space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="tx-invoice-title" className="font-display text-sm text-ink">
+            <h2 id="tx-invoice-title" className="font-pixel text-xl text-ink">
               Detail Struk {invoiceTx?.orderId}
             </h2>
             <button
@@ -337,7 +337,7 @@ export default function TransactionsClient({
         className="w-full max-w-md"
       >
         <div className="px-panel bg-card p-5 space-y-4">
-          <h2 id="tx-confirm-title" className="font-display text-sm text-ink">
+          <h2 id="tx-confirm-title" className="font-pixel text-xl text-ink">
             Konfirmasi Tindakan
           </h2>
           <p className="text-xs text-ink-2 leading-relaxed">{confirmAction?.label}</p>

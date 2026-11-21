@@ -89,7 +89,7 @@ export default function AdminPOSClient({ products }: { products: PosProduct[] })
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-2">Kasir Tunai</p>
-          <h1 className="mt-1 font-display text-[22px] sm:text-[26px] leading-[1.3] text-ink">
+          <h1 className="mt-1 px-title px-title-shadow text-3xl md:text-4xl text-ink">
             Manual POS Digiflazz
           </h1>
           <p className="mt-1 text-sm text-ink-2">
@@ -118,7 +118,7 @@ export default function AdminPOSClient({ products }: { products: PosProduct[] })
       {receipt && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-sm text-ink">Struk Transaksi POS Terbaru</h2>
+            <h2 className="font-pixel text-xl text-ink">Struk Transaksi POS Terbaru</h2>
             <button type="button" onClick={() => setReceipt(null)} className="px-btn px-btn-cream px-btn-sm">
               <PixelIcon name="close" size={12} />
               Tutup Struk
@@ -211,7 +211,7 @@ export default function AdminPOSClient({ products }: { products: PosProduct[] })
 
         {/* Right: Checkout form */}
         <section className="px-panel p-4 sm:p-5 bg-card space-y-4">
-          <h2 className="font-display text-sm text-ink">Form Eksekusi POS</h2>
+          <h2 className="font-pixel text-xl text-ink">Form Eksekusi POS</h2>
           <form onSubmit={openConfirm} className="space-y-4">
             <div className="px-flat p-3 bg-slot space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-2">Item Terpilih</p>
@@ -268,7 +268,7 @@ export default function AdminPOSClient({ products }: { products: PosProduct[] })
       >
         <div className="px-panel bg-card p-5 space-y-4">
           <div className="flex items-start justify-between gap-3">
-            <h2 id="pos-confirm-title" className="font-display text-sm text-ink">
+            <h2 id="pos-confirm-title" className="font-pixel text-xl text-ink">
               Konfirmasi Top-Up POS
             </h2>
             <button
