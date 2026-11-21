@@ -11,6 +11,7 @@ const explore = [
   { href: '/wishlist', label: 'Wishlist' },
 ]
 const help = [
+  { href: '/bantuan', label: 'Pusat Bantuan & Tiket' },
   { href: '/faq', label: 'FAQ' },
   { href: '/terms', label: 'Syarat & Ketentuan' },
   { href: '/terms#garansi-refund', label: 'Kebijakan Refund' },

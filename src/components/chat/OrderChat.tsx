@@ -98,7 +98,7 @@ const time = (iso: string) =>
  * `load` fetches all messages; `send` posts one. Polls only while the tab is visible.
  */
 export function OrderChat({
-  me, load, send, files, title = "Chat", emptyHint, intervalMs = 5000, disabled, disabledHint, className = "",
+  me, load, send, files, title = "Chat", emptyHint, intervalMs = 5000, disabled, disabledHint, otherLabel = "Pembeli", className = "",
 }: {
   files?: ChatFiles;
   me: "BUYER" | "ADMIN";
@@ -109,6 +109,7 @@ export function OrderChat({
   intervalMs?: number;
   disabled?: boolean;
   disabledHint?: string;
+  otherLabel?: string;
   className?: string;
 }) {
   const [messages, setMessages] = useState<ChatMsg[] | null>(null);
@@ -228,7 +229,7 @@ export function OrderChat({
           return (
             <li key={m.id} className={`flex max-w-[85%] flex-col ${mine ? "self-end items-end" : "self-start items-start"}`}>
               <span className="mb-1 text-[11px] font-semibold text-ink-2">
-                {m.sender === "ADMIN" ? "Admin EterShop" : "Pembeli"}{m.viaTelegram ? " · via Telegram" : ""} · {time(m.createdAt)}
+                {m.sender === "ADMIN" ? "Admin EterShop" : otherLabel}{m.viaTelegram ? " · via Telegram" : ""} · {time(m.createdAt)}
               </span>
               <div className={`px-3 py-2 ${mine ? "bg-[#E8F5DF]" : "bg-panel"}`} style={{ boxShadow: `0 0 0 2px ${mine ? "#2D6914" : "#2E2216"}` }}>
                 {m.file && <div className={m.body ? "mb-2" : ""}><FileBubble file={m.file} files={files} /></div>}
@@ -272,7 +273,7 @@ export function OrderChat({
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
             onPaste={files ? (e) => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); pick(f); } } : undefined}
-            placeholder={pending ? "Tambahkan keterangan (opsional)..." : me === "BUYER" ? (files ? "Tulis pesan untuk admin, atau lampirkan file..." : "Tulis pesan untuk admin...") : "Balas pembeli..."}
+            placeholder={pending ? "Tambahkan keterangan (opsional)..." : me === "BUYER" ? (files ? "Tulis pesan untuk admin, atau lampirkan file..." : "Tulis pesan untuk admin...") : `Balas ${otherLabel.toLowerCase()}...`}
             className="px-input min-h-16 resize-none text-sm"
           />
           <div className="flex items-center justify-between gap-3">

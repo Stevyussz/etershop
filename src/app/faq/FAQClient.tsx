@@ -101,7 +101,8 @@ export default function FAQClient() {
           <h2 className="font-pixel text-2xl">Masih bingung?</h2>
           <p className="mt-1 text-sm text-ink-2">Chat admin di WhatsApp, kirim email, atau cek status pesananmu sendiri.</p>
           <div className="mt-4 flex flex-wrap gap-4">
-            <a href={ADMIN_WA_CATALOG} target="_blank" rel="noopener noreferrer" className="px-btn"><PixelIcon name="chat" size={14} /> WhatsApp admin</a>
+            <Link href="/bantuan" className="px-btn"><PixelIcon name="scroll" size={14} /> Buat Tiket Bantuan / Saran</Link>
+            <a href={ADMIN_WA_CATALOG} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream"><PixelIcon name="chat" size={14} /> WhatsApp admin</a>
             <a href={`mailto:${SUPPORT_EMAIL}`} className="px-btn px-btn-cream"><PixelIcon name="mail" size={14} /> Email CS</a>
             <Link href="/lacak" className="px-btn px-btn-cream"><PixelIcon name="map" size={14} /> Lacak pesanan</Link>
           </div>

@@ -275,6 +275,63 @@ model ShopFile {
   @@index([orderId])
 }
 
+/// Support, complaint, and suggestion tickets (Pos Bantuan EterShop).
+model SupportTicket {
+  id                 String          @id @default(auto()) @map("_id") @db.ObjectId
+  code               String          @unique // TKT-XXXXXX
+  accessToken        String
+  type               String          // BANTUAN | KELUHAN | SARAN
+  priority           String          @default("NORMAL") // RENDAH | NORMAL | TINGGI | URGENT
+  status             String          @default("TERBUKA") // TERBUKA | DITANGANI | MENUNGGU_USER | SELESAI | DITUTUP
+  subject            String
+  orderCode          String?         // optional TRX-... / POS-... / ETR-...
+  reporterName       String
+  whatsapp           String
+  email              String?
+  discord            String?
+  lastReplyEmailAt   DateTime?
+  satisfactionRating Int?            // 1..5
+  satisfactionNote   String?
+  messages           TicketMessage[]
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  resolvedAt         DateTime?
+
+  @@index([status, updatedAt])
+  @@index([type, createdAt])
+}
+
+model TicketMessage {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  ticketId    String        @db.ObjectId
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id])
+  sender      String        // USER | ADMIN
+  body        String
+  viaTelegram Boolean       @default(false)
+  fileId      String?
+  fileName    String?
+  fileMime    String?
+  fileSize    Int?
+  readByAdmin Boolean       @default(false)
+  readByUser  Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+model TicketFile {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  ticketId  String   @db.ObjectId
+  name      String
+  mime      String
+  size      Int
+  data      Bytes
+  uploader  String   // USER | ADMIN
+  createdAt DateTime @default(now())
+
+  @@index([ticketId])
+}
+
 /// First-party analytics. No IP or personal data: only an anonymous per-tab session id.
 model AnalyticsEvent {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId

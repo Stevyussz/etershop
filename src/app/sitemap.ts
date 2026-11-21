@@ -39,6 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...categories.map((c) => ({ url: `${SITE_URL}/shop?category=${encodeURIComponent(c.slug)}`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.7 })),
     ...brands.map((brand) => ({ url: `${SITE_URL}/topup/${brand.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, lastModified: now, changeFrequency: 'daily' as const, priority: 0.75 })),
     { url: `${SITE_URL}/lacak`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/bantuan`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/faq`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${SITE_URL}/terms`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 },
   ]

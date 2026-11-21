@@ -21,7 +21,15 @@ type NavLink = { name: string; href: string; icon: PixelIconName };
 
 /** Sidebar grouped by business area so shop (catalog) and top-up tools are not mixed. */
 const NAV_GROUPS: { title: string | null; accent: string; links: NavLink[] }[] = [
-  { title: null, accent: "#F2B318", links: [{ name: "Overview", href: "/admin", icon: "home" }, { name: "Analitik", href: "/admin/analytics", icon: "scroll" }] },
+  {
+    title: null,
+    accent: "#F2B318",
+    links: [
+      { name: "Overview", href: "/admin", icon: "home" },
+      { name: "Tiket Bantuan", href: "/admin/tickets", icon: "chat" },
+      { name: "Analitik", href: "/admin/analytics", icon: "scroll" },
+    ],
+  },
   {
     title: "Toko Minecraft",
     accent: "#6DBA3A",

@@ -3,6 +3,12 @@ import prisma from "@/lib/prisma";
 import { getEffectiveTopupBalanceState, isProductBalanceLocked } from "@/lib/topupBalanceLock";
 import { formatRupiah } from "@/lib/utils";
 import { STATUS_INFO, type OrderStatus } from "@/lib/shopOrderStatus";
+import {
+  TICKET_STATUS_INFO,
+  TICKET_TYPE_INFO,
+  type TicketStatus,
+  type TicketType,
+} from "@/lib/ticketStatus";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite } from "@/components/pixel/PixelArt";
 import RefreshBalanceButton from "./RefreshBalanceButton";
@@ -52,6 +58,8 @@ export default async function AdminOverviewPage() {
   let shopCompletedCount = 0;
   let shopUnreadCount = 0;
   let shopProductCount = 0;
+  let openTicketsCount = 0;
+  let unreadTicketMsgs = 0;
 
   interface RecentTopup {
     id: string;
@@ -76,8 +84,20 @@ export default async function AdminOverviewPage() {
     unread: number;
   }
 
+  interface RecentTicket {
+    id: string;
+    code: string;
+    type: string;
+    status: string;
+    subject: string;
+    reporterName: string;
+    updatedAt: Date;
+    unread: number;
+  }
+
   let recentTopups: RecentTopup[] = [];
   let recentShopOrders: RecentShop[] = [];
+  let recentTickets: RecentTicket[] = [];
   const dailyMap = new Map<string, { key: string; label: string; revenue: number; profit: number; count: number }>();
 
   const now = new Date();
@@ -107,6 +127,9 @@ export default async function AdminOverviewPage() {
       unreadMsgs,
       activeShopProducts,
       latestShopOrders,
+      openTicketCountRow,
+      unreadTicketRow,
+      latestTickets,
     ] = await Promise.all([
       getEffectiveTopupBalanceState(),
       prisma.topupTransaction.aggregate({
@@ -160,6 +183,24 @@ export default async function AdminOverviewPage() {
           _count: { select: { messages: { where: { sender: "BUYER", readByAdmin: false } } } },
         },
       }),
+      prisma.supportTicket.count({
+        where: { status: { in: ["TERBUKA", "DITANGANI", "MENUNGGU_USER"] } },
+      }),
+      prisma.ticketMessage.count({ where: { sender: "USER", readByAdmin: false } }),
+      prisma.supportTicket.findMany({
+        take: 5,
+        orderBy: [{ updatedAt: "desc" }],
+        select: {
+          id: true,
+          code: true,
+          type: true,
+          status: true,
+          subject: true,
+          reporterName: true,
+          updatedAt: true,
+          _count: { select: { messages: { where: { sender: "USER", readByAdmin: false } } } },
+        },
+      }),
     ]);
 
     digiflazzBalance = lockState.rawBalance;
@@ -208,6 +249,19 @@ export default async function AdminOverviewPage() {
       paymentPlan: r.paymentPlan,
       createdAt: r.createdAt,
       unread: r._count.messages,
+    }));
+
+    openTicketsCount = openTicketCountRow;
+    unreadTicketMsgs = unreadTicketRow;
+    recentTickets = latestTickets.map((t) => ({
+      id: t.id,
+      code: t.code,
+      type: t.type,
+      status: t.status,
+      subject: t.subject,
+      reporterName: t.reporterName,
+      updatedAt: t.updatedAt,
+      unread: t._count.messages,
     }));
   } catch (error) {
     console.error("[AdminOverview] Database load failed:", error);
@@ -369,6 +423,15 @@ export default async function AdminOverviewPage() {
                 <span>Pesanan Toko Minecraft</span>
                 <PixelIcon name="arrow" size={14} />
               </Link>
+              <Link href="/admin/tickets" className="px-btn px-btn-cream justify-between w-full">
+                <span className="flex items-center gap-2">
+                  <span>Pos Bantuan ({openTicketsCount} aktif)</span>
+                  {unreadTicketMsgs > 0 && (
+                    <span className="px-chip bg-redstone text-white text-[10px]">{unreadTicketMsgs}</span>
+                  )}
+                </span>
+                <PixelIcon name="chat" size={14} />
+              </Link>
               <Link href="/admin/pos" className="px-btn px-btn-gold justify-between w-full">
                 <span>Kasir Manual (POS)</span>
                 <PixelIcon name="bolt" size={14} />
@@ -479,6 +542,55 @@ export default async function AdminOverviewPage() {
           )}
         </section>
       </div>
+
+      {/* Recent Support Tickets */}
+      <section className="px-panel p-4 sm:p-5 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-sm text-ink">Tiket Pos Bantuan Terbaru</h2>
+            {openTicketsCount > 0 && (
+              <span className="px-chip bg-gold-l text-gold-d">{openTicketsCount} aktif</span>
+            )}
+            {unreadTicketMsgs > 0 && (
+              <span className="px-chip bg-redstone text-white">{unreadTicketMsgs} chat baru</span>
+            )}
+          </div>
+          <Link href="/admin/tickets" className="text-xs font-bold text-grass-d hover:underline">
+            Kelola semua &rarr;
+          </Link>
+        </div>
+        {recentTickets.length === 0 ? (
+          <p className="px-flat p-4 text-xs text-ink-2">Belum ada tiket bantuan, keluhan, atau saran.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+            {recentTickets.map((t) => {
+              const tp = TICKET_TYPE_INFO[(t.type as TicketType) ?? "BANTUAN"] ?? TICKET_TYPE_INFO.BANTUAN;
+              const st = TICKET_STATUS_INFO[(t.status as TicketStatus) ?? "TERBUKA"] ?? TICKET_STATUS_INFO.TERBUKA;
+              return (
+                <Link
+                  key={t.id}
+                  href={`/admin/tickets?t=${encodeURIComponent(t.code)}`}
+                  className="px-flat p-3 flex items-start justify-between gap-3 hover:bg-cream transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-xs font-bold text-ink">{t.code}</span>
+                      <span className={`px-chip text-[10px] ${tp.tone}`}>{tp.short}</span>
+                      <span className={`px-chip text-[10px] ${st.tone}`}>{st.label}</span>
+                      {t.unread > 0 && (
+                        <span className="px-chip bg-redstone text-white text-[10px]">{t.unread} baru</span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-xs font-semibold text-ink truncate">{t.subject}</p>
+                    <p className="mt-0.5 text-[11px] text-ink-2 truncate">Oleh {t.reporterName}</p>
+                  </div>
+                  <Sprite name={tp.sprite} size={24} className="shrink-0 mt-0.5" />
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

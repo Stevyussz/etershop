@@ -14,6 +14,16 @@ import { applyStock, appUrl, countVoucherOnce, parseItems } from "@/lib/shopOrde
 import { emailOrderCompleted, emailPaymentReceived, emailPriceSet } from "@/lib/shopEmails";
 import { remainingOf, STATUS_INFO, type OrderStatus } from "@/lib/shopOrderStatus";
 import { escapeHtml, type TelegramInlineKeyboard } from "@/lib/telegram";
+import { emailTicketResolved } from "@/lib/ticketEmails";
+import {
+  TICKET_PRIORITY_INFO,
+  TICKET_STATUS_INFO,
+  TICKET_STATUSES,
+  TICKET_TYPE_INFO,
+  type TicketPriority,
+  type TicketStatus,
+  type TicketType,
+} from "@/lib/ticketStatus";
 import { formatRupiah } from "@/lib/utils";
 
 const VALID_SHOP_STATUSES: OrderStatus[] = [
@@ -138,15 +148,16 @@ export function buildMainMenuMessage(): { text: string; keyboard: TelegramInline
     "Pilih menu cepat di bawah atau pakai perintah:",
     "• <code>/today</code> — Omzet, laba &amp; antrean hari ini",
     "• <code>/orders</code> — Antrean pesanan toko aktif",
-    "• <code>/cek ETR-XXXXXX</code> — Cek detail pesanan / TRX",
+    "• <code>/tickets</code> — Antrean tiket bantuan/keluhan/saran",
+    "• <code>/cek ETR-XXXXXX</code> — Cek detail pesanan / TRX / TKT",
     "• <code>/harga ETR-XXXXXX 50000 catatan</code> — Set harga",
     "• <code>/status ETR-XXXXXX DIPROSES</code> — Ubah status",
     "• <code>/lunas ETR-XXXXXX</code> — Catat pelunasan manual",
-    "• <code>/balas ETR-XXXXXX pesan</code> — Balas chat pembeli",
+    "• <code>/balas ETR-XXXXXX pesan</code> — Balas chat pembeli / tiket",
     "• <code>/saldo</code> &amp; <code>/lock on|off</code> — Saldo &amp; Smart Lock",
     "• <code>/rescue</code> — Cek &amp; selamatkan top-up stuck",
     "",
-    "<i>Tips: Reply notifikasi pesan pembeli (teks, foto, atau file) untuk membalas langsung ke halaman pesanan mereka.</i>",
+    "<i>Tips: Reply notifikasi pesan pembeli atau tiket (teks, foto, atau file) untuk membalas langsung ke halaman webnya.</i>",
   ].join("\n");
 
   const keyboard: TelegramInlineKeyboard = [
@@ -155,11 +166,11 @@ export function buildMainMenuMessage(): { text: string; keyboard: TelegramInline
       { text: "📦 Antrean Toko", callback_data: "orders:all" },
     ],
     [
+      { text: "🎫 Tiket Bantuan", callback_data: "tickets:open" },
       { text: "💰 Saldo & Lock", callback_data: "saldo" },
-      { text: "🚑 Rescue Stuck", callback_data: "rescue" },
     ],
     [
-      { text: "🛒 Pesanan Toko", url: `${base}/admin/shop-orders` },
+      { text: "🚑 Rescue Stuck", callback_data: "rescue" },
       { text: "🌐 Web Admin", url: `${base}/admin` },
     ],
   ];
@@ -184,6 +195,8 @@ export async function buildDailySummaryMessage(): Promise<{
     topupFailedToday,
     stuckCount,
     lockState,
+    openTicketCount,
+    unreadTicketMsgs,
   ] = await Promise.all([
     prisma.shopPayment.aggregate({
       where: { status: "PAID", paidAt: { gte: start } },
@@ -208,6 +221,12 @@ export async function buildDailySummaryMessage(): Promise<{
       where: { status: "PAID", updatedAt: { lt: twoMinAgo } },
     }),
     getEffectiveTopupBalanceState(),
+    prisma.supportTicket.count({
+      where: { status: { notIn: ["SELESAI", "DITUTUP"] } },
+    }),
+    prisma.ticketMessage.count({
+      where: { sender: "USER", readByAdmin: false },
+    }),
   ]);
 
   let topupRev = 0;
@@ -242,17 +261,20 @@ export async function buildDailySummaryMessage(): Promise<{
     "<b>💰 Digiflazz &amp; Smart Lock</b>",
     `• Saldo tercatat: <b>${lockState.rawBalance !== null ? formatRupiah(lockState.rawBalance) : "Belum terbaca"}</b>`,
     `• Smart Lock: <b>${lockState.enabled ? "AKTIF" : "MATI"}</b>${lockState.effectiveBalance !== null ? ` (Efektif: ${formatRupiah(lockState.effectiveBalance)})` : ""}`,
+    "",
+    "<b>🎫 Tiket Bantuan &amp; Saran</b>",
+    `• Tiket aktif: <b>${openTicketCount}</b> · Chat tiket belum dibaca: <b>${unreadTicketMsgs}</b>`,
   ];
 
   const row2 =
     stuckCount > 0
       ? [
           { text: `🚑 Rescue (${stuckCount})`, callback_data: "rescue" },
-          { text: "💰 Saldo & Lock", callback_data: "saldo" },
+          { text: `🎫 Tiket (${openTicketCount})`, callback_data: "tickets:open" },
         ]
       : [
+          { text: `🎫 Tiket (${openTicketCount})`, callback_data: "tickets:open" },
           { text: "💰 Saldo & Lock", callback_data: "saldo" },
-          { text: "🌐 Web Admin", url: `${base}/admin` },
         ];
 
   const keyboard: TelegramInlineKeyboard = [
@@ -261,7 +283,7 @@ export async function buildDailySummaryMessage(): Promise<{
       { text: "📦 Antrean Toko", callback_data: "orders:all" },
     ],
     row2,
-    [{ text: "🏠 Menu Utama", callback_data: "menu" }],
+    [{ text: "🌐 Web Admin", url: `${base}/admin` }, { text: "🏠 Menu Utama", callback_data: "menu" }],
   ];
 
   return { text: lines.join("\n"), keyboard };
@@ -348,6 +370,10 @@ export async function buildOrderDetailMessage(rawCode: string): Promise<{
 }> {
   const code = rawCode.trim().toUpperCase();
   const base = appUrl();
+
+  if (code.startsWith("TKT-")) {
+    return buildTicketDetailMessage(code);
+  }
 
   if (code.startsWith("TRX-") || code.startsWith("POS-")) {
     const tx = await prisma.topupTransaction.findUnique({ where: { orderId: code } });
@@ -698,4 +724,196 @@ export async function tgToggleBalanceLock(nextState?: boolean): Promise<boolean>
   revalidatePath("/admin/products");
   revalidatePath("/topup");
   return target;
+}
+
+export type TicketQueueFilter = "open" | "unread" | "keluhan";
+
+const TICKET_STATUS_ALIASES: Record<string, TicketStatus> = {
+  TERBUKA: "TERBUKA",
+  OPEN: "TERBUKA",
+  DITANGANI: "DITANGANI",
+  PROSES: "DITANGANI",
+  MENUNGGU_USER: "MENUNGGU_USER",
+  MENUNGGU: "MENUNGGU_USER",
+  SELESAI: "SELESAI",
+  DONE: "SELESAI",
+  DITUTUP: "DITUTUP",
+  TUTUP: "DITUTUP",
+  CLOSED: "DITUTUP",
+};
+
+export function resolveTicketStatusAlias(raw: string): TicketStatus | null {
+  return TICKET_STATUS_ALIASES[raw.trim().toUpperCase()] ?? null;
+}
+
+export async function buildTicketQueueMessage(
+  filter: TicketQueueFilter = "open"
+): Promise<{ text: string; keyboard: TelegramInlineKeyboard }> {
+  const whereClause =
+    filter === "unread"
+      ? {
+          status: { notIn: ["SELESAI", "DITUTUP"] },
+          messages: { some: { sender: "USER", readByAdmin: false } },
+        }
+      : filter === "keluhan"
+      ? {
+          type: "KELUHAN",
+          status: { notIn: ["SELESAI", "DITUTUP"] },
+        }
+      : {
+          status: { notIn: ["SELESAI", "DITUTUP"] },
+        };
+
+  const tickets = await prisma.supportTicket.findMany({
+    where: whereClause,
+    orderBy: { updatedAt: "desc" },
+    take: 8,
+    include: {
+      _count: { select: { messages: { where: { sender: "USER", readByAdmin: false } } } },
+    },
+  });
+
+  const filterTitle =
+    filter === "unread" ? "Belum Dibaca" : filter === "keluhan" ? "Khusus Keluhan" : "Semua Aktif";
+
+  const lines = [`🎫 <b>Antrean Tiket Bantuan (${escapeHtml(filterTitle)})</b>`];
+  if (tickets.length === 0) {
+    lines.push("", "<i>Tidak ada tiket pada filter ini.</i>");
+  } else {
+    lines.push("");
+    for (const t of tickets) {
+      const tp = TICKET_TYPE_INFO[t.type as TicketType]?.short ?? t.type;
+      const st = TICKET_STATUS_INFO[t.status as TicketStatus]?.label ?? t.status;
+      const unread = t._count.messages > 0 ? ` · 💬${t._count.messages}` : "";
+      lines.push(
+        `• <code>${t.code}</code> [${escapeHtml(tp)}] — <b>${escapeHtml(t.subject.slice(0, 42))}</b> (${escapeHtml(st)})${unread}`
+      );
+    }
+  }
+
+  const fBtn = (key: TicketQueueFilter, label: string) => ({
+    text: filter === key ? `✓ ${label}` : label,
+    callback_data: `tickets:${key}`,
+  });
+
+  const keyboard: TelegramInlineKeyboard = [
+    [fBtn("open", "Semua Aktif"), fBtn("unread", "Unread"), fBtn("keluhan", "Keluhan")],
+    ...tickets.map((t) => {
+      const unread = t._count.messages > 0 ? ` 💬${t._count.messages}` : "";
+      return [
+        {
+          text: `${t.code} · ${t.subject.slice(0, 20)}${unread}`,
+          callback_data: `tkt:${t.code}`,
+        },
+      ];
+    }),
+    [{ text: "🏠 Menu Utama", callback_data: "menu" }],
+  ];
+
+  return { text: lines.join("\n"), keyboard };
+}
+
+export async function buildTicketDetailMessage(rawCode: string): Promise<{
+  text: string;
+  keyboard: TelegramInlineKeyboard;
+}> {
+  const code = rawCode.trim().toUpperCase();
+  const base = appUrl();
+  const ticket = await prisma.supportTicket.findUnique({
+    where: { code },
+    include: { messages: { orderBy: { createdAt: "desc" }, take: 4 } },
+  });
+
+  if (!ticket) {
+    return {
+      text: `❌ Tiket <code>${escapeHtml(code)}</code> tidak ditemukan.`,
+      keyboard: [
+        [{ text: "🎫 Antrean Tiket", callback_data: "tickets:open" }, { text: "🏠 Menu", callback_data: "menu" }],
+      ],
+    };
+  }
+
+  const tpLabel = TICKET_TYPE_INFO[ticket.type as TicketType]?.short ?? ticket.type;
+  const stLabel = TICKET_STATUS_INFO[ticket.status as TicketStatus]?.label ?? ticket.status;
+  const prLabel = TICKET_PRIORITY_INFO[ticket.priority as TicketPriority]?.label ?? ticket.priority;
+  const recentChats = [...ticket.messages].reverse();
+
+  const lines = [
+    `🎫 <b>Detail Tiket · <code>${escapeHtml(ticket.code)}</code></b>`,
+    `Jenis: <b>${escapeHtml(tpLabel)}</b> · Status: <b>${escapeHtml(stLabel)}</b> · Prioritas: <b>${escapeHtml(prLabel)}</b>`,
+    `Pelapor: <b>${escapeHtml(ticket.reporterName)}</b> · WA <code>${escapeHtml(ticket.whatsapp)}</code>${ticket.discord ? ` · Discord ${escapeHtml(ticket.discord)}` : ""}`,
+    ticket.orderCode ? `Order Terkait: <code>${escapeHtml(ticket.orderCode)}</code>` : null,
+    `Subjek: <b>${escapeHtml(ticket.subject)}</b>`,
+    ticket.satisfactionRating ? `Rating User: <b>${"★".repeat(ticket.satisfactionRating)} (${ticket.satisfactionRating}/5)</b>` : null,
+    recentChats.length > 0 ? "" : null,
+    recentChats.length > 0 ? "<b>Pesan Terbaru:</b>" : null,
+    ...recentChats.map((m) => {
+      const who = m.sender === "ADMIN" ? "Admin" : "Pelapor";
+      const fileTag = m.fileName ? ` [📎 ${escapeHtml(m.fileName)}]` : "";
+      return `• <i>${who}</i>: ${escapeHtml((m.body || "").slice(0, 120))}${fileTag}`;
+    }),
+    "",
+    `<i>Perintah cepat: <code>/balas ${ticket.code} pesan</code> · <code>/status ${ticket.code} SELESAI</code></i>`,
+  ].filter((x) => x !== null) as string[];
+
+  const keyboard: TelegramInlineKeyboard = [];
+  const row1: { text: string; callback_data: string }[] = [];
+  if (ticket.status !== "DITANGANI" && ticket.status !== "DITUTUP") {
+    row1.push({ text: "▶ Ditangani", callback_data: `tkst:${ticket.code}:DITANGANI` });
+  }
+  if (ticket.status !== "SELESAI" && ticket.status !== "DITUTUP") {
+    row1.push({ text: "✅ Selesai", callback_data: `tkst:${ticket.code}:SELESAI` });
+  }
+  if (ticket.status !== "DITUTUP") {
+    row1.push({ text: "🔒 Tutup", callback_data: `tkst:${ticket.code}:DITUTUP` });
+  }
+  if (row1.length) keyboard.push(row1);
+
+  if (ticket.orderCode) {
+    const oc = ticket.orderCode.toUpperCase();
+    if (oc.startsWith("ETR-")) {
+      keyboard.push([{ text: `🔍 Cek Order ${oc}`, callback_data: `ord:${oc}` }]);
+    } else if (oc.startsWith("TRX-") || oc.startsWith("POS-")) {
+      keyboard.push([{ text: `🔍 Cek Top-Up ${oc}`, callback_data: `topup:${oc}` }]);
+    }
+  }
+
+  keyboard.push([
+    { text: "🔄 Refresh", callback_data: `tkt:${ticket.code}` },
+    { text: "🎫 Antrean", callback_data: "tickets:open" },
+    { text: "🌐 Buka Web", url: `${base}/admin/tickets?t=${ticket.code}` },
+  ]);
+
+  return { text: lines.join("\n"), keyboard };
+}
+
+export async function tgUpdateTicketStatus(
+  rawCode: string,
+  status: TicketStatus
+): Promise<{ ok: boolean; text: string }> {
+  if (!TICKET_STATUSES.includes(status)) {
+    return { ok: false, text: "Status tiket tidak valid." };
+  }
+  const code = rawCode.trim().toUpperCase();
+  const ticket = await prisma.supportTicket.findUnique({ where: { code } });
+  if (!ticket) return { ok: false, text: `Tiket ${code} tidak ditemukan.` };
+
+  const updated = await prisma.supportTicket.update({
+    where: { id: ticket.id },
+    data: {
+      status,
+      ...(status === "SELESAI" && !ticket.resolvedAt ? { resolvedAt: new Date() } : {}),
+    },
+  });
+
+  if (status === "SELESAI" && ticket.status !== "SELESAI") {
+    await emailTicketResolved(updated);
+  }
+
+  revalidatePath("/admin/tickets");
+  revalidatePath("/admin");
+  return {
+    ok: true,
+    text: `✅ Status ${code} -> ${TICKET_STATUS_INFO[status].label}`,
+  };
 }

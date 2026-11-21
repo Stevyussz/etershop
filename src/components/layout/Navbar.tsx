@@ -13,7 +13,7 @@ const navLinks: { href: string; label: string; icon: PixelIconName; external?: b
   { href: '/topup', label: 'Top Up', icon: 'bolt' },
   { href: '/shop', label: 'Toko Minecraft', icon: 'pickaxe' },
   { href: '/lacak', label: 'Lacak Pesanan', icon: 'map' },
-  { href: '/faq', label: 'Bantuan', icon: 'info' },
+  { href: '/bantuan', label: 'Bantuan', icon: 'info' },
 ]
 
 export function isNavActive(pathname: string | null, href: string) {
@@ -21,6 +21,7 @@ export function isNavActive(pathname: string | null, href: string) {
   if (href === '/') return pathname === '/'
   if (href === '/topup') return pathname === '/topup' || pathname.startsWith('/topup/')
   if (href === '/shop') return pathname.startsWith('/shop') || pathname.startsWith('/product')
+  if (href === '/bantuan') return pathname.startsWith('/bantuan') || pathname.startsWith('/tiket') || pathname.startsWith('/faq')
   return pathname.startsWith(href)
 }
 

@@ -11,6 +11,7 @@ import { parseItems } from "@/lib/shopOrders";
 
 const trackLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 const SHOP_CODE_RE = /^ETR-[A-Z0-9]{6}$/;
+const TICKET_CODE_RE = /^TKT-[A-Z0-9]{6}$/;
 
 export async function GET(req: NextRequest) {
   const ip = clientIp(req);
@@ -104,8 +105,48 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    if (TICKET_CODE_RE.test(raw)) {
+      const ticket = await prisma.supportTicket.findUnique({
+        where: { code: raw },
+        select: {
+          code: true,
+          type: true,
+          priority: true,
+          status: true,
+          subject: true,
+          orderCode: true,
+          email: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+
+      if (!ticket) {
+        return NextResponse.json(
+          { error: "Tiket bantuan tidak ditemukan. Periksa kembali kode TKT- kamu." },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        kind: "TICKET",
+        data: {
+          code: ticket.code,
+          type: ticket.type,
+          priority: ticket.priority,
+          status: ticket.status,
+          subject: ticket.subject,
+          orderCode: ticket.orderCode,
+          hasEmail: Boolean(ticket.email),
+          createdAt: ticket.createdAt,
+          updatedAt: ticket.updatedAt,
+        },
+      });
+    }
+
     return NextResponse.json(
-      { error: "Format nomor pesanan tidak dikenali. Gunakan awalan TRX-..., POS-..., atau ETR-..." },
+      { error: "Format kode tidak dikenali. Gunakan TRX-..., POS-..., ETR-..., atau TKT-..." },
       { status: 400 }
     );
   } catch (error) {

@@ -19,6 +19,7 @@ export const TELEGRAM_COMMANDS = [
   { command: "menu", description: "Buka menu Command Center admin" },
   { command: "today", description: "Ringkasan omzet, laba & saldo hari ini" },
   { command: "orders", description: "Daftar antrean pesanan toko aktif" },
+  { command: "tickets", description: "Daftar antrean tiket bantuan aktif" },
   { command: "cek", description: "Cek detail pesanan (/cek KODE)" },
   { command: "harga", description: "Set harga konsultasi (/harga ETR-XXX 50000)" },
   { command: "status", description: "Ubah status toko (/status ETR-XXX DIPROSES)" },

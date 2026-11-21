@@ -11,6 +11,8 @@ import prisma from "@/lib/prisma";
 import { timingSafeEqual } from "@/lib/session";
 import { ORDER_CODE_RE, cleanBody, postAdminMessage, telegramWebhookSecret } from "@/lib/shopChat";
 import { FileError, storeFileBuffer } from "@/lib/shopFiles";
+import { TICKET_CODE_RE, postAdminTicketMessage } from "@/lib/tickets";
+import { storeTicketFileBuffer } from "@/lib/ticketFiles";
 import { MAX_FILE_BYTES } from "@/lib/fileTypes";
 import {
   answerCallbackQuery,
@@ -25,14 +27,19 @@ import {
   buildMainMenuMessage,
   buildOrderDetailMessage,
   buildOrderQueueMessage,
+  buildTicketDetailMessage,
+  buildTicketQueueMessage,
   rescueStuckTopups,
   resolveStatusAlias,
+  resolveTicketStatusAlias,
   tgCheckTopupStatus,
   tgRecordFullSettlement,
   tgSetOrderPrice,
   tgToggleBalanceLock,
   tgUpdateOrderStatus,
+  tgUpdateTicketStatus,
   type OrderQueueFilter,
+  type TicketQueueFilter,
 } from "@/lib/telegramAdminOps";
 
 interface TelegramPhotoSize {
@@ -100,6 +107,41 @@ async function handleCallbackQuery(cb: TelegramCallbackQuery, allowedChat: strin
     const view = await buildOrderQueueMessage(filter);
     await editTelegramMessage(chatId, messageId, view.text, view.keyboard);
     await answerCallbackQuery(cb.id);
+    return;
+  }
+
+  if (data.startsWith("tickets:")) {
+    const rawFilter = data.slice(8);
+    const filter: TicketQueueFilter =
+      rawFilter === "unread" || rawFilter === "keluhan" ? rawFilter : "open";
+    const view = await buildTicketQueueMessage(filter);
+    await editTelegramMessage(chatId, messageId, view.text, view.keyboard);
+    await answerCallbackQuery(cb.id);
+    return;
+  }
+
+  if (data.startsWith("tkt:")) {
+    const code = data.slice(4);
+    const view = await buildTicketDetailMessage(code);
+    await editTelegramMessage(chatId, messageId, view.text, view.keyboard);
+    await answerCallbackQuery(cb.id);
+    return;
+  }
+
+  if (data.startsWith("tkst:")) {
+    const parts = data.split(":");
+    const code = parts[1];
+    const st = resolveTicketStatusAlias(parts[2] ?? "");
+    if (!code || !st) {
+      await answerCallbackQuery(cb.id, "Status tiket tidak dikenal.", true);
+      return;
+    }
+    const res = await tgUpdateTicketStatus(code, st);
+    await answerCallbackQuery(cb.id, res.text, !res.ok);
+    if (res.ok) {
+      const view = await buildTicketDetailMessage(code);
+      await editTelegramMessage(chatId, messageId, view.text, view.keyboard);
+    }
     return;
   }
 
@@ -257,6 +299,76 @@ async function handleReplyAttachmentOrText(msg: TelegramMessage, chatId: string 
   );
 }
 
+async function handleTicketReplyAttachmentOrText(
+  msg: TelegramMessage,
+  chatId: string | number,
+  code: string
+) {
+  const ticket = await prisma.supportTicket.findUnique({ where: { code } });
+  if (!ticket) {
+    await sendTelegramMessage(chatId, `❌ Tiket <code>${escapeHtml(code)}</code> tidak ditemukan.`, {
+      replyTo: msg.message_id,
+    });
+    return;
+  }
+
+  const text = cleanBody(msg.text ?? msg.caption);
+  const largestPhoto = msg.photo?.length ? msg.photo[msg.photo.length - 1] : null;
+  const doc = msg.document ?? null;
+
+  if (largestPhoto || doc) {
+    const fileId = doc ? doc.file_id : largestPhoto!.file_id;
+    const declaredSize = doc ? doc.file_size : largestPhoto!.file_size;
+    if (declaredSize && declaredSize > MAX_FILE_BYTES) {
+      await sendTelegramMessage(
+        chatId,
+        "❌ File terlalu besar (maks 4 MB). Untuk file besar, kirim link Google Drive sebagai teks.",
+        { replyTo: msg.message_id }
+      );
+      return;
+    }
+
+    const dl = await downloadTelegramFile(fileId, MAX_FILE_BYTES);
+    if (!dl) {
+      await sendTelegramMessage(chatId, "❌ Gagal mengunduh lampiran dari Telegram.", {
+        replyTo: msg.message_id,
+      });
+      return;
+    }
+
+    const rawName = doc?.file_name || `telegram-${Date.now()}${path.extname(dl.filePath) || ".jpg"}`;
+    try {
+      const meta = await storeTicketFileBuffer(ticket.id, rawName, dl.buffer, "ADMIN");
+      await postAdminTicketMessage(ticket.id, text, true, meta);
+      await sendTelegramMessage(
+        chatId,
+        `✅ File <b>${escapeHtml(meta.name)}</b> terkirim ke tiket <code>${code}</code> (${escapeHtml(ticket.reporterName)}).`,
+        { replyTo: msg.message_id }
+      );
+    } catch (e) {
+      const replyErr = e instanceof FileError ? e.message : "Gagal menyimpan lampiran.";
+      await sendTelegramMessage(chatId, `❌ ${escapeHtml(replyErr)}`, { replyTo: msg.message_id });
+    }
+    return;
+  }
+
+  if (!text) {
+    await sendTelegramMessage(
+      chatId,
+      "Balas pakai teks, foto, atau dokumen (maks 4 MB). Untuk file besar kirim link Google Drive.",
+      { replyTo: msg.message_id }
+    );
+    return;
+  }
+
+  await postAdminTicketMessage(ticket.id, text, true);
+  await sendTelegramMessage(
+    chatId,
+    `✅ Balasan terkirim ke tiket <code>${code}</code> (${escapeHtml(ticket.reporterName)}).`,
+    { replyTo: msg.message_id }
+  );
+}
+
 export async function POST(req: NextRequest) {
   const secret = telegramWebhookSecret();
   const got = req.headers.get("x-telegram-bot-api-secret-token") || "";
@@ -282,11 +394,16 @@ export async function POST(req: NextRequest) {
     const chatId = msg.chat.id;
     const rawText = (msg.text || "").trim();
     const repliedText = msg.reply_to_message?.text || msg.reply_to_message?.caption || "";
-    const repliedCode = repliedText.match(ORDER_CODE_RE)?.[0];
+    const repliedOrderCode = repliedText.match(ORDER_CODE_RE)?.[0];
+    const repliedTicketCode = repliedText.match(TICKET_CODE_RE)?.[0];
 
     // Reply-to-notification takes precedence unless user typed a slash command
-    if (repliedCode && !rawText.startsWith("/")) {
-      await handleReplyAttachmentOrText(msg, chatId, repliedCode);
+    if (repliedTicketCode && !rawText.startsWith("/")) {
+      await handleTicketReplyAttachmentOrText(msg, chatId, repliedTicketCode);
+      return NextResponse.json({ ok: true });
+    }
+    if (repliedOrderCode && !rawText.startsWith("/")) {
+      await handleReplyAttachmentOrText(msg, chatId, repliedOrderCode);
       return NextResponse.json({ ok: true });
     }
 
@@ -318,10 +435,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
+    if (cmd === "/tickets" || cmd === "/tiket") {
+      const arg = (restParts[0] || "").toLowerCase();
+      const filter: TicketQueueFilter =
+        arg === "unread" || arg === "keluhan" ? arg : "open";
+      const view = await buildTicketQueueMessage(filter);
+      await sendTelegramMessage(chatId, view.text, { keyboard: view.keyboard });
+      return NextResponse.json({ ok: true });
+    }
+
     if (cmd === "/cek" || cmd === "/order") {
       const code = restParts[0];
       if (!code) {
-        await sendTelegramMessage(chatId, "Format: <code>/cek ETR-XXXXXX</code> atau <code>/cek TRX-...</code>");
+        await sendTelegramMessage(
+          chatId,
+          "Format: <code>/cek ETR-XXXXXX</code>, <code>/cek TRX-...</code>, atau <code>/cek TKT-XXXXXX</code>"
+        );
         return NextResponse.json({ ok: true });
       }
       const view = await buildOrderDetailMessage(code);
@@ -347,21 +476,41 @@ export async function POST(req: NextRequest) {
     }
 
     if (cmd === "/status") {
-      const [code, statusRaw] = restParts;
+      const [codeRaw, statusRaw] = restParts;
+      const codeUpper = (codeRaw || "").toUpperCase();
+      if (TICKET_CODE_RE.test(codeUpper)) {
+        const resolvedTkt = statusRaw ? resolveTicketStatusAlias(statusRaw) : null;
+        if (!resolvedTkt) {
+          await sendTelegramMessage(
+            chatId,
+            "Format: <code>/status TKT-XXXXXX DITANGANI</code>\nStatus tiket: TERBUKA, DITANGANI, MENUNGGU_USER, SELESAI, DITUTUP"
+          );
+          return NextResponse.json({ ok: true });
+        }
+        const res = await tgUpdateTicketStatus(codeUpper, resolvedTkt);
+        if (!res.ok) {
+          await sendTelegramMessage(chatId, `❌ ${escapeHtml(res.text)}`);
+          return NextResponse.json({ ok: true });
+        }
+        const view = await buildTicketDetailMessage(codeUpper);
+        await sendTelegramMessage(chatId, `${escapeHtml(res.text)}\n\n${view.text}`, { keyboard: view.keyboard });
+        return NextResponse.json({ ok: true });
+      }
+
       const resolved = statusRaw ? resolveStatusAlias(statusRaw) : null;
-      if (!code || !resolved) {
+      if (!codeRaw || !resolved) {
         await sendTelegramMessage(
           chatId,
-          "Format: <code>/status ETR-XXXXXX DIPROSES</code>\nStatus valid: KONSULTASI, MENUNGGU_BAYAR, DIPROSES, MENUNGGU_PELUNASAN, SELESAI, DIBATALKAN"
+          "Format: <code>/status ETR-XXXXXX DIPROSES</code> atau <code>/status TKT-XXXXXX SELESAI</code>"
         );
         return NextResponse.json({ ok: true });
       }
-      const res = await tgUpdateOrderStatus(code, resolved);
+      const res = await tgUpdateOrderStatus(codeRaw, resolved);
       if (!res.ok) {
         await sendTelegramMessage(chatId, `❌ ${escapeHtml(res.text)}`);
         return NextResponse.json({ ok: true });
       }
-      const view = await buildOrderDetailMessage(code);
+      const view = await buildOrderDetailMessage(codeRaw);
       await sendTelegramMessage(chatId, `${escapeHtml(res.text)}\n\n${view.text}`, { keyboard: view.keyboard });
       return NextResponse.json({ ok: true });
     }
@@ -385,8 +534,18 @@ export async function POST(req: NextRequest) {
     if (cmd === "/balas") {
       const code = (restParts[0] || "").toUpperCase();
       const bodyText = cleanBody(restParts.slice(1).join(" "));
+      if (TICKET_CODE_RE.test(code) && bodyText) {
+        const ticket = await prisma.supportTicket.findUnique({ where: { code } });
+        if (!ticket) {
+          await sendTelegramMessage(chatId, `❌ Tiket <code>${escapeHtml(code)}</code> tidak ditemukan.`);
+          return NextResponse.json({ ok: true });
+        }
+        await postAdminTicketMessage(ticket.id, bodyText, true);
+        await sendTelegramMessage(chatId, `✅ Balasan terkirim ke tiket <code>${code}</code> (${escapeHtml(ticket.reporterName)}).`);
+        return NextResponse.json({ ok: true });
+      }
       if (!ORDER_CODE_RE.test(code) || !bodyText) {
-        await sendTelegramMessage(chatId, "Format: <code>/balas ETR-XXXXXX isi pesan kamu</code>");
+        await sendTelegramMessage(chatId, "Format: <code>/balas ETR-XXXXXX pesan</code> atau <code>/balas TKT-XXXXXX pesan</code>");
         return NextResponse.json({ ok: true });
       }
       const order = await prisma.shopOrder.findUnique({ where: { code } });

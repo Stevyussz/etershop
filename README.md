@@ -14,15 +14,19 @@ Platform digital storefront & top-up game otomatis milik Eterverse (`https://ete
 
 ### 2. Top-Up Game Otomatis (`/topup`, `/topup/[game]`, `/lacak`)
 - Integrasi penuh **Digiflazz** (sinkronisasi katalog, transaksi prepaid, webhook callback, kasir manual **POS Admin**, dan **Smart Balance Lock** yang otomatis menandai nominal bermodal > saldo efektif Digiflazz sebagai *"Belum tersedia"*).
-- **Lacak Pesanan Terpadu (`/lacak`)**: satu pintu untuk melacak `TRX-...`/`POS-...` (Top-Up) maupun `ETR-...` (Toko Minecraft, verifikasi nomor WhatsApp + fitur *Lupa Kode* via WhatsApp + Email). Rute lama `/topup/track` otomatis mengarah permanen ke `/lacak`.
+- **Lacak Pesanan Terpadu (`/lacak`)**: satu pintu untuk melacak `TRX-...`/`POS-...` (Top-Up), `ETR-...` (Toko Minecraft), maupun `TKT-...` (Tiket Bantuan/Keluhan/Saran) lengkap dengan verifikasi WhatsApp dan fitur *Lupa Kode* via WhatsApp + Email. Rute lama `/topup/track` otomatis mengarah permanen ke `/lacak`.
 - Penguncian transaksi atomik (`PENDING -> PAID`), rekonsiliasi asinkron `after()`, penyelamatan transaksi stuck (`POST /api/admin/rescue-stuck`), serta refund otomatis Midtrans (`src/lib/midtrans-refund.ts`).
 
-### 3. Admin Command Center (Web `/admin` & Bot Telegram)
-- **Web Admin (`/admin`)**: Overview gabungan Toko + Top-Up, toggle cepat **Smart Balance Lock** (+ buffer saldo di `/admin/settings`), kelola pesanan & chat, produk, voucher, POS, dan transaksi.
+### 3. Pos Bantuan, Keluhan & Saran (`/bantuan`, `/tiket/[code]`, `/admin/tickets`)
+- Form pengajuan tiket pixel art 3 kategori (**Butuh Bantuan**, **Keluhan & Laporan**, **Saran & Request**) lengkap dengan opsi tautan kode pesanan (`TRX-`/`POS-`/`ETR-`), upload screenshot/lampiran bukti, serta penyimpanan riwayat tiket lokal (`localStorage`).
+- **Halaman Tiket Privat (`/tiket/[code]?t=...`)**: quest timeline status penanganan (`TERBUKA` -> `DITANGANI` -> `MENUNGGU_USER` -> `SELESAI` / `DITUTUP`), chat 2 arah + lampiran file, rating kepuasan pelanggan 1–5 bintang setelah tiket selesai, dan email notifikasi (Resend).
+
+### 4. Admin Command Center (Web `/admin` & Bot Telegram)
+- **Web Admin (`/admin`)**: Overview gabungan Toko + Top-Up + Tiket Bantuan, toggle cepat **Smart Balance Lock** (+ buffer saldo di `/admin/settings`), kelola pesanan & chat, kelola **Tiket Bantuan (`/admin/tickets`)**, produk, voucher, POS, dan transaksi.
 - **Telegram Command Center**:
-  - Tombol interaktif inline (`callback_query`) pada notifikasi pesanan, pembayaran, chat, saldo menipis, dan top-up gagal.
-  - Perintah lengkap: `/menu`, `/today`, `/orders`, `/cek <kode>`, `/harga <kode> <nominal>`, `/status <kode> <status>`, `/lunas <kode>`, `/balas <kode> <pesan>`, `/saldo`, `/lock [on|off]`, `/rescue`.
-  - Reply notifikasi pesan pembeli dengan teks, **foto, maupun file/dokumen** (maks 4 MB) langsung masuk ke chat halaman pesanan.
+  - Tombol interaktif inline (`callback_query`) pada notifikasi pesanan, pembayaran, tiket bantuan, chat, saldo menipis, dan top-up gagal.
+  - Perintah lengkap: `/menu`, `/today`, `/orders`, `/tickets`, `/cek <kode>`, `/harga <kode> <nominal>`, `/status <kode> <status>`, `/lunas <kode>`, `/balas <kode> <pesan>`, `/saldo`, `/lock [on|off]`, `/rescue`.
+  - Reply notifikasi pesan pembeli atau pelapor tiket dengan teks, **foto, maupun file/dokumen** (maks 4 MB) langsung masuk ke chat halaman pesanan / tiket.
   - Smart Anti-Spam Alert (saldo Digiflazz di bawah batas `TELEGRAM_LOW_BALANCE_THRESHOLD`, maks 1x/6 jam; top-up gagal/stuck; status refund) + endpoint cron rekap harian `GET/POST /api/cron/telegram-digest` (`?rescue=1` opsional).
 
 ## Environment Variables
