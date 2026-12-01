@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1080px;
+    height: 1080px;
+    overflow: hidden;
+    background: #1E2A1A;
+  }
+  .bg {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1080px;
+    object-fit: cover;
+    display: block;
+  }
+  .canvas {
+    width: 1080px;
+    height: 1080px;
+    position: relative;
+    background: radial-gradient(circle at 50% 44%, #2B4223 0%, #1E2A1A 66%, #141D11 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .emblem-wrap {
+    width: 760px;
+    height: 760px;
+    position: relative;
+    margin-top: -54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .emblem-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .plate {
+    position: absolute;
+    bottom: 150px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    background: #F2B318;
+    color: #2E2216;
+    border: 8px solid #2E2216;
+    box-shadow: inset 6px 6px 0 #FFF1C2, 0 10px 0 #141D11;
+    padding: 14px 38px 16px 38px;
+    font-family: 'Pixelify Sans', monospace;
+    font-weight: 700;
+    font-size: 54px;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    z-index: 5;
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <img class="bg" src="../eterpedia-carousel/assets/brand/eterpedia-emblem.png" alt="@eterpedia.mc">
+    <div class="plate">@eterpedia.mc</div>
+  </div>
+</body>
+</html>

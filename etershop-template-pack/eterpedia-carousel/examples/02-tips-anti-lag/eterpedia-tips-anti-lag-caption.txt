@@ -1,0 +1,14 @@
+Lagi mabar, block break delay, mob teleport sendiri, semua serba ngelag?
+
+Sebelum nyalahin hosting, cek 5 hal ini dulu:
+1. TPS 20 dan MSPT di bawah 50 ms
+2. Pakai Paper atau Purpur, bukan Vanilla
+3. Turunin view-distance ke 10 dan simulation-distance ke 6
+4. Pre-generate chunk pakai Chunky
+5. Hapus plugin nganggur + pasang Iris & Sodium di client
+
+Server kamu paling sering lag karena apa? Cerita di komen.
+
+P.S. Udah coba semua tapi masih lag? Hosting & jasa setup EterShop siap bantu di etershop.eterverse.my.id
+
+#Minecraft #MinecraftServer #AntiLag #MinecraftIndonesia #Eterpedia #EterShop

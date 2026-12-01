@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Press+Start+2P&family=Pixelify+Sans:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: transparent;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: #2E2216;
+    -webkit-font-smoothing: antialiased;
+  }
+  .reel {
+    width: 1080px;
+    height: 1920px;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 20%, #2B2117 0%, #1B140E 100%);
+  }
+  .font-pixel {
+    font-family: 'Pixelify Sans', monospace;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+  }
+  .num {
+    font-family: 'Press Start 2P', monospace;
+    font-weight: 400;
+    font-size: 0.72em;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .px-card {
+    background: #FFFBF0;
+    border: 5px solid #2E2216;
+    box-shadow:
+      inset 4px 4px 0 #FFFFFF,
+      inset -4px -4px 0 #E6DABD,
+      8px 8px 0 #2E2216;
+    position: relative;
+  }
+  .px-slot {
+    background: #F7EFDC;
+    border: 3px solid #2E2216;
+    box-shadow: inset 2px 2px 0 #FFFFFF;
+  }
+  .kw-gold {
+    display: inline-block;
+    background: #F2B318;
+    color: #2E2216;
+    padding: 0 10px 2px 10px;
+    border: 3px solid #2E2216;
+    box-shadow: 3px 3px 0 #2E2216;
+    line-height: 1.04;
+  }
+  .kw-grass {
+    display: inline-block;
+    background: #2D6914;
+    color: #FFFBF0;
+    padding: 0 10px 2px 10px;
+    border: 3px solid #2E2216;
+    box-shadow: 3px 3px 0 #2E2216;
+    line-height: 1.04;
+  }
+</style>
+</head>
+<body>
+
+  <div class="reel" style="box-shadow:inset 0 0 0 6px #2E2216">
+    <!-- Top Video Slot: Source Clip (48, 244, 984, 520) -->
+    <div style="position:absolute;left:48px;top:244px;width:984px;height:520px;border:6px solid #2E2216;box-shadow:8px 8px 0 #2E2216;background:#000;overflow:hidden">
+      
+    </div>
+    <div style="position:absolute;left:68px;top:262px;background:#2E2216;color:#FFFBF0;border:3px solid #F2B318;padding:6px 14px;display:flex;align-items:center;gap:8px;z-index:15">
+      <svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="#F2B318" style="display:block;flex:none" aria-hidden="true"><path d="M0 1h1v1h-1zM5 1h2v1h-2zM11 1h1v1h-1zM0 2h2v1h-2zM4 2h4v1h-4zM10 2h2v1h-2zM0 3h3v1h-3zM4 3h4v1h-4zM9 3h3v1h-3zM0 4h12v1h-12zM0 5h12v1h-12zM0 6h2v1h-2zM3 6h2v1h-2zM7 6h2v1h-2zM10 6h2v1h-2zM0 7h12v1h-12zM1 8h10v1h-10z"/></svg>
+      <span style="font-size:18px;font-weight:700">Klip Atas: YouTube / Baww</span>
+    </div>
+
+    <!-- Center Reaction Hook Belt (y = 778..918px) -->
+    <div class="px-card" style="position:absolute;left:36px;right:36px;top:778px;padding:18px 26px;z-index:25">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <img src="../../../eterpedia-carousel/assets/brand/eterpedia-emblem.png" style="width:30px;height:30px;border:2px solid #2E2216" alt="">
+          <span class="font-pixel" style="font-size:21px;color:#2D6914">@eterpedia.mc</span>
+        </div>
+        <span class="font-pixel" style="background:#F2B318;color:#2E2216;border:2px solid #2E2216;padding:3px 10px;font-size:16px">REACTION</span>
+      </div>
+      <h1 class="font-pixel" style="font-size:42px;line-height:1.08;color:#2E2216">
+        Reaksi pas tau Candi Borobudur ini dibikin di <span class="kw-gold">Hardcore!</span>
+      </h1>
+    </div>
+
+    <!-- Bottom Reaction Slot (48, 932, 884, 460 -> clears right 148px IG icons!) -->
+    <div style="position:absolute;left:48px;top:932px;width:884px;height:460px;border:6px solid #2E2216;box-shadow:8px 8px 0 #2E2216;background:#000;overflow:hidden">
+      
+    </div>
+    <div style="position:absolute;left:68px;top:950px;background:#2D6914;color:#FFFBF0;border:3px solid #2E2216;padding:5px 12px;z-index:15">
+      <span class="font-pixel" style="font-size:17px">TIM ETERPEDIA</span>
+    </div>
+
+    <!-- Compact EterShop Strip at y = 1406..1474px -->
+    <div style="position:absolute;left:48px;width:884px;top:1406px;z-index:20">
+      
+    <div style="background:#191D36;border:4px solid #2E2216;box-shadow:6px 6px 0 #2E2216;
+                padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0">
+        <img src="../../../eterpedia-carousel/assets/brand/etershop-logo.png" style="width:42px;height:42px;border:2px solid #00DCFE;flex:none;display:block" alt="EterShop">
+        <div style="min-width:0">
+          <div style="font-size:19px;font-weight:700;color:#FFFBF0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Top up game &amp; kebutuhan server QRIS 24 jam</div>
+          <div class="font-mono" style="font-size:18px;color:#F2B318;margin-top:2px">etershop.eterverse.my.id</div>
+        </div>
+      </div>
+      <div class="font-pixel" style="background:#F2B318;color:#2E2216;border:3px solid #2E2216;
+           padding:7px 12px;font-size:17px;line-height:1;flex:none">CEK WEB</div>
+    </div>
+    
+    </div>
+  </div>
+</body></html>

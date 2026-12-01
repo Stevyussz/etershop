@@ -1,0 +1,108 @@
+{
+  "slug": "tips-anti-lag",
+  "category": "TIPS SERVER",
+  "caption": [
+    "Lagi mabar, block break delay, mob teleport sendiri, semua serba ngelag?",
+    "",
+    "Sebelum nyalahin hosting, cek 5 hal ini dulu:",
+    "1. TPS 20 dan MSPT di bawah 50 ms",
+    "2. Pakai Paper atau Purpur, bukan Vanilla",
+    "3. Turunin view-distance ke 10 dan simulation-distance ke 6",
+    "4. Pre-generate chunk pakai Chunky",
+    "5. Hapus plugin nganggur + pasang Iris & Sodium di client",
+    "",
+    "Server kamu paling sering lag karena apa? Cerita di komen.",
+    "",
+    "P.S. Udah coba semua tapi masih lag? Hosting & jasa setup EterShop siap bantu di etershop.eterverse.my.id",
+    "",
+    "#Minecraft #MinecraftServer #AntiLag #MinecraftIndonesia #Eterpedia #EterShop"
+  ],
+  "slides": [
+    {
+      "layout": "cover",
+      "image": "antilag-cover-art.jpg",
+      "kicker": "5 TIPS ANTI-LAG",
+      "kicker_icon": "server",
+      "headline": "Server lag? Coba 5 cara ini dulu",
+      "keyword": "5 cara",
+      "subtitle": "Sebelum nyalahin hosting, cek dulu 5 hal penting ini.",
+      "teasers": ["TPS & MSPT", "PaperMC", "Chunky"],
+      "source": "Ilustrasi: Eterpedia x EterShop"
+    },
+    {
+      "layout": "big-stat",
+      "image": "tps-busy.jpg",
+      "tag": "TIP 1",
+      "title": "Cek dulu TPS dan MSPT",
+      "keyword": "TPS dan MSPT",
+      "stats": [
+        { "value": "20", "label": "TPS", "sub": "kondisi server mulus" },
+        { "value": "< 50", "label": "MSPT", "sub": "batas aman per tick (ms)" }
+      ],
+      "takeaway": "MSPT di atas 50 ms artinya server keteteran. Cek pakai spark profiler biar ketahuan biang lag-nya.",
+      "source": "Sumber: Dokumentasi spark & PaperMC"
+    },
+    {
+      "layout": "versus",
+      "image": "antilag-server-core.jpg",
+      "tag": "TIP 2",
+      "title": "Pakai Paper atau Purpur, bukan Vanilla",
+      "keyword": "Paper",
+      "left": {
+        "badge": "VANILLA JAR",
+        "title": "Server polos",
+        "points": ["Tanpa optimasi tick & chunk", "Berat saat pemain mulai ramai"]
+      },
+      "right": {
+        "badge": "PAPER / PURPUR",
+        "title": "Jauh lebih enteng",
+        "points": ["Optimasi async chunk bawaan", "Mendukung plugin spark & Chunky"]
+      },
+      "verdict": "Ganti software server ke Paper atau Purpur, bedanya langsung terasa sejak hari pertama.",
+      "source": "Sumber: Dokumentasi PaperMC"
+    },
+    {
+      "layout": "checklist",
+      "image": "view-vista.png",
+      "tag": "TIP 3",
+      "title": "Turunin angka view-distance",
+      "keyword": "view-distance",
+      "items": [
+        { "icon": "compass", "label": "view-distance = 10", "text": "Batas jarak pandang wajar tanpa membebani RAM server." },
+        { "icon": "shield", "label": "simulation-distance = 6", "text": "Mob, crop, dan redstone jauh tidak ikut dihitung terus." }
+      ],
+      "source": "Sumber: Panduan optimasi server.properties"
+    },
+    {
+      "layout": "steps",
+      "image": "chunky-map.png",
+      "tag": "TIP 4",
+      "title": "Pre-generate chunk sebelum mabar",
+      "keyword": "Pre-generate",
+      "steps": [
+        { "label": "Pasang plugin Chunky", "code": "/chunky" },
+        { "label": "Set radius dunia awal", "code": "/chunky radius 2500" },
+        { "label": "Jalankan saat server kosong", "code": "/chunky start" }
+      ],
+      "takeaway": "Generate world lebih dulu supaya CPU server tidak lonjak saat pemain eksplorasi.",
+      "source": "Sumber: Dokumentasi plugin Chunky"
+    },
+    {
+      "layout": "spotlight",
+      "image": "iris-shaders.png",
+      "tag": "TIP 5",
+      "tip_icon": "potion",
+      "title": "Bersihin plugin & entengin client",
+      "keyword": "plugin",
+      "body": "Hapus plugin yang tumpang tindih atau jarang dipakai di server. Kadang patah-patah juga datang dari FPS laptop pemain, bukan TPS server.",
+      "tip_label": "SOLUSI SISI PEMAIN",
+      "tip_text": "Pasang mod Sodium + Iris Shaders agar FPS naik drastis walau pakai shader.",
+      "source": "Sumber: Modrinth (Sodium & Iris)"
+    },
+    {
+      "layout": "cta-hosting",
+      "prompt_headline": "Server mabar kamu masih sering lag?",
+      "prompt_body": "Cerita di komentar kendala server kamu, dan save postingan ini buat panduan setup!"
+    }
+  ]
+}

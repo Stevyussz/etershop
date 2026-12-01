@@ -1,0 +1,40 @@
+{
+  "slug": "borobudur-cinema",
+  "layout": "landscape-spotlight",
+  "theme": "cinema-dark",
+  "category": "BUILD LOKAL",
+  "mode_tag": "HARDCORE 100 JAM",
+  "headline": "Ada orang Indonesia yang berhasil bikin Candi Borobudur semegah ini!",
+  "keyword": "Candi Borobudur",
+  "subhook": "Dibangun sendirian di mode Hardcore sampai dapat tiket gratis seumur hidup.",
+  "facts": [
+    "100 Jam Kerja",
+    "200.000+ Blok",
+    "Lifetime Pass"
+  ],
+  "creator_handle": "Baww",
+  "creator_platform": "YouTube",
+  "credit": "Sumber Video: YouTube / Baww",
+  "bridge_text": "Mau bangun megabuild bareng teman tanpa lag?",
+  "preview_image": "borobudur-megabuild.jpg",
+  "video": "../_demo_clips/borobudur-source-16x9.mp4",
+  "outro": true,
+  "outro_variant": "cta-hosting",
+  "caption": [
+    "Ada orang Indonesia yang berhasil bikin Candi Borobudur semegah ini di Minecraft!",
+    "",
+    "Karya megah ini dibangun sendirian oleh kreator YouTube Baww di mode Hardcore (sekali mati, world langsung hilang).",
+    "- Total waktu sekitar 100 jam (10 jam grinding material + 90 jam bangun)",
+    "- Menghabiskan lebih dari 200.000 blok",
+    "- Sampai dikasih apresiasi tiket masuk gratis seumur hidup oleh pihak Borobudur Park!",
+    "",
+    "Kalian pernah bikin megabuild paling gede apa di server? Cerita di komen!",
+    "",
+    "Credit / Sumber Video: Baww (YouTube)",
+    "DM @eterpedia.mc jika ingin pembaruan credit atau permintaan penurunan konten.",
+    "",
+    "P.S. Pengen bangun megabuild bareng temen tanpa takut lag? Cek hosting server & top up QRIS di etershop.eterverse.my.id",
+    "",
+    "#MinecraftIndonesia #CandiBorobudur #MinecraftBuild #GamerIndonesia #Eterpedia #EterShop"
+  ]
+}
