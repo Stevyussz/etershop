@@ -9,18 +9,16 @@
   "creator_handle": "@eterpedia.mc",
   "creator_platform": "Showcase Komunitas",
   "credit": "Visual Showcase: @eterpedia.mc",
-  "bridge_text": "Cari skin custom, addon & Realms? Cek EterShop!",
   "preview_image": "portrait-clocktower.jpg",
   "video": "../_demo_clips/clocktower-source-9x16.mp4",
-  "outro": true,
-  "outro_variant": "cta-minecraft-shop",
+  "outro": false,
   "caption": [
     "Detail menara jam steampunk di pulau melayang ini rapi banget dari bawah sampai puncak!",
     "",
-    "Kalau disuruh bangun ini di mode Survival, kira-kira kalian butuh berapa minggu?",
+    "Kalau disuruh bangun ini di mode Survival, kira-kira kalian butuh berapa minggu? Tulis di komentar & follow @eterpedia.mc!",
     "",
-    "P.S. Butuh skin custom, addon, atau Realms buat mabar? Cek etershop.eterverse.my.id",
+    "Didukung komunitas oleh EterShop (etershop.eterverse.my.id)",
     "",
-    "#MinecraftBuild #MinecraftIndonesia #ReelsMinecraft #Eterpedia #EterShop"
+    "#MinecraftBuild #MinecraftIndonesia #ReelsMinecraft #Eterpedia"
   ]
 }

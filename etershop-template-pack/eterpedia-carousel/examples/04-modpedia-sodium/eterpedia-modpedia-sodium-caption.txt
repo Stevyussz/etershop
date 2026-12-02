@@ -1,0 +1,22 @@
+MODPEDIA #01 (Edisi Sabtu Malam): Sodium, mod gratis paling wajib buat pengguna Minecraft Java!
+
+Laptop kentang sering patah-patah pas mabar atau render chunk baru? Sebelum upgrade komponen, pasang mod ini dulu.
+
+Ringkasan Rapor ModPedia:
+- Fungsi: 5/5 (Standar emas optimasi render Java)
+- Visual: 4/5 (Biome blend & pencahayaan air lebih rapi)
+- Performa: 5/5 (FPS naik berkali lipat, lag spike hilang)
+- Gampang dipasang: 5/5 (1 file .jar di Fabric / NeoForge / Quilt)
+- Worth it buat mabar: 5/5 (Client-side, bebas masuk server biasa)
+-> Skor Akhir: 4.8 / 5.0
+
+Detail Teknis:
+- Kreator: CaffeineMC (jellysquid3, IMS, douira)
+- Lisensi & Harga: 100% Gratis di Modrinth (modrinth.com/mod/sodium)
+- Versi dicek: Sodium 0.8.14 / dukungan MC 1.16 s/d 26.3 (Dicek: 2 Desember 2026)
+
+Sabtu depan jam 19:00 WIB kita bedah mod apa lagi di ModPedia? Tulis request kamu di komentar & save postingan ini biar gampang dicari!
+
+Didukung komunitas oleh EterShop (etershop.eterverse.my.id)
+
+#ModPedia #MinecraftMod #SodiumMinecraft #MinecraftIndonesia #Eterpedia

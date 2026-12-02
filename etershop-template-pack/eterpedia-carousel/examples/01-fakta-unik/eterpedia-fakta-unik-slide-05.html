@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Press+Start+2P&family=Pixelify+Sans:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Press+Start+2P&family=Pixelify+Sans:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
@@ -22,8 +22,8 @@
     position: relative;
     overflow: hidden;
     background:
-      radial-gradient(circle at 12% 18%, rgba(255, 251, 240, 0.85) 0%, rgba(255, 251, 240, 0) 48%),
-      radial-gradient(circle at 88% 82%, rgba(230, 218, 189, 0.7) 0%, rgba(230, 218, 189, 0) 52%),
+      radial-gradient(circle at 12% 18%, rgba(255, 251, 240, 0.88) 0%, rgba(255, 251, 240, 0) 48%),
+      radial-gradient(circle at 88% 82%, rgba(230, 218, 189, 0.72) 0%, rgba(230, 218, 189, 0) 52%),
       #F2EAD3;
     box-shadow: inset 0 0 0 6px #2E2216;
   }
@@ -31,6 +31,12 @@
     font-family: 'Pixelify Sans', monospace;
     font-weight: 700;
     letter-spacing: 0.01em;
+  }
+  .font-ui-badge {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
   .num {
     font-family: 'Press Start 2P', monospace;
@@ -79,7 +85,7 @@
   .brand-handle {
     font-family: 'Pixelify Sans', monospace;
     font-weight: 700;
-    font-size: 30px;
+    font-size: 31px;
     color: #FFFBF0;
     text-shadow: 3px 3px 0 #1B420B;
     line-height: 1;
@@ -97,20 +103,21 @@
     gap: 12px;
   }
   .cat-badge {
-    font-family: 'Pixelify Sans', monospace;
-    font-weight: 700;
-    font-size: 21px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.05em;
     background: #F2B318;
     color: #2E2216;
     border: 4px solid #2E2216;
     box-shadow: inset 3px 3px 0 #FFF1C2, 3px 3px 0 #1B420B;
-    padding: 7px 16px;
+    padding: 8px 16px;
     line-height: 1;
   }
   .count-badge {
-    font-family: 'Pixelify Sans', monospace;
-    font-weight: 700;
-    font-size: 21px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: 19px;
     background: #4E3420;
     color: #FFFBF0;
     border: 4px solid #2E2216;
@@ -124,7 +131,7 @@
     position: absolute;
     left: 56px;
     right: 56px;
-    top: 122px;
+    top: 124px;
     bottom: 102px;
     display: flex;
     flex-direction: column;
@@ -137,21 +144,21 @@
     border: 5px solid #2E2216;
     box-shadow:
       inset 4px 4px 0 #FFFFFF,
-      inset -4px -4px 0 #E6DABD,
-      10px 10px 0 #2E2216;
+      inset -4px -4px 0 #EFE4CA,
+      8px 8px 0 #2E2216;
     position: relative;
   }
   .px-slot {
     background: #F7EFDC;
-    border: 4px solid #2E2216;
+    border: 3px solid #2E2216;
     box-shadow:
-      inset 3px 3px 0 #E6DABD,
-      inset -3px -3px 0 #FFFBF0;
+      inset 3px 3px 0 #FFFFFF,
+      inset -2px -2px 0 #E6DABD;
   }
   .px-hero-frame {
     width: 100%;
     border: 5px solid #2E2216;
-    box-shadow: 10px 10px 0 #2E2216;
+    box-shadow: 8px 8px 0 #2E2216;
     position: relative;
     overflow: hidden;
     background: #2E2216;
@@ -171,7 +178,7 @@
     display: inline-block;
     background: #F2B318;
     color: #2E2216;
-    padding: 0 12px 2px 12px;
+    padding: 1px 12px 3px 12px;
     border: 3px solid #2E2216;
     box-shadow: 4px 4px 0 #2E2216;
     line-height: 1.02;
@@ -180,7 +187,7 @@
     display: inline-block;
     background: #2D6914;
     color: #FFFBF0;
-    padding: 0 12px 2px 12px;
+    padding: 1px 12px 3px 12px;
     border: 3px solid #2E2216;
     box-shadow: 4px 4px 0 #2E2216;
     line-height: 1.02;
@@ -232,7 +239,7 @@
     height: 14px;
   }
   .source-label {
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 600;
     color: #F2EAD3;
     white-space: nowrap;
@@ -240,23 +247,26 @@
     text-overflow: ellipsis;
   }
   .swipe-chip {
-    font-family: 'Pixelify Sans', monospace;
-    font-weight: 700;
-    font-size: 21px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: 0.04em;
     background: #F2B318;
     color: #2E2216;
     border: 4px solid #2E2216;
     box-shadow: inset 2px 2px 0 #FFF1C2, 3px 3px 0 #231910;
-    padding: 8px 18px;
+    padding: 9px 18px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     line-height: 1;
     flex: none;
   }
   .swipe-chip.swipe-cta {
     background: #2D6914;
     color: #FFFBF0;
+    letter-spacing: 0.02em;
+    text-transform: none;
     box-shadow: inset 2px 2px 0 #6DBA3A, 3px 3px 0 #231910;
   }
 </style>
@@ -273,13 +283,13 @@
       </div>
       <div class="masthead-right">
         <div class="cat-badge">FAKTA</div>
-        <div class="count-badge"><span class="num">05</span>/<span class="num">07</span></div>
+        <div class="count-badge">05/07</div>
       </div>
     </header>
     <div style="position:absolute;left:0;right:0;top:86px;height:24px;z-index:20;pointer-events:none"><div style="position:absolute;left:0px;top:0;width:30px;height:14px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:30px;top:0;width:30px;height:8px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:60px;top:0;width:30px;height:18px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:90px;top:0;width:30px;height:6px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:120px;top:0;width:30px;height:12px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:150px;top:0;width:30px;height:20px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:180px;top:0;width:30px;height:8px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:210px;top:0;width:30px;height:14px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:240px;top:0;width:30px;height:6px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:270px;top:0;width:30px;height:16px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:300px;top:0;width:30px;height:10px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:330px;top:0;width:30px;height:22px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:360px;top:0;width:30px;height:8px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:390px;top:0;width:30px;height:14px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:420px;top:0;width:30px;height:6px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:450px;top:0;width:30px;height:18px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:480px;top:0;width:30px;height:10px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:510px;top:0;width:30px;height:14px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:540px;top:0;width:30px;height:20px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:570px;top:0;width:30px;height:8px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:600px;top:0;width:30px;height:12px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:630px;top:0;width:30px;height:6px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:660px;top:0;width:30px;height:16px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:690px;top:0;width:30px;height:10px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:720px;top:0;width:30px;height:18px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:750px;top:0;width:30px;height:8px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:780px;top:0;width:30px;height:14px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:810px;top:0;width:30px;height:6px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:840px;top:0;width:30px;height:20px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:870px;top:0;width:30px;height:10px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:900px;top:0;width:30px;height:14px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:930px;top:0;width:30px;height:8px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:960px;top:0;width:30px;height:16px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:990px;top:0;width:30px;height:6px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:1020px;top:0;width:30px;height:12px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:1050px;top:0;width:30px;height:18px;background:#2D6914;border-bottom:4px solid #2E2216"></div></div>
 
     <main class="workspace">
-      <div class="px-hero-frame" style="flex:1 1 auto;min-height:350px"><img src="../../assets/library/fox-grass.jpg" style="object-position:center" alt=""><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(46,34,22,0.08) 0%,rgba(46,34,22,0) 45%,rgba(46,34,22,0.52) 100%)"></div><div style="position:absolute;left:20px;top:20px;background:#2E2216;color:#FFFBF0;border:3px solid #F2B318;box-shadow:4px 4px 0 rgba(0,0,0,0.45);padding:8px 16px;display:flex;align-items:center;gap:10px;z-index:5"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" fill="#F2B318" style="display:block;flex:none" aria-hidden="true"><path d="M9 0h3v1h-3zM8 1h4v1h-4zM7 2h4v1h-4zM6 3h4v1h-4zM2 4h1v1h-1zM5 4h4v1h-4zM2 5h6v1h-6zM3 6h4v1h-4zM2 7h4v1h-4zM1 8h2v1h-2zM5 8h2v1h-2zM0 9h2v1h-2zM0 10h1v1h-1z"/></svg><span class="font-pixel" style="font-size:20px;line-height:1">FAKTA <span class="num">4</span></span></div></div><div class="px-card" style="margin-top:22px;padding:28px 34px;display:flex;flex-direction:column;justify-content:space-between"><h2 class="font-pixel" style="font-size:45px;line-height:1.08;color:#2E2216">Rubah bisa pakai <span class="kw-gold">totem</span></h2><div style="display:flex;gap:20px;margin-top:16px;align-items:stretch"><div style="flex:1;background:#FBE3DF;border:4px solid #2E2216;padding:18px 20px;display:flex;flex-direction:column"><div style="background:#B8322A;color:#FFFBF0;border:3px solid #2E2216;padding:5px 12px;display:inline-flex;align-items:center;gap:8px;align-self:flex-start"><svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="#FFFBF0" style="display:block;flex:none" aria-hidden="true"><path d="M1 1h2v1h-2zM9 1h2v1h-2zM1 2h3v1h-3zM8 2h3v1h-3zM2 3h3v1h-3zM7 3h3v1h-3zM3 4h6v1h-6zM4 5h4v1h-4zM3 6h6v1h-6zM2 7h3v1h-3zM7 7h3v1h-3zM1 8h3v1h-3zM8 8h3v1h-3zM1 9h2v1h-2zM9 9h2v1h-2z"/></svg><span class="font-pixel" style="font-size:18px">TANPA totem</span></div><div class="font-pixel" style="font-size:30px;color:#2E2216;margin-top:12px">Mulut kosong</div><div style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><div style="display:flex;align-items:flex-start;gap:10px"><div style="width:10px;height:10px;background:#B8322A;border:2px solid #2E2216;margin-top:9px;flex:none"></div><span style="font-size:24px;font-weight:600;line-height:1.35;color:#2E2216">Serangan fatal langsung tumbang</span></div></div></div><div style="flex:1;background:#E8F5DF;border:4px solid #2E2216;box-shadow:6px 6px 0 #2D6914;padding:18px 20px;display:flex;flex-direction:column"><div style="background:#2D6914;color:#FFFBF0;border:3px solid #2E2216;padding:5px 12px;display:inline-flex;align-items:center;gap:8px;align-self:flex-start"><svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="#FFFBF0" style="display:block;flex:none" aria-hidden="true"><path d="M10 1h2v1h-2zM9 2h3v1h-3zM8 3h3v1h-3zM7 4h3v1h-3zM1 5h2v1h-2zM6 5h3v1h-3zM0 6h4v1h-4zM5 6h3v1h-3zM1 7h6v1h-6zM2 8h4v1h-4zM3 9h2v1h-2z"/></svg><span class="font-pixel" style="font-size:18px">PEGANG totem</span></div><div class="font-pixel" style="font-size:30px;color:#2E2216;margin-top:12px">Totem of Undying</div><div style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><div style="display:flex;align-items:flex-start;gap:10px"><div style="width:10px;height:10px;background:#2D6914;border:2px solid #2E2216;margin-top:9px;flex:none"></div><span style="font-size:24px;font-weight:600;line-height:1.35;color:#2E2216">Selamat dari serangan fatal</span></div><div style="display:flex;align-items:flex-start;gap:10px"><div style="width:10px;height:10px;background:#2D6914;border:2px solid #2E2216;margin-top:9px;flex:none"></div><span style="font-size:24px;font-weight:600;line-height:1.35;color:#2E2216">Fox menggigit item pakai mulut</span></div></div></div></div><div style="margin-top:16px;background:#FFF1C2;border:3px solid #2E2216;padding:14px 20px;font-size:24px;font-weight:700;color:#2E2216">Kasih pedang juga bisa, damage-nya naik.</div></div>
+      <div class="px-hero-frame" style="flex:1 1 auto;min-height:340px"><img src="../../assets/library/fox-grass.jpg" style="object-position:center" alt=""><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(46,34,22,0.08) 0%,rgba(46,34,22,0) 50%,rgba(46,34,22,0.46) 100%)"></div><div style="position:absolute;left:22px;top:22px;background:rgba(46,34,22,0.92);color:#FFFBF0;border:3px solid #F2B318;box-shadow:4px 4px 0 rgba(0,0,0,0.42);padding:9px 16px;display:flex;align-items:center;gap:10px;z-index:5"><svg viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges" fill="#F2B318" style="display:block;flex:none" aria-hidden="true"><path d="M9 0h3v1h-3zM8 1h4v1h-4zM7 2h4v1h-4zM6 3h4v1h-4zM2 4h1v1h-1zM5 4h4v1h-4zM2 5h6v1h-6zM3 6h4v1h-4zM2 7h4v1h-4zM1 8h2v1h-2zM5 8h2v1h-2zM0 9h2v1h-2zM0 10h1v1h-1z"/></svg><span class="font-ui-badge" style="font-size:17px;line-height:1">FAKTA 4</span></div></div><div class="px-card" style="margin-top:22px;padding:32px 36px 28px 36px;display:flex;flex-direction:column;justify-content:space-between"><div style="position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,#3F8A1F 0%,#3F8A1F 70%,#F2B318 70%,#F2B318 100%);border-bottom:3px solid #2E2216"></div><h2 class="font-pixel" style="font-size:45px;line-height:1.1;color:#2E2216;margin-top:4px">Rubah bisa pakai <span class="kw-gold">totem</span></h2><div style="display:flex;gap:20px;margin-top:20px;align-items:stretch"><div style="flex:1;background:#FBE5E1;border:3px solid #2E2216;padding:20px 22px;display:flex;flex-direction:column"><div style="background:#B8322A;color:#FFFBF0;border:2px solid #2E2216;padding:6px 12px;display:inline-flex;align-items:center;gap:8px;align-self:flex-start"><svg viewBox="0 0 12 12" width="15" height="15" shape-rendering="crispEdges" fill="#FFFBF0" style="display:block;flex:none" aria-hidden="true"><path d="M1 1h2v1h-2zM9 1h2v1h-2zM1 2h3v1h-3zM8 2h3v1h-3zM2 3h3v1h-3zM7 3h3v1h-3zM3 4h6v1h-6zM4 5h4v1h-4zM3 6h6v1h-6zM2 7h3v1h-3zM7 7h3v1h-3zM1 8h3v1h-3zM8 8h3v1h-3zM1 9h2v1h-2zM9 9h2v1h-2z"/></svg><span class="font-ui-badge" style="font-size:15px">TANPA totem</span></div><div style="font-size:27px;font-weight:800;color:#2E2216;margin-top:14px;line-height:1.2">Mulut kosong</div><div style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div style="display:flex;align-items:flex-start;gap:10px"><div style="width:10px;height:10px;background:#B8322A;border:2px solid #2E2216;margin-top:10px;flex:none"></div><span style="font-size:23px;font-weight:600;line-height:1.38;color:#2E2216">Serangan fatal langsung tumbang</span></div></div></div><div style="flex:1;background:#E8F5DF;border:4px solid #2E2216;box-shadow:5px 5px 0 #2D6914;padding:20px 22px;display:flex;flex-direction:column"><div style="background:#2D6914;color:#FFFBF0;border:2px solid #2E2216;padding:6px 12px;display:inline-flex;align-items:center;gap:8px;align-self:flex-start"><svg viewBox="0 0 12 12" width="15" height="15" shape-rendering="crispEdges" fill="#FFFBF0" style="display:block;flex:none" aria-hidden="true"><path d="M10 1h2v1h-2zM9 2h3v1h-3zM8 3h3v1h-3zM7 4h3v1h-3zM1 5h2v1h-2zM6 5h3v1h-3zM0 6h4v1h-4zM5 6h3v1h-3zM1 7h6v1h-6zM2 8h4v1h-4zM3 9h2v1h-2z"/></svg><span class="font-ui-badge" style="font-size:15px">PEGANG totem</span></div><div style="font-size:27px;font-weight:800;color:#2E2216;margin-top:14px;line-height:1.2">Totem of Undying</div><div style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div style="display:flex;align-items:flex-start;gap:10px"><div style="width:10px;height:10px;background:#2D6914;border:2px solid #2E2216;margin-top:10px;flex:none"></div><span style="font-size:23px;font-weight:600;line-height:1.38;color:#2E2216">Selamat dari serangan fatal</span></div><div style="display:flex;align-items:flex-start;gap:10px"><div style="width:10px;height:10px;background:#2D6914;border:2px solid #2E2216;margin-top:10px;flex:none"></div><span style="font-size:23px;font-weight:600;line-height:1.38;color:#2E2216">Fox menggigit item pakai mulut</span></div></div></div></div><div style="margin-top:18px;background:#FFF3CC;border:3px solid #2E2216;padding:15px 22px;font-size:24px;font-weight:700;line-height:1.36;color:#2E2216">Kasih pedang juga bisa, damage-nya naik.</div></div>
     </main>
 
     <footer class="footer-bar">
@@ -287,7 +297,7 @@
         <div class="xp-wrap"><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #FFF1C2 0%, #F2B318 45%, #C98E0A 100%)"></div><div class="xp-seg" style="background:#231910"></div><div class="xp-seg" style="background:#231910"></div><div class="xp-seg" style="background:#231910"></div></div>
         <div class="source-label">Sumber: Minecraft Wiki</div>
       </div>
-      <div class="swipe-chip"><span>GESER</span><span style="letter-spacing:-2px">&gt;&gt;</span></div>
+      <div class="swipe-chip"><span>LANJUT BACA</span><span class="font-mono" style="font-size:18px;letter-spacing:-1px">-&gt;</span></div>
     </footer>
   </div>
 </body>

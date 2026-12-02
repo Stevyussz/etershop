@@ -26,10 +26,10 @@ Status: **TERKUNCI (LOCKED)** untuk konten video pendek / reaction / build spotl
 
 | Layout | Kapan Dipakai | Koordinat Lubang Video Transparan (`x, y, w, h`) |
 |---|---|---|
-| `landscape-spotlight` | Video sumber horizontal `16:9` (YouTube, PC gameplay, cinematic megabuild, trailer update) | `(54, 602, 972, 542)` |
-| `portrait-hud` | Video sumber vertikal `9:16` / `4:5` (TikTok, Shorts, rekaman vertikal) | `(0, 0, 1080, 1920)` (Layar penuh bersih; hanya kartu Hook + tab Credit di atas, **tanpa** watermark/banner bawah agar tidak mengganggu tontonan) |
-| `split-reaction` | Dua video atas-bawah (Atas: klip karya/momen, Bawah: facecam reaksi / gameplay pembanding) | Atas `(54, 250, 972, 508)` & Bawah `(54, 938, 872, 448)` |
-| `outro: true/false` | Kartu penutup 2,2 detik opsional di akhir video (`cta-hosting`, `cta-topup`, `cta-minecraft-shop`, `cta-community`) | Full card `1080x1920` |
+| `landscape-spotlight` | Video sumber horizontal `16:9` (YouTube, PC gameplay, cinematic megabuild, trailer update) | `(48, 622, 984, 552)` (Bebas banner promosi; fokus 100% ke video + 1 bar ringkas fakta & credit kreator) |
+| `portrait-hud` | Video sumber vertikal `9:16` / `4:5` (TikTok, Shorts, rekaman vertikal) | `(0, 0, 1080, 1920)` (75% layar bawah bersih total tanpa watermark/banner bawah) |
+| `split-reaction` | Dua video atas-bawah (Atas: klip karya/momen, Bawah: facecam reaksi / gameplay pembanding) | Atas `(54, 250, 972, 512)` & Bawah `(54, 952, 876, 500)` |
+| `outro: false` (Default) | Default **mati** agar video me-*loop* mulus; bila diset `true`, menampilkan endcard 2 detik ajakan **Follow `@eterpedia.mc`** + 1 baris *Supported by EterShop* | Full card `1080x1920` |
 
 ---
 
@@ -50,4 +50,4 @@ Setiap kali `@eterpedia.mc` me-react, mengulas, atau mengambil cuplikan video/bu
 - **Mengapa dual output (`overlay.png` RGBA + auto `.mp4` FFmpeg)?** Memberi fleksibilitas penuh: kreator manusia bisa menempelkan `overlay.png` di CapCut/VN dalam 5 detik, sedangkan agen AI bisa langsung merender `.mp4` siap upload otomatis.
 - **Mengapa kolom bawah pada `landscape-spotlight`, `portrait-hud`, dan `split-reaction` dipersempit di sisi kanan (`right: 140-148px`)?** Mencegah tabrakan visual dengan deretan ikon Like/Comment/Share Instagram Reels di tepi kanan bawah.
 - **Mengapa kalimat judul wajib *sentence case* dengan satu kata kunci blok emas?** Huruf kecil `Pixelify Sans` terbaca jauh lebih cepat dalam 2 detik pertama video dibanding ALL CAPS, sedangkan blok emas mengunci fokus mata pada inti cerita (mis. `Candi Borobudur`).
-- **Mengapa soft-promote EterShop dibuat berupa bar ramping di bawah video + endcard 2 detik opsional?** Menjaga retensi tontonan agar tidak terasa seperti iklan keras di awal video, namun tetap menanamkan `etershop.eterverse.my.id` sepanjang durasi putar.
+- **Mengapa panggung utama Reels 100% bebas banner promosi dan default `outro: false`?** Menghindari *ad-blindness* saat mengejar jangkauan organik & *looping watch-time*, sementara *endcard* opsional fokus mengajak *Follow `@eterpedia.mc`* dengan *Whisper Note* EterShop satu baris yang kalem.

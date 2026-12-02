@@ -7,7 +7,7 @@ Paket sistem desain terkunci & engine render otomatis khusus akun komunitas & en
 ### 1. `eterpedia-carousel/` — Carousel Feed Instagram (`1080x1350` -> PNG HD `2160x2700`)
 - `DESIGN-LOCK.md` & `SKILL.md`: Sistem desain terkunci v2.0 (7 variasi layout konten + 4 variasi slide soft-CTA EterShop).
 - `build_carousel.py`: Validasi JSON + render otomatis semua slide ke **PNG HD `2160x2700 px`** + `caption.txt` + `contact-sheet.jpg`.
-- `examples/`: 3 contoh lengkap siap posting (`01-fakta-unik`, `02-tips-anti-lag`, `03-update-deep-freeze`).
+- `examples/`: 4 contoh lengkap siap posting (`01-fakta-unik`, `02-tips-anti-lag`, `03-update-deep-freeze`, dan seri mingguan `04-modpedia-sodium`).
 
 ```bash
 python3 etershop-template-pack/eterpedia-carousel/build_carousel.py etershop-template-pack/eterpedia-carousel/examples/01-fakta-unik/post.json

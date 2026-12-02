@@ -311,8 +311,8 @@ def build_reel(
 
     slug = str(spec["slug"])
     layout = str(spec.get("layout") or "landscape-spotlight")
-    include_outro = bool(spec.get("outro", True))
-    outro_seconds = float(spec.get("outro_seconds", 2.2))
+    include_outro = bool(spec.get("outro", False))
+    outro_seconds = float(spec.get("outro_seconds", 2.0))
     creator_handle = str(spec["creator_handle"]).strip()
     creator_platform = str(spec["creator_platform"]).strip()
     source_url = str(spec.get("source_url") or "").strip() or None

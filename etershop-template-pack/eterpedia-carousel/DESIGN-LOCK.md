@@ -81,11 +81,23 @@ Dalam satu carousel minimal 5 slide, slide isi **wajib memakai minimal 2 variasi
 
 ---
 
-## 6. Empat Template Slide Terakhir: Soft-Promote EterShop
+## 6. Lima Template Slide Terakhir: Community-First + Whisper Co-Branding
 
-Slide penutup selalu dibagi menjadi **2 bagian harmonis**: kartu atas mengajak komunitas `@eterpedia.mc` berdiskusi/save/follow, sedangkan kartu bawah menjembatani secara halus ke layanan **EterShop (`etershop.eterverse.my.id`)** yang paling nyambung dengan topik:
+Slide penutup dirancang mengutamakan **pertumbuhan organik `@eterpedia.mc`** agar penonton nyaman menyimpan (*save*), berkomentar, dan menekan **Follow**:
+- **85% Kartu Utama Komunitas `@eterpedia.mc`**: Ilustrasi atmosferik + pertanyaan diskusi + 3 kotak interaksi (*Komentar*, *Save Dulu*, *Follow `@eterpedia.mc`*).
+- **15% Strip Kaki *Whisper Note***: Satu baris catatan pendukung hangat (*"Didukung oleh EterShop • etershop.eterverse.my.id"*) tanpa daftar harga, tanpa klaim jualan keras, dan tanpa tombol iklan mencolok.
 
-1. `cta-hosting` — Untuk topik **server, anti-lag, plugin/mod, update mabar, seed**. Menampilkan ilustrasi hub server Minecraft + penawaran Hosting Minecraft & Jasa Setup Server.
-2. `cta-topup` — Untuk topik **fakta umum, trivia gamer, lintas game**. Menampilkan ilustrasi peti harta diamond/emerald + Top Up Game, Voucher & PPOB otomatis 24 jam via QRIS.
-3. `cta-minecraft-shop` — Untuk topik **mob, lore, skin, build, estetika, Realms**. Menampilkan ilustrasi studio kreator Minecraft + Skin Custom, Addon, Realms & Website Komunitas (bisa DP 50%).
-4. `cta-community` — Untuk topik **nostalgia, opini, debat komunitas**. Menampilkan ilustrasi api unggun mabar + pengenalan halus ekosistem EterShop (*"Semua kebutuhan servermu, satu peti"*).
+Pilihan varian:
+1. `cta-pure` — 100% murni `@eterpedia.mc` (strip bawah berisi ajakan tag/DM karya atau fakta unik komunitas).
+2. `cta-community` — Pengenalan ekosistem komunitas Minecraft Indonesia bersama EterShop.
+3. `cta-hosting` — Catatan halus dukungan EterShop untuk topik server, anti-lag, plugin/mod, atau seed mabar.
+4. `cta-topup` — Catatan halus dukungan EterShop untuk topik update, trivia gamer, dan kebutuhan mabar.
+5. `cta-minecraft-shop` — Catatan halus dukungan EterShop untuk topik skin, addon, build, dan Realms.
+
+---
+
+## 7. Format Seri Mingguan Terkunci: `ModPedia` (Sabtu 19:00 WIB)
+
+Seri ensiklopedia & ulasan mod mingguan `@eterpedia.mc` dikunci pada `"series": "modpedia"` dan `"category": "REVIEW"`:
+- **6 Slide Tetap**: `cover` (dengan badge `JAVA ONLY` / `BEDROCK`, unduhan, & ikon mod) -> `spotlight` -> `checklist` -> `steps` (grid 2x2 untuk 4 tahap instalasi) -> `big-stat` (Skor Akhir + statistik unduhan/versi + 5 baris Rubrik Bintang 1-5: *Fungsi, Visual, Performa, Gampang dipasang, Worth it buat mabar*) -> `cta-hosting` (request mod Sabtu depan + save).
+- **Kejujuran Aset & Data**: Hanya mod gratis dari Modrinth/CurseForge, wajib screenshot asli halaman mod (tanpa gambar AI), serta wajib mencantumkan kredit kreator mod, versi mod, dan tanggal pengecekan.

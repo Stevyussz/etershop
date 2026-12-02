@@ -1,0 +1,169 @@
+{
+  "slug": "modpedia-sodium",
+  "series": "modpedia",
+  "category": "REVIEW",
+  "caption": [
+    "MODPEDIA #01 (Edisi Sabtu Malam): Sodium, mod gratis paling wajib buat pengguna Minecraft Java!",
+    "",
+    "Laptop kentang sering patah-patah pas mabar atau render chunk baru? Sebelum upgrade komponen, pasang mod ini dulu.",
+    "",
+    "Ringkasan Rapor ModPedia:",
+    "- Fungsi: 5/5 (Standar emas optimasi render Java)",
+    "- Visual: 4/5 (Biome blend & pencahayaan air lebih rapi)",
+    "- Performa: 5/5 (FPS naik berkali lipat, lag spike hilang)",
+    "- Gampang dipasang: 5/5 (1 file .jar di Fabric / NeoForge / Quilt)",
+    "- Worth it buat mabar: 5/5 (Client-side, bebas masuk server biasa)",
+    "-> Skor Akhir: 4.8 / 5.0",
+    "",
+    "Detail Teknis:",
+    "- Kreator: CaffeineMC (jellysquid3, IMS, douira)",
+    "- Lisensi & Harga: 100% Gratis di Modrinth (modrinth.com/mod/sodium)",
+    "- Versi dicek: Sodium 0.8.14 / dukungan MC 1.16 s/d 26.3 (Dicek: 2 Desember 2026)",
+    "",
+    "Sabtu depan jam 19:00 WIB kita bedah mod apa lagi di ModPedia? Tulis request kamu di komentar & save postingan ini biar gampang dicari!",
+    "",
+    "Didukung komunitas oleh EterShop (etershop.eterverse.my.id)",
+    "",
+    "#ModPedia #MinecraftMod #SodiumMinecraft #MinecraftIndonesia #Eterpedia"
+  ],
+  "slides": [
+    {
+      "layout": "cover",
+      "image": "screenshots/sodium-02-underwater.png",
+      "object_position": "bottom",
+      "mod_icon": "screenshots/sodium-icon.png",
+      "kicker": "MODPEDIA #01 • SABTU MALAM",
+      "kicker_icon": "puzzle",
+      "edition": "JAVA ONLY",
+      "downloads": "259,2 Jt+ Unduhan",
+      "author": "CaffeineMC (jellysquid3)",
+      "loaders": "Fabric • NeoForge • Quilt",
+      "headline": "Sodium: FPS naik berkali lipat!",
+      "keyword": "Sodium:",
+      "subtitle": "Mod optimasi gratis paling wajib buat laptop kentang maupun PC high-end.",
+      "teasers": ["FPS Naik 3x+", "Client-Side", "100% Gratis"],
+      "source": "Screenshot Asli: Modrinth (modrinth.com/mod/sodium)"
+    },
+    {
+      "layout": "spotlight",
+      "image": "screenshots/sodium-01-biome.png",
+      "object_position": "bottom",
+      "tag": "APA ITU SODIUM?",
+      "tip_icon": "flame",
+      "title": "Bongkar mesin render bawaan yang berat",
+      "keyword": "mesin render",
+      "body": "Sodium mengganti sistem render chunk Minecraft Java dengan pipeline OpenGL modern yang jauh lebih hemat CPU. Patah-patah saat jalan jauh langsung hilang tanpa mengubah mekanik vanilla sedikit pun.",
+      "tip_label": "AMAN BUAT MABAR SERVER",
+      "tip_text": "100% client-side, kamu bebas masuk ke server teman walau servernya tidak pasang Sodium.",
+      "source": "Screenshot Asli: Modrinth Gallery (CaffeineMC)"
+    },
+    {
+      "layout": "checklist",
+      "image": "screenshots/sodium-05-settings.png",
+      "object_position": "center",
+      "title": "Kenapa hampir semua pemain pakai ini?",
+      "keyword": "semua pemain",
+      "items": [
+        {
+          "icon": "flame",
+          "label": "Lonjakan FPS nyata",
+          "text": "Grafis terintegrasi laptop bisa tembus 3x lebih mulus tanpa micro-stutter."
+        },
+        {
+          "icon": "potion",
+          "label": "Visual lebih rapi",
+          "text": "Gradasi warna rumput antar-biome, air, dan bayangan blok tampil lebih mulus."
+        },
+        {
+          "icon": "shield",
+          "label": "Siap duet Iris Shaders",
+          "text": "Tinggal tambah mod Iris kalau mau pasang shader keren tanpa bikin PC berat."
+        }
+      ],
+      "source": "Screenshot Asli: Modrinth Gallery (Sodium)"
+    },
+    {
+      "layout": "steps",
+      "image": "screenshots/sodium-04-shading.png",
+      "object_position": "bottom",
+      "tag": "CARA PASANG (2 MENIT)",
+      "title": "4 langkah langsung jalan di PC kamu",
+      "keyword": "4 langkah",
+      "steps": [
+        {
+          "label": "Install mod loader sesuai versimu",
+          "code": "Fabric / NeoForge"
+        },
+        {
+          "label": "Unduh file .jar gratis di Modrinth",
+          "code": "modrinth.com/mod/sodium"
+        },
+        {
+          "label": "Taruh file ke dalam folder mods",
+          "code": ".minecraft/mods/"
+        },
+        {
+          "label": "Buka launcher & langsung mabar!",
+          "code": "Options > Video Settings"
+        }
+      ],
+      "takeaway": "Tips praktis: pakai Modrinth App atau Prism Launcher biar tinggal 1x klik install otomatis.",
+      "source": "Screenshot Asli: Modrinth Gallery (Sodium)"
+    },
+    {
+      "layout": "big-stat",
+      "image": "screenshots/sodium-03-fluid.png",
+      "object_position": "bottom",
+      "tag": "RAPOR MODPEDIA",
+      "title": "Skor akhir & rubrik tetap ModPedia",
+      "keyword": "Skor akhir",
+      "final_score": 4.8,
+      "stats": [
+        {
+          "label": "TOTAL UNDUHAN",
+          "value": "259,2 Jt+",
+          "sub": "Mod #1 di Modrinth"
+        },
+        {
+          "label": "VERSI MINECRAFT",
+          "value": "1.16 - 26.3",
+          "sub": "Fabric • NeoForge • Quilt"
+        }
+      ],
+      "rubric": [
+        {
+          "label": "Fungsi",
+          "score": 5,
+          "note": "Standar emas optimasi Java"
+        },
+        {
+          "label": "Visual",
+          "score": 4,
+          "note": "Transisi air & biome lebih halus"
+        },
+        {
+          "label": "Performa",
+          "score": 5,
+          "note": "FPS melonjak & frame stabil"
+        },
+        {
+          "label": "Gampang dipasang",
+          "score": 5,
+          "note": "Cukup 1 file .jar tanpa ribet"
+        },
+        {
+          "label": "Worth it buat mabar",
+          "score": 5,
+          "note": "Aman masuk semua server"
+        }
+      ],
+      "meta_note": "Kreator: CaffeineMC | Versi 0.8.14 (MC 1.16 - 26.3) | Dicek: 2 Des 2026",
+      "source": "Data & Screenshot: Modrinth Resmi (Sodium)"
+    },
+    {
+      "layout": "cta-hosting",
+      "prompt_headline": "Sabtu depan kita bedah mod apa lagi?",
+      "prompt_body": "Tulis request mod favoritmu di komentar, dan save postingan ini buat panduan pasang malam minggu!"
+    }
+  ]
+}

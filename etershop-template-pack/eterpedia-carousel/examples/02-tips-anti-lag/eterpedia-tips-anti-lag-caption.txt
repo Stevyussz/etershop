@@ -7,8 +7,8 @@ Sebelum nyalahin hosting, cek 5 hal ini dulu:
 4. Pre-generate chunk pakai Chunky
 5. Hapus plugin nganggur + pasang Iris & Sodium di client
 
-Server kamu paling sering lag karena apa? Cerita di komen.
+Server kamu paling sering lag karena apa? Cerita di komen, dan follow @eterpedia.mc biar nggak ketinggalan tips server berikutnya!
 
-P.S. Udah coba semua tapi masih lag? Hosting & jasa setup EterShop siap bantu di etershop.eterverse.my.id
+Didukung oleh EterShop (etershop.eterverse.my.id)
 
-#Minecraft #MinecraftServer #AntiLag #MinecraftIndonesia #Eterpedia #EterShop
+#Minecraft #MinecraftServer #AntiLag #MinecraftIndonesia #Eterpedia

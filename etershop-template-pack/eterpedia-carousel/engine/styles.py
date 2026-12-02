@@ -52,7 +52,6 @@ def highlight_keyword(text: str, keyword: str | None, mode: str = "gold") -> str
 
 def grass_drip_bar() -> str:
     """Signature Minecraft cut-earth motif: pixel grass teeth dripping over the dirt seam."""
-    # Deterministic pattern across 1080px (36 columns x 30px)
     heights = [
         14, 8, 18, 6, 12, 20, 8, 14, 6, 16, 10, 22,
         8, 14, 6, 18, 10, 14, 20, 8, 12, 6, 16, 10,
@@ -98,13 +97,13 @@ def render_shell(
 
     right_footer = (
         '<div class="swipe-chip swipe-cta">'
-        f'{pixel_icon("chest", 20, "#F2B318")}'
-        '<span>etershop.eterverse.my.id</span>'
+        f'{pixel_icon("heart", 18, "#FFF1C2")}'
+        '<span>FOLLOW @eterpedia.mc</span>'
         "</div>"
         if is_cta
         else '<div class="swipe-chip">'
-        "<span>GESER</span>"
-        '<span style="letter-spacing:-2px">&gt;&gt;</span>'
+        "<span>LANJUT BACA</span>"
+        '<span class="font-mono" style="font-size:18px;letter-spacing:-1px">-&gt;</span>'
         "</div>"
     )
 
@@ -114,7 +113,7 @@ def render_shell(
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Press+Start+2P&family=Pixelify+Sans:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Press+Start+2P&family=Pixelify+Sans:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   * {{ margin: 0; padding: 0; box-sizing: border-box; }}
   html, body {{
@@ -132,8 +131,8 @@ def render_shell(
     position: relative;
     overflow: hidden;
     background:
-      radial-gradient(circle at 12% 18%, rgba(255, 251, 240, 0.85) 0%, rgba(255, 251, 240, 0) 48%),
-      radial-gradient(circle at 88% 82%, rgba(230, 218, 189, 0.7) 0%, rgba(230, 218, 189, 0) 52%),
+      radial-gradient(circle at 12% 18%, rgba(255, 251, 240, 0.88) 0%, rgba(255, 251, 240, 0) 48%),
+      radial-gradient(circle at 88% 82%, rgba(230, 218, 189, 0.72) 0%, rgba(230, 218, 189, 0) 52%),
       #F2EAD3;
     box-shadow: inset 0 0 0 6px #2E2216;
   }}
@@ -141,6 +140,12 @@ def render_shell(
     font-family: 'Pixelify Sans', monospace;
     font-weight: 700;
     letter-spacing: 0.01em;
+  }}
+  .font-ui-badge {{
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }}
   .num {{
     font-family: 'Press Start 2P', monospace;
@@ -189,7 +194,7 @@ def render_shell(
   .brand-handle {{
     font-family: 'Pixelify Sans', monospace;
     font-weight: 700;
-    font-size: 30px;
+    font-size: 31px;
     color: #FFFBF0;
     text-shadow: 3px 3px 0 #1B420B;
     line-height: 1;
@@ -207,20 +212,21 @@ def render_shell(
     gap: 12px;
   }}
   .cat-badge {{
-    font-family: 'Pixelify Sans', monospace;
-    font-weight: 700;
-    font-size: 21px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.05em;
     background: #F2B318;
     color: #2E2216;
     border: 4px solid #2E2216;
     box-shadow: inset 3px 3px 0 #FFF1C2, 3px 3px 0 #1B420B;
-    padding: 7px 16px;
+    padding: 8px 16px;
     line-height: 1;
   }}
   .count-badge {{
-    font-family: 'Pixelify Sans', monospace;
-    font-weight: 700;
-    font-size: 21px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: 19px;
     background: #4E3420;
     color: #FFFBF0;
     border: 4px solid #2E2216;
@@ -234,7 +240,7 @@ def render_shell(
     position: absolute;
     left: 56px;
     right: 56px;
-    top: 122px;
+    top: 124px;
     bottom: 102px;
     display: flex;
     flex-direction: column;
@@ -247,21 +253,21 @@ def render_shell(
     border: 5px solid #2E2216;
     box-shadow:
       inset 4px 4px 0 #FFFFFF,
-      inset -4px -4px 0 #E6DABD,
-      10px 10px 0 #2E2216;
+      inset -4px -4px 0 #EFE4CA,
+      8px 8px 0 #2E2216;
     position: relative;
   }}
   .px-slot {{
     background: #F7EFDC;
-    border: 4px solid #2E2216;
+    border: 3px solid #2E2216;
     box-shadow:
-      inset 3px 3px 0 #E6DABD,
-      inset -3px -3px 0 #FFFBF0;
+      inset 3px 3px 0 #FFFFFF,
+      inset -2px -2px 0 #E6DABD;
   }}
   .px-hero-frame {{
     width: 100%;
     border: 5px solid #2E2216;
-    box-shadow: 10px 10px 0 #2E2216;
+    box-shadow: 8px 8px 0 #2E2216;
     position: relative;
     overflow: hidden;
     background: #2E2216;
@@ -281,7 +287,7 @@ def render_shell(
     display: inline-block;
     background: #F2B318;
     color: #2E2216;
-    padding: 0 12px 2px 12px;
+    padding: 1px 12px 3px 12px;
     border: 3px solid #2E2216;
     box-shadow: 4px 4px 0 #2E2216;
     line-height: 1.02;
@@ -290,7 +296,7 @@ def render_shell(
     display: inline-block;
     background: #2D6914;
     color: #FFFBF0;
-    padding: 0 12px 2px 12px;
+    padding: 1px 12px 3px 12px;
     border: 3px solid #2E2216;
     box-shadow: 4px 4px 0 #2E2216;
     line-height: 1.02;
@@ -342,7 +348,7 @@ def render_shell(
     height: 14px;
   }}
   .source-label {{
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 600;
     color: #F2EAD3;
     white-space: nowrap;
@@ -350,23 +356,26 @@ def render_shell(
     text-overflow: ellipsis;
   }}
   .swipe-chip {{
-    font-family: 'Pixelify Sans', monospace;
-    font-weight: 700;
-    font-size: 21px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: 0.04em;
     background: #F2B318;
     color: #2E2216;
     border: 4px solid #2E2216;
     box-shadow: inset 2px 2px 0 #FFF1C2, 3px 3px 0 #231910;
-    padding: 8px 18px;
+    padding: 9px 18px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     line-height: 1;
     flex: none;
   }}
   .swipe-chip.swipe-cta {{
     background: #2D6914;
     color: #FFFBF0;
+    letter-spacing: 0.02em;
+    text-transform: none;
     box-shadow: inset 2px 2px 0 #6DBA3A, 3px 3px 0 #231910;
   }}
 </style>
@@ -382,8 +391,8 @@ def render_shell(
         </div>
       </div>
       <div class="masthead-right">
-        <div class="cat-badge">{pxnum(esc(category))}</div>
-        <div class="count-badge">{pxnum(f"{slide_num:02d}/{total_slides:02d}")}</div>
+        <div class="cat-badge">{esc(category)}</div>
+        <div class="count-badge">{slide_num:02d}/{total_slides:02d}</div>
       </div>
     </header>
     {grass_drip_bar()}

@@ -1,66 +1,57 @@
-"""4 Reusable EterShop Soft-Promote Final Slide Templates for @eterpedia.mc.
+"""5 Community-First Closing Slide Variants for @eterpedia.mc Carousel Engine.
 
-Each variant bridges community engagement (@eterpedia.mc question + save/share)
-smoothly into a relevant EterShop offering (etershop.eterverse.my.id) without feeling like a generic ad:
-
-1. cta-hosting         — Server Hosting & Setup Server Minecraft
-2. cta-topup           — Top Up Game, Diamond & PPOB Otomatis 24 Jam via QRIS
-3. cta-minecraft-shop  — Skin Custom, Addon, Realms & Kebutuhan Minecraft
-4. cta-community       — Community Hangout + All-in-One EterShop Chest Bridge
+Designed for organic growth & viewer trust (85% @eterpedia.mc community interaction + 15% calm EterShop co-branding):
+1. cta-pure            — 100% pure @eterpedia.mc community engagement & DM submission invite (zero promo)
+2. cta-community       — Community hangout + calm 'Bagian dari ekosistem EterShop' whisper note
+3. cta-hosting         — Community discussion + calm whisper note for mabar server hosting
+4. cta-topup           — Community discussion + calm whisper note for game top-up needs
+5. cta-minecraft-shop  — Community discussion + calm whisper note for custom skin/addon/Realms
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict
 from .sprites import pixel_icon
 from .styles import esc, pxnum
 
 CTA_PRESETS: Dict[str, Dict[str, Any]] = {
+    "cta-pure": {
+        "art": "cta/cta-community-art.jpg",
+        "kicker": "NGOBROL KOMUNITAS",
+        "whisper_title": "Punya temuan fakta unik atau build keren?",
+        "whisper_note": "Tag atau kirim lewat DM ke @eterpedia.mc biar karya atau info kamu diangkat di konten berikutnya.",
+        "show_etershop": False,
+        "tag": "KOMUNITAS ETERPEDIA",
+    },
     "cta-hosting": {
         "art": "cta/cta-hosting-art.jpg",
-        "tag": "SERVER & SETUP MINECRAFT",
-        "headline": "Mau mabar tanpa pusing urus lag?",
-        "sub": "Buka server bareng teman atau serahkan setup plugin ke tim EterShop.",
-        "perks": [
-            ("server", "Hosting Stabil"),
-            ("pickaxe", "Jasa Setup Server"),
-            ("qris", "QRIS / Bisa DP 50%"),
-        ],
-        "button": "Cek hosting Minecraft",
+        "kicker": "DISKUSI SERVER & MABAR",
+        "whisper_title": "Didukung oleh EterShop",
+        "whisper_note": "Tempat patungan server & setup mabar santai bareng teman.",
+        "show_etershop": True,
+        "tag": "EKOSISTEM ETERSHOP",
     },
     "cta-topup": {
         "art": "cta/cta-topup-art.jpg",
-        "tag": "TOP UP OTOMATIS 24 JAM",
-        "headline": "Butuh top up cepat buat mabar?",
-        "sub": "Diamond game, voucher, pulsa, token PLN & e-wallet langsung masuk hitungan detik.",
-        "perks": [
-            ("coin", "Harga Pelajar"),
-            ("qris", "Bayar Pakai QRIS"),
-            ("check", "Proses Otomatis"),
-        ],
-        "button": "Top up pakai QRIS",
+        "kicker": "DISKUSI UPDATE & GAME",
+        "whisper_title": "Didukung oleh EterShop",
+        "whisper_note": "Rumah komunitas & kebutuhan top up mabar praktis kapan saja.",
+        "show_etershop": True,
+        "tag": "EKOSISTEM ETERSHOP",
     },
     "cta-minecraft-shop": {
         "art": "cta/cta-shop-art.jpg",
-        "tag": "TOKO DIGITAL MINECRAFT",
-        "headline": "Pengen tampil beda pas mabar?",
-        "sub": "Pesan skin custom, addon, Realms, sampai website komunitas langsung di web.",
-        "perks": [
-            ("crown", "Skin & Addon Custom"),
-            ("chest", "Realms & Desain"),
-            ("chat", "Chat Admin + DP 50%"),
-        ],
-        "button": "Buka toko Minecraft",
+        "kicker": "OBROLAN PEMAIN MINECRAFT",
+        "whisper_title": "Didukung oleh EterShop",
+        "whisper_note": "Tempat cari skin custom, addon & kebutuhan mabar Minecraft.",
+        "show_etershop": True,
+        "tag": "EKOSISTEM ETERSHOP",
     },
     "cta-community": {
         "art": "cta/cta-community-art.jpg",
-        "tag": "DIDUKUNG OLEH ETERSHOP",
-        "headline": "Semua kebutuhan servermu, satu peti.",
-        "sub": "Dari hosting server Minecraft, jasa custom, sampai top up game otomatis via QRIS.",
-        "perks": [
-            ("server", "Hosting & Realms"),
-            ("crown", "Skin & Addon"),
-            ("qris", "Top Up QRIS 24 Jam"),
-        ],
-        "button": "Mampir ke EterShop",
+        "kicker": "RUANG KOMUNITAS",
+        "whisper_title": "Bagian dari ekosistem EterShop",
+        "whisper_note": "Komunitas info Minecraft & rumah kebutuhan mabar Indonesia.",
+        "show_etershop": True,
+        "tag": "EKOSISTEM ETERSHOP",
     },
 }
 
@@ -75,89 +66,103 @@ def render_cta_slide(
     preset = CTA_PRESETS[variant]
 
     prompt_hl = str(slide["prompt_headline"])
-    prompt_body = str(slide.get("prompt_body") or "Tulis di kolom komentar dan save postingan ini biar gampang dicari pas mabar!")
+    prompt_body = str(
+        slide.get("prompt_body")
+        or "Tulis pendapatmu di kolom komentar, dan save postingan ini biar gampang dibuka lagi pas mabar!"
+    )
+    whisper_note = str(slide.get("whisper_note") or slide.get("offer_sub") or preset["whisper_note"])
+    whisper_title = str(slide.get("whisper_title") or preset["whisper_title"])
 
-    offer_hl = str(slide.get("offer_headline") or preset["headline"])
-    offer_sub = str(slide.get("offer_sub") or preset["sub"])
-    button_label = str(slide.get("button_label") or preset["button"])
+    hlen = len(prompt_hl)
+    hsize = 52 if hlen <= 38 else (46 if hlen <= 52 else 42)
 
-    custom_perks: List[List[str]] | None = slide.get("perks")
-    perks = custom_perks if custom_perks else preset["perks"]
-
-    perk_chips = []
-    for ic, label in perks[:3]:
-        perk_chips.append(
-            '<div class="px-slot" style="flex:1;padding:12px 14px;display:flex;align-items:center;gap:10px">'
-            f'{pixel_icon(str(ic), 20, "#2D6914")}'
-            f'<span style="font-size:20px;font-weight:700;color:#2E2216;line-height:1.2">{esc(label)}</span>'
-            "</div>"
-        )
+    if preset["show_etershop"]:
+        bottom_strip = f"""
+    <!-- 15% Calm Editorial Whisper Co-Brand Note (Zero Hard-Sell) -->
+    <section class="px-slot" style="margin-top:22px;padding:18px 26px;background:#F7EFDC;border:3px solid #2E2216;
+                display:flex;align-items:center;justify-content:space-between;gap:20px">
+      <div style="display:flex;align-items:center;gap:16px;min-width:0">
+        <img src="{esc(etershop_logo_src)}" style="width:44px;height:44px;border:2px solid #2E2216;background:#191D36;flex:none;display:block" alt="EterShop">
+        <div style="min-width:0">
+          <div style="font-size:18px;font-weight:800;color:#2E2216;line-height:1.2">{esc(whisper_title)}</div>
+          <div style="font-size:18px;font-weight:600;color:#5E4A33;margin-top:3px;line-height:1.3">{esc(whisper_note)}</div>
+        </div>
+      </div>
+      <div class="font-mono" style="background:#EFE4CA;color:#4E3420;border:2px solid #2E2216;
+           padding:9px 16px;font-size:17px;line-height:1;flex:none">
+        etershop.eterverse.my.id
+      </div>
+    </section>
+    """
+    else:
+        bottom_strip = f"""
+    <!-- Pure @eterpedia.mc Community Contribution Note -->
+    <section class="px-slot" style="margin-top:22px;padding:18px 26px;background:#E8F5DF;border:3px solid #2E2216;
+                display:flex;align-items:center;gap:16px">
+      <div style="width:44px;height:44px;background:#2D6914;border:2px solid #2E2216;display:flex;align-items:center;justify-content:center;flex:none">
+        {pixel_icon("compass", 22, "#FFFBF0")}
+      </div>
+      <div style="min-width:0">
+        <div style="font-size:19px;font-weight:800;color:#2E2216;line-height:1.2">{esc(whisper_title)}</div>
+        <div style="font-size:18px;font-weight:600;color:#2D6914;margin-top:3px;line-height:1.3">{esc(whisper_note)}</div>
+      </div>
+    </section>
+    """
 
     return f"""
-    <!-- Top Community Discussion Card -->
-    <section class="px-card" style="padding:26px 34px">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px">
-        <div style="min-width:0">
-          <div class="font-pixel" style="font-size:42px;line-height:1.08;color:#2E2216">{pxnum(esc(prompt_hl))}</div>
-          <p style="font-size:24px;font-weight:600;line-height:1.38;color:#5E4A33;margin-top:10px">{esc(prompt_body)}</p>
-        </div>
-      </div>
-      <div style="display:flex;gap:12px;margin-top:18px">
-        <div class="px-slot" style="padding:9px 16px;display:inline-flex;align-items:center;gap:10px">
-          {pixel_icon("chat", 18, "#2D6914")}
-          <span class="font-pixel" style="font-size:19px;color:#2E2216">Komen di bawah</span>
-        </div>
-        <div class="px-slot" style="padding:9px 16px;display:inline-flex;align-items:center;gap:10px">
-          {pixel_icon("bookmark", 18, "#8A5A00")}
-          <span class="font-pixel" style="font-size:19px;color:#2E2216">Save buat mabar</span>
-        </div>
-        <div class="px-slot" style="padding:9px 16px;display:inline-flex;align-items:center;gap:10px">
-          {pixel_icon("heart", 18, "#B8322A")}
-          <span class="font-pixel" style="font-size:19px;color:#2E2216">Follow @eterpedia.mc</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bottom EterShop Soft-Promote Bridge Card -->
-    <section class="px-card" style="margin-top:24px;flex:1;display:flex;flex-direction:column;overflow:hidden">
-      <div style="flex:1 1 auto;min-height:295px;position:relative;border-bottom:5px solid #2E2216;background:#191D36;overflow:hidden">
+    <!-- 85% Primary @eterpedia.mc Community Hangout & Engagement Card -->
+    <section class="px-card" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+      <div style="flex:1 1 auto;min-height:460px;position:relative;border-bottom:5px solid #2E2216;background:#2E2216;overflow:hidden">
         <img src="{esc(cta_art_src)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block" alt="">
-        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(25,29,54,0.05) 0%,rgba(25,29,54,0.62) 100%)"></div>
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(46,34,22,0.12) 0%,rgba(46,34,22,0.02) 48%,rgba(46,34,22,0.58) 100%)"></div>
 
-        <!-- Official EterShop Brand Crest -->
-        <div style="position:absolute;left:24px;bottom:20px;background:#191D36;border:4px solid #2E2216;
-                    box-shadow:5px 5px 0 #2E2216;padding:10px 18px;display:flex;align-items:center;gap:14px">
-          <img src="{esc(etershop_logo_src)}" style="width:46px;height:46px;display:block;border:2px solid #00DCFE" alt="EterShop">
-          <div>
-            <div class="font-pixel" style="font-size:28px;line-height:1;color:#FFFBF0">
-              Eter<span style="color:#F2B318">Shop</span>
-            </div>
-            <div style="font-size:15px;font-weight:700;color:#00DCFE;margin-top:3px">{esc(preset["tag"])}</div>
-          </div>
+        <div style="position:absolute;left:24px;top:24px;background:rgba(46,34,22,0.92);color:#FFFBF0;
+                    border:3px solid #F2B318;box-shadow:4px 4px 0 rgba(0,0,0,0.4);padding:9px 16px;
+                    display:flex;align-items:center;gap:10px">
+          {pixel_icon("chat", 18, "#F2B318")}
+          <span class="font-ui-badge" style="font-size:16px;line-height:1">{esc(preset["kicker"])}</span>
         </div>
       </div>
 
-      <div style="padding:24px 32px;display:flex;flex-direction:column;gap:14px;
-                  background:linear-gradient(180deg,#FFFBF0 0%,#F7EFDC 100%)">
+      <div style="flex:none;padding:34px 42px 32px 42px;display:flex;flex-direction:column;gap:24px;
+                  background:linear-gradient(180deg,#FFFBF0 0%,#FAF3E3 100%);position:relative">
+        <div style="position:absolute;left:0;right:0;top:0;height:8px;
+                    background:linear-gradient(90deg,#3F8A1F 0%,#3F8A1F 70%,#F2B318 70%,#F2B318 100%);
+                    border-bottom:3px solid #2E2216"></div>
+
         <div>
-          <div class="font-pixel" style="font-size:37px;line-height:1.1;color:#2E2216">{pxnum(esc(offer_hl))}</div>
-          <p style="font-size:23px;font-weight:600;line-height:1.38;color:#5E4A33;margin-top:8px">{esc(offer_sub)}</p>
+          <h2 class="font-pixel" style="font-size:{hsize}px;line-height:1.1;color:#2E2216;margin-top:6px">{pxnum(esc(prompt_hl))}</h2>
+          <p style="font-size:26px;font-weight:600;line-height:1.44;color:#5E4A33;margin-top:16px">{esc(prompt_body)}</p>
         </div>
 
-        <div style="display:flex;gap:12px;margin-top:12px">
-          {"".join(perk_chips)}
-        </div>
-
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px">
-          <div class="font-pixel" style="background:#F2B318;color:#2E2216;border:4px solid #2E2216;
-               box-shadow:inset 3px 3px 0 #FFF1C2, 5px 5px 0 #2E2216;padding:14px 26px;font-size:26px;line-height:1">
-            {pxnum(esc(button_label))}
+        <div style="display:flex;gap:16px;align-items:stretch">
+          <div class="px-slot" style="flex:1;padding:18px 18px;display:flex;flex-direction:column;gap:8px;background:#FFFBF0">
+            <div style="display:flex;align-items:center;gap:10px">
+              {pixel_icon("chat", 20, "#2D6914")}
+              <span style="font-size:21px;font-weight:800;color:#2E2216">Komentar</span>
+            </div>
+            <span style="font-size:17px;font-weight:600;color:#5E4A33;line-height:1.3">Cerita pengalamanmu</span>
           </div>
-          <div class="font-mono" style="background:#2E2216;color:#FFF1C2;border:4px solid #2E2216;
-               padding:14px 22px;font-size:22px;line-height:1">
-            etershop.eterverse.my.id
+
+          <div class="px-slot" style="flex:1;padding:18px 18px;display:flex;flex-direction:column;gap:8px;background:#FFFBF0">
+            <div style="display:flex;align-items:center;gap:10px">
+              {pixel_icon("bookmark", 20, "#8A5A00")}
+              <span style="font-size:21px;font-weight:800;color:#2E2216">Save Dulu</span>
+            </div>
+            <span style="font-size:17px;font-weight:600;color:#5E4A33;line-height:1.3">Biar gampang dicari</span>
+          </div>
+
+          <div style="flex:1.25;padding:18px 20px;background:#2D6914;border:3px solid #2E2216;
+                      box-shadow:inset 3px 3px 0 #6DBA3A, 4px 4px 0 #2E2216;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:10px">
+              {pixel_icon("heart", 20, "#F2B318")}
+              <span style="font-size:21px;font-weight:800;color:#FFFBF0">Follow @eterpedia.mc</span>
+            </div>
+            <span style="font-size:17px;font-weight:600;color:#E8F5DF;line-height:1.3">Info &amp; fakta seru tiap hari</span>
           </div>
         </div>
       </div>
     </section>
+
+    {bottom_strip}
     """

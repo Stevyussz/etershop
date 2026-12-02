@@ -47,4 +47,4 @@ next-env.d.ts
 # python & local archive backup
 __pycache__/
 *.pyc
-etershop-template-pack.zip
+etershop-template-pack*.zip

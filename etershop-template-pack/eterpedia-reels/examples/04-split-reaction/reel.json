@@ -9,15 +9,13 @@
   "creator_handle": "Baww",
   "creator_platform": "YouTube",
   "credit": "Klip Atas: YouTube / Baww",
-  "bridge_text": "Top up game & kebutuhan server QRIS 24 jam",
   "preview_images": [
     "borobudur-megabuild.jpg",
     "cta/cta-community-art.jpg"
   ],
   "video": "../_demo_clips/borobudur-source-16x9.mp4",
   "reaction_video": "../_demo_clips/reaction-cam-demo.mp4",
-  "outro": true,
-  "outro_variant": "cta-topup",
+  "outro": false,
   "caption": [
     "Ada orang Indonesia yang berhasil bikin Candi Borobudur semegah ini di Minecraft!",
     "",
@@ -26,13 +24,13 @@
     "- Menghabiskan lebih dari 200.000 blok",
     "- Sampai dikasih apresiasi tiket masuk gratis seumur hidup oleh pihak Borobudur Park!",
     "",
-    "Kalian pernah bikin megabuild paling gede apa di server? Cerita di komen!",
+    "Kalian pernah bikin megabuild paling gede apa di server? Cerita di komen & follow @eterpedia.mc!",
     "",
     "Credit / Sumber Video: Baww (YouTube)",
     "DM @eterpedia.mc jika ingin pembaruan credit atau permintaan penurunan konten.",
     "",
-    "P.S. Pengen bangun megabuild bareng temen tanpa takut lag? Cek hosting server & top up QRIS di etershop.eterverse.my.id",
+    "Didukung komunitas oleh EterShop (etershop.eterverse.my.id)",
     "",
-    "#MinecraftIndonesia #CandiBorobudur #MinecraftBuild #GamerIndonesia #Eterpedia #EterShop"
+    "#MinecraftIndonesia #CandiBorobudur #MinecraftBuild #GamerIndonesia #Eterpedia"
   ]
 }

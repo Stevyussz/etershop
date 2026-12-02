@@ -40,26 +40,38 @@ Pilih kombinasi layout isi yang **bervariasi** (minimal 2-3 jenis berbeda dalam 
 - `steps`: `{ "layout": "steps", "tag": "URUTAN CARA", "image": "...", "title": "...", "keyword": "...", "steps": [{ "label": "Pasang plugin", "code": "/chunky" }, ...], "takeaway": "...", "source": "..." }`
 - `patch-table`: `{ "layout": "patch-table", "tag": "RINGKASAN DATA", "image": "...", "title": "...", "keyword": "...", "columns": ["Nama", "Efek"], "rows": [{ "cells": ["jeb_", "Domba warna-warni"], "highlight": false }, { "cells": ["Johnny", "Vindicator agresif"], "highlight": true }], "note": "...", "source": "..." }`
 
-#### Pilihan Slide Terakhir (`slides[-1]`, Wajib Kontekstual!):
+#### Pilihan Slide Terakhir (`slides[-1]`, Community-First 85% + Whisper Note 15%):
+- `cta-pure` -> 100% murni interaksi komunitas `@eterpedia.mc` & ajakan kirim ide/build lewat DM (tanpa co-brand).
+- `cta-community` -> Topik nostalgia, teori lore, debat santai komunitas + *Whisper Note* ekosistem EterShop.
 - `cta-hosting` -> Topik server, optimasi lag, modpack, plugin, seed mabar.
-- `cta-topup` -> Topik fakta umum gamer, berita industri game, lintas game.
-- `cta-minecraft-shop` -> Topik update fitur baru, mob, skin, addon, Realms, estetika bangunan.
-- `cta-community` -> Topik nostalgia, teori lore, debat santai komunitas.
+- `cta-topup` -> Topik fakta umum gamer, update besar, berita game.
+- `cta-minecraft-shop` -> Topik mob, skin, addon, Realms, estetika bangunan.
 
-Contoh struktur `slides[-1]`:
+Contoh struktur `slides[-1]` (cukup isi pertanyaan diskusi komunitas; *Whisper Note* di bawah otomatis tampil halus tanpa bahasa jualan):
 ```json
 {
   "layout": "cta-hosting",
-  "prompt_headline": "SERVER MABAR KAMU SERING NGELAG?",
-  "prompt_body": "Cerita di komentar kendala server yang paling sering bikin kesel pas mabar!",
-  "offer_headline": "Mau Terima Beres Server Stabil?",
-  "offer_sub": "Pakai hosting Minecraft atau jasa setup server EterShop, bayar gampang pakai QRIS.",
-  "button_label": "Cek Hosting Minecraft"
+  "prompt_headline": "Server mabar kamu sering ngelag karena apa?",
+  "prompt_body": "Cerita di komentar kendala server kamu, dan save postingan ini buat panduan setup!"
 }
 ```
 
 #### Ikon Pixel 12x12 yang Tersedia (`icon` / `tip_icon` / `kicker_icon`):
-`book`, `sword`, `pickaxe`, `chest`, `flame`, `snowflake`, `potion`, `shield`, `server`, `qris`, `coin`, `crown`, `check`, `cross`, `compass`, `bookmark`, `chat`, `heart`.
+`book`, `sword`, `pickaxe`, `chest`, `flame`, `snowflake`, `potion`, `shield`, `server`, `qris`, `coin`, `crown`, `check`, `cross`, `compass`, `bookmark`, `chat`, `heart`, `star`, `star_empty`, `download`, `puzzle`.
+
+---
+
+## Seri Rutin Mingguan: `ModPedia` (Sabtu 19:00 WIB)
+
+Gunakan `"series": "modpedia"` dan `"category": "REVIEW"` pada `post.json` (lihat contoh lengkap di `examples/04-modpedia-sodium/post.json`):
+- **Aturan Sumber**: Wajib mod **gratis** dari **Modrinth / CurseForge**, memakai **screenshot asli dari galeri halaman mod** (dilarang gambar AI), mencantumkan kredit pembuat (`author`), versi mod, dan tanggal pengecekan.
+- **Urutan 6 Slide Terkunci**:
+  1. `cover` (`kicker: "MODPEDIA #XX • SABTU MALAM"`, `edition: "JAVA ONLY" | "BEDROCK" | "JAVA & BEDROCK"`, `downloads`, `author`, `mod_icon`)
+  2. `spotlight` (fungsi utama mod dalam 2-3 kalimat)
+  3. `checklist` (3 keunggulan utama + screenshot asli)
+  4. `steps` (4 langkah cara pasang: `Loader -> Download -> Folder mods -> Main`)
+  5. `big-stat` (`final_score` + 2 statistik + 5 baris `rubric` tetap skor `1..5`: `Fungsi`, `Visual`, `Performa`, `Gampang dipasang`, `Worth it buat mabar` + `meta_note` versi & tanggal cek)
+  6. `cta-hosting` / `cta-pure` (ajakan request mod minggu depan di komentar + save)
 
 #### Batas Karakter & Aturan Copywriting:
 - `cover.headline`: maks **78 karakter**; `cover.subtitle`: maks **95 karakter**.

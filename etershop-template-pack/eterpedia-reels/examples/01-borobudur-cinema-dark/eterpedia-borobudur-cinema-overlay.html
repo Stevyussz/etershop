@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Press+Start+2P&family=Pixelify+Sans:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Press+Start+2P&family=Pixelify+Sans:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
@@ -21,12 +21,18 @@
     height: 1920px;
     position: relative;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 35%, #2D2217 0%, #1B140E 70%, #120D09 100%);
+    background: radial-gradient(circle at 50% 42%, #2F2418 0%, #1B140E 72%, #120D09 100%);
   }
   .font-pixel {
     font-family: 'Pixelify Sans', monospace;
     font-weight: 700;
     letter-spacing: 0.01em;
+  }
+  .font-ui-badge {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
   .font-mono {
     font-family: 'JetBrains Mono', monospace;
@@ -44,7 +50,7 @@
     border: 5px solid #2E2216;
     box-shadow:
       inset 4px 4px 0 #FFFFFF,
-      inset -4px -4px 0 #E6DABD,
+      inset -4px -4px 0 #EFE4CA,
       8px 8px 0 #2E2216;
     position: relative;
   }
@@ -57,7 +63,7 @@
     display: inline-block;
     background: #F2B318;
     color: #2E2216;
-    padding: 0 10px 2px 10px;
+    padding: 1px 10px 3px 10px;
     border: 3px solid #2E2216;
     box-shadow: 3px 3px 0 #2E2216;
     line-height: 1.04;
@@ -66,7 +72,7 @@
     display: inline-block;
     background: #2D6914;
     color: #FFFBF0;
-    padding: 0 10px 2px 10px;
+    padding: 1px 10px 3px 10px;
     border: 3px solid #2E2216;
     box-shadow: 3px 3px 0 #2E2216;
     line-height: 1.04;
@@ -76,58 +82,49 @@
 <body>
 
   <div class="reel" style="box-shadow:inset 0 0 0 6px #2E2216">
-    <!-- Top Brand & Hook Card (y = 236..576px) -->
-    <div style="position:absolute;left:48px;right:48px;top:236px;z-index:20">
+    <!-- Top Brand & Hook Card (y = 248..592px) -->
+    <div style="position:absolute;left:42px;right:42px;top:248px;z-index:20">
       
     <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
       <div style="display:flex;align-items:center;gap:14px">
         <img src="../../../eterpedia-carousel/assets/brand/eterpedia-emblem.png" style="width:52px;height:52px;background:#FFFBF0;border:4px solid #2E2216;box-shadow:4px 4px 0 #2E2216;object-fit:cover;display:block" alt="">
-        <div class="font-pixel" style="font-size:30px;color:#FFFBF0;text-shadow:3px 3px 0 #0E0A07;line-height:1">@eterpedia.mc</div>
-        <div class="font-pixel" style="background:#F2B318;color:#2E2216;border:4px solid #2E2216;box-shadow:inset 2px 2px 0 #FFF1C2, 4px 4px 0 #2E2216;padding:7px 14px;font-size:19px;line-height:1">BUILD LOKAL</div>
+        <div class="font-pixel" style="font-size:31px;color:#FFFBF0;text-shadow:3px 3px 0 #0E0A07;line-height:1">@eterpedia.mc</div>
+        <div class="font-ui-badge" style="background:#F2B318;color:#2E2216;border:3px solid #2E2216;box-shadow:inset 2px 2px 0 #FFF1C2, 4px 4px 0 #2E2216;padding:7px 14px;font-size:16px;line-height:1">BUILD LOKAL</div>
       </div>
-      <div class="font-pixel" style="background:#2D6914;color:#FFFBF0;border:4px solid #2E2216;box-shadow:inset 2px 2px 0 #6DBA3A, 4px 4px 0 #2E2216;padding:8px 16px;font-size:20px;line-height:1">HARDCORE <span class="num">100</span> JAM</div>
+      <div class="font-ui-badge" style="background:#2D6914;color:#FFFBF0;border:3px solid #2E2216;box-shadow:inset 2px 2px 0 #6DBA3A, 4px 4px 0 #2E2216;padding:8px 16px;font-size:16px;line-height:1">HARDCORE 100 JAM</div>
     </div>
     
 
-      <div class="px-card" style="margin-top:16px;padding:24px 30px">
-        <div style="position:absolute;left:0;right:0;top:0;height:9px;background:linear-gradient(90deg,#3F8A1F 0%,#3F8A1F 68%,#F2B318 68%,#F2B318 100%);border-bottom:4px solid #2E2216"></div>
-        <h1 class="font-pixel" style="font-size:43px;line-height:1.08;color:#2E2216;margin-top:6px">
+      <div class="px-card" style="margin-top:18px;padding:26px 32px">
+        <div style="position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,#3F8A1F 0%,#3F8A1F 68%,#F2B318 68%,#F2B318 100%);border-bottom:3px solid #2E2216"></div>
+        <h1 class="font-pixel" style="font-size:43px;line-height:1.1;color:#2E2216;margin-top:6px">
           Ada orang Indonesia yang berhasil bikin <span class="kw-gold">Candi Borobudur</span> semegah ini!
         </h1>
-        <p style="font-size:24px;font-weight:700;color:#5E4A33;margin-top:12px;line-height:1.34">Dibangun sendirian di mode Hardcore sampai dapat tiket gratis seumur hidup.</p>
+        <p style="font-size:24px;font-weight:700;color:#5E4A33;margin-top:12px;line-height:1.36">Dibangun sendirian di mode Hardcore sampai dapat tiket gratis seumur hidup.</p>
       </div>
     </div>
 
-    <!-- Center 16:9 Landscape Video Frame (48, 596, 984, 554 -> inner cutout 54, 602, 972, 542) -->
-    <div style="position:absolute;left:48px;top:596px;width:984px;height:554px;border:6px solid #2E2216;
+    <!-- Spacious Center 16:9 Landscape Video Frame (42, 616, 996, 564 -> inner cutout 48, 622, 984, 552) -->
+    <div style="position:absolute;left:42px;top:616px;width:996px;height:564px;border:6px solid #2E2216;
                 box-shadow:10px 10px 0 #2E2216;background:#000;overflow:hidden;z-index:10">
       
     </div>
 
-    <!-- Bottom Info, Creator Credit & Soft-EterShop Bridge (y = 1174..1468px, right: 140px clears IG icons!) -->
-    <div style="position:absolute;left:48px;right:140px;top:1174px;display:flex;flex-direction:column;gap:14px;z-index:20">
-      <div class="px-card" style="padding:16px 22px;box-shadow:6px 6px 0 #2E2216">
-        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px"><div class="px-slot" style="padding:7px 14px;display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M2 0h8v1h-8zM1 1h10v1h-10zM0 2h2v1h-2zM5 2h2v1h-2zM10 2h2v1h-2zM0 3h1v1h-1zM5 3h2v1h-2zM11 3h1v1h-1zM5 4h2v1h-2zM5 5h2v1h-2zM5 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2zM5 9h2v1h-2zM5 10h2v1h-2z"/></svg><span style="font-size:19px;font-weight:800;color:#2E2216">100 Jam Kerja</span></div><div class="px-slot" style="padding:7px 14px;display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M5 0h2v1h-2zM4 1h4v1h-4zM4 2h4v1h-4zM3 3h6v1h-6zM2 4h8v1h-8zM2 5h3v1h-3zM7 5h3v1h-3zM1 6h4v1h-4zM7 6h4v1h-4zM1 7h4v1h-4zM7 7h4v1h-4zM2 8h8v1h-8zM3 9h6v1h-6zM4 10h4v1h-4z"/></svg><span style="font-size:19px;font-weight:800;color:#2E2216">200.000+ Blok</span></div><div class="px-slot" style="padding:7px 14px;display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M2 0h8v1h-8zM1 1h10v1h-10zM0 2h2v1h-2zM5 2h2v1h-2zM10 2h2v1h-2zM0 3h1v1h-1zM5 3h2v1h-2zM11 3h1v1h-1zM5 4h2v1h-2zM5 5h2v1h-2zM5 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2zM5 9h2v1h-2zM5 10h2v1h-2z"/></svg><span style="font-size:19px;font-weight:800;color:#2E2216">Lifetime Pass</span></div></div>
-        <div style="display:flex;align-items:center;gap:10px">
-          <svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" fill="#8A5A00" style="display:block;flex:none" aria-hidden="true"><path d="M0 1h1v1h-1zM5 1h2v1h-2zM11 1h1v1h-1zM0 2h2v1h-2zM4 2h4v1h-4zM10 2h2v1h-2zM0 3h3v1h-3zM4 3h4v1h-4zM9 3h3v1h-3zM0 4h12v1h-12zM0 5h12v1h-12zM0 6h2v1h-2zM3 6h2v1h-2zM7 6h2v1h-2zM10 6h2v1h-2zM0 7h12v1h-12zM1 8h10v1h-10z"/></svg>
-          <span style="font-size:21px;font-weight:800;color:#2E2216">Sumber Video: YouTube / Baww</span>
+    <!-- Single Clean Bottom Fact & Attribution Card (y = 1208..1360px, right: 144px clears IG buttons!) -->
+    <div style="position:absolute;left:42px;right:144px;top:1208px;z-index:20">
+      <div class="px-card" style="padding:18px 24px;box-shadow:6px 6px 0 #2E2216">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;padding-bottom:14px;margin-bottom:14px;border-bottom:2px dashed #D8C7A4"><div class="px-slot" style="padding:7px 14px;display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M2 0h8v1h-8zM1 1h10v1h-10zM0 2h2v1h-2zM5 2h2v1h-2zM10 2h2v1h-2zM0 3h1v1h-1zM5 3h2v1h-2zM11 3h1v1h-1zM5 4h2v1h-2zM5 5h2v1h-2zM5 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2zM5 9h2v1h-2zM5 10h2v1h-2z"/></svg><span style="font-size:18px;font-weight:800;color:#2E2216">100 Jam Kerja</span></div><div class="px-slot" style="padding:7px 14px;display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M5 0h2v1h-2zM4 1h4v1h-4zM4 2h4v1h-4zM3 3h6v1h-6zM2 4h8v1h-8zM2 5h3v1h-3zM7 5h3v1h-3zM1 6h4v1h-4zM7 6h4v1h-4zM1 7h4v1h-4zM7 7h4v1h-4zM2 8h8v1h-8zM3 9h6v1h-6zM4 10h4v1h-4z"/></svg><span style="font-size:18px;font-weight:800;color:#2E2216">200.000+ Blok</span></div><div class="px-slot" style="padding:7px 14px;display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M2 0h8v1h-8zM1 1h10v1h-10zM0 2h2v1h-2zM5 2h2v1h-2zM10 2h2v1h-2zM0 3h1v1h-1zM5 3h2v1h-2zM11 3h1v1h-1zM5 4h2v1h-2zM5 5h2v1h-2zM5 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2zM5 9h2v1h-2zM5 10h2v1h-2z"/></svg><span style="font-size:18px;font-weight:800;color:#2E2216">Lifetime Pass</span></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0">
+            <svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" fill="#8A5A00" style="display:block;flex:none" aria-hidden="true"><path d="M0 1h1v1h-1zM5 1h2v1h-2zM11 1h1v1h-1zM0 2h2v1h-2zM4 2h4v1h-4zM10 2h2v1h-2zM0 3h3v1h-3zM4 3h4v1h-4zM9 3h3v1h-3zM0 4h12v1h-12zM0 5h12v1h-12zM0 6h2v1h-2zM3 6h2v1h-2zM7 6h2v1h-2zM10 6h2v1h-2zM0 7h12v1h-12zM1 8h10v1h-10z"/></svg>
+            <span style="font-size:20px;font-weight:800;color:#2E2216;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sumber Video: YouTube / Baww</span>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:8px;background:#E8F5DF;border:2px solid #2E2216;padding:6px 12px;flex:none">
+            <svg viewBox="0 0 12 12" width="15" height="15" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M2 0h8v1h-8zM2 1h8v1h-8zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM2 4h8v1h-8zM2 5h8v1h-8zM2 6h8v1h-8zM2 7h8v1h-8zM2 8h3v1h-3zM7 8h3v1h-3zM2 9h2v1h-2zM8 9h2v1h-2zM2 10h1v1h-1zM9 10h1v1h-1z"/></svg>
+            <span style="font-size:16px;font-weight:800;color:#2D6914">Save &amp; Share</span>
+          </div>
         </div>
       </div>
-
-      
-    <div style="background:#191D36;border:4px solid #2E2216;box-shadow:6px 6px 0 #2E2216;
-                padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px">
-      <div style="display:flex;align-items:center;gap:12px;min-width:0">
-        <img src="../../../eterpedia-carousel/assets/brand/etershop-logo.png" style="width:42px;height:42px;border:2px solid #00DCFE;flex:none;display:block" alt="EterShop">
-        <div style="min-width:0">
-          <div style="font-size:19px;font-weight:700;color:#FFFBF0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Mau bangun megabuild bareng teman tanpa lag?</div>
-          <div class="font-mono" style="font-size:18px;color:#F2B318;margin-top:2px">etershop.eterverse.my.id</div>
-        </div>
-      </div>
-      <div class="font-pixel" style="background:#F2B318;color:#2E2216;border:3px solid #2E2216;
-           padding:7px 12px;font-size:17px;line-height:1;flex:none">CEK WEB</div>
-    </div>
-    
     </div>
   </div>
 </body></html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Press+Start+2P&family=Pixelify+Sans:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Press+Start+2P&family=Pixelify+Sans:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
@@ -22,8 +22,8 @@
     position: relative;
     overflow: hidden;
     background:
-      radial-gradient(circle at 12% 18%, rgba(255, 251, 240, 0.85) 0%, rgba(255, 251, 240, 0) 48%),
-      radial-gradient(circle at 88% 82%, rgba(230, 218, 189, 0.7) 0%, rgba(230, 218, 189, 0) 52%),
+      radial-gradient(circle at 12% 18%, rgba(255, 251, 240, 0.88) 0%, rgba(255, 251, 240, 0) 48%),
+      radial-gradient(circle at 88% 82%, rgba(230, 218, 189, 0.72) 0%, rgba(230, 218, 189, 0) 52%),
       #F2EAD3;
     box-shadow: inset 0 0 0 6px #2E2216;
   }
@@ -31,6 +31,12 @@
     font-family: 'Pixelify Sans', monospace;
     font-weight: 700;
     letter-spacing: 0.01em;
+  }
+  .font-ui-badge {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
   .num {
     font-family: 'Press Start 2P', monospace;
@@ -79,7 +85,7 @@
   .brand-handle {
     font-family: 'Pixelify Sans', monospace;
     font-weight: 700;
-    font-size: 30px;
+    font-size: 31px;
     color: #FFFBF0;
     text-shadow: 3px 3px 0 #1B420B;
     line-height: 1;
@@ -97,20 +103,21 @@
     gap: 12px;
   }
   .cat-badge {
-    font-family: 'Pixelify Sans', monospace;
-    font-weight: 700;
-    font-size: 21px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.05em;
     background: #F2B318;
     color: #2E2216;
     border: 4px solid #2E2216;
     box-shadow: inset 3px 3px 0 #FFF1C2, 3px 3px 0 #1B420B;
-    padding: 7px 16px;
+    padding: 8px 16px;
     line-height: 1;
   }
   .count-badge {
-    font-family: 'Pixelify Sans', monospace;
-    font-weight: 700;
-    font-size: 21px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: 19px;
     background: #4E3420;
     color: #FFFBF0;
     border: 4px solid #2E2216;
@@ -124,7 +131,7 @@
     position: absolute;
     left: 56px;
     right: 56px;
-    top: 122px;
+    top: 124px;
     bottom: 102px;
     display: flex;
     flex-direction: column;
@@ -137,21 +144,21 @@
     border: 5px solid #2E2216;
     box-shadow:
       inset 4px 4px 0 #FFFFFF,
-      inset -4px -4px 0 #E6DABD,
-      10px 10px 0 #2E2216;
+      inset -4px -4px 0 #EFE4CA,
+      8px 8px 0 #2E2216;
     position: relative;
   }
   .px-slot {
     background: #F7EFDC;
-    border: 4px solid #2E2216;
+    border: 3px solid #2E2216;
     box-shadow:
-      inset 3px 3px 0 #E6DABD,
-      inset -3px -3px 0 #FFFBF0;
+      inset 3px 3px 0 #FFFFFF,
+      inset -2px -2px 0 #E6DABD;
   }
   .px-hero-frame {
     width: 100%;
     border: 5px solid #2E2216;
-    box-shadow: 10px 10px 0 #2E2216;
+    box-shadow: 8px 8px 0 #2E2216;
     position: relative;
     overflow: hidden;
     background: #2E2216;
@@ -171,7 +178,7 @@
     display: inline-block;
     background: #F2B318;
     color: #2E2216;
-    padding: 0 12px 2px 12px;
+    padding: 1px 12px 3px 12px;
     border: 3px solid #2E2216;
     box-shadow: 4px 4px 0 #2E2216;
     line-height: 1.02;
@@ -180,7 +187,7 @@
     display: inline-block;
     background: #2D6914;
     color: #FFFBF0;
-    padding: 0 12px 2px 12px;
+    padding: 1px 12px 3px 12px;
     border: 3px solid #2E2216;
     box-shadow: 4px 4px 0 #2E2216;
     line-height: 1.02;
@@ -232,7 +239,7 @@
     height: 14px;
   }
   .source-label {
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 600;
     color: #F2EAD3;
     white-space: nowrap;
@@ -240,23 +247,26 @@
     text-overflow: ellipsis;
   }
   .swipe-chip {
-    font-family: 'Pixelify Sans', monospace;
-    font-weight: 700;
-    font-size: 21px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: 0.04em;
     background: #F2B318;
     color: #2E2216;
     border: 4px solid #2E2216;
     box-shadow: inset 2px 2px 0 #FFF1C2, 3px 3px 0 #231910;
-    padding: 8px 18px;
+    padding: 9px 18px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     line-height: 1;
     flex: none;
   }
   .swipe-chip.swipe-cta {
     background: #2D6914;
     color: #FFFBF0;
+    letter-spacing: 0.02em;
+    text-transform: none;
     box-shadow: inset 2px 2px 0 #6DBA3A, 3px 3px 0 #231910;
   }
 </style>
@@ -273,88 +283,93 @@
       </div>
       <div class="masthead-right">
         <div class="cat-badge">UPDATE</div>
-        <div class="count-badge"><span class="num">06</span>/<span class="num">06</span></div>
+        <div class="count-badge">06/06</div>
       </div>
     </header>
     <div style="position:absolute;left:0;right:0;top:86px;height:24px;z-index:20;pointer-events:none"><div style="position:absolute;left:0px;top:0;width:30px;height:14px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:30px;top:0;width:30px;height:8px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:60px;top:0;width:30px;height:18px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:90px;top:0;width:30px;height:6px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:120px;top:0;width:30px;height:12px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:150px;top:0;width:30px;height:20px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:180px;top:0;width:30px;height:8px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:210px;top:0;width:30px;height:14px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:240px;top:0;width:30px;height:6px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:270px;top:0;width:30px;height:16px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:300px;top:0;width:30px;height:10px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:330px;top:0;width:30px;height:22px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:360px;top:0;width:30px;height:8px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:390px;top:0;width:30px;height:14px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:420px;top:0;width:30px;height:6px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:450px;top:0;width:30px;height:18px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:480px;top:0;width:30px;height:10px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:510px;top:0;width:30px;height:14px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:540px;top:0;width:30px;height:20px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:570px;top:0;width:30px;height:8px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:600px;top:0;width:30px;height:12px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:630px;top:0;width:30px;height:6px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:660px;top:0;width:30px;height:16px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:690px;top:0;width:30px;height:10px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:720px;top:0;width:30px;height:18px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:750px;top:0;width:30px;height:8px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:780px;top:0;width:30px;height:14px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:810px;top:0;width:30px;height:6px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:840px;top:0;width:30px;height:20px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:870px;top:0;width:30px;height:10px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:900px;top:0;width:30px;height:14px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:930px;top:0;width:30px;height:8px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:960px;top:0;width:30px;height:16px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:990px;top:0;width:30px;height:6px;background:#2D6914;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:1020px;top:0;width:30px;height:12px;background:#3F8A1F;border-bottom:4px solid #2E2216"></div><div style="position:absolute;left:1050px;top:0;width:30px;height:18px;background:#2D6914;border-bottom:4px solid #2E2216"></div></div>
 
     <main class="workspace">
       
-    <!-- Top Community Discussion Card -->
-    <section class="px-card" style="padding:26px 34px">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px">
-        <div style="min-width:0">
-          <div class="font-pixel" style="font-size:42px;line-height:1.08;color:#2E2216">Udah coba snapshot-nya?</div>
-          <p style="font-size:24px;font-weight:600;line-height:1.38;color:#5E4A33;margin-top:10px">Cerita di komentar, save biar nggak lupa pas rilis resmi.</p>
-        </div>
-      </div>
-      <div style="display:flex;gap:12px;margin-top:18px">
-        <div class="px-slot" style="padding:9px 16px;display:inline-flex;align-items:center;gap:10px">
-          <svg viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M1 0h10v1h-10zM0 1h12v1h-12zM0 2h2v1h-2zM10 2h2v1h-2zM0 3h2v1h-2zM3 3h6v1h-6zM10 3h2v1h-2zM0 4h2v1h-2zM10 4h2v1h-2zM0 5h2v1h-2zM3 5h4v1h-4zM10 5h2v1h-2zM0 6h2v1h-2zM10 6h2v1h-2zM0 7h12v1h-12zM1 8h7v1h-7zM3 9h4v1h-4zM3 10h2v1h-2z"/></svg>
-          <span class="font-pixel" style="font-size:19px;color:#2E2216">Komen di bawah</span>
-        </div>
-        <div class="px-slot" style="padding:9px 16px;display:inline-flex;align-items:center;gap:10px">
-          <svg viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges" fill="#8A5A00" style="display:block;flex:none" aria-hidden="true"><path d="M2 0h8v1h-8zM2 1h8v1h-8zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM2 4h8v1h-8zM2 5h8v1h-8zM2 6h8v1h-8zM2 7h8v1h-8zM2 8h3v1h-3zM7 8h3v1h-3zM2 9h2v1h-2zM8 9h2v1h-2zM2 10h1v1h-1zM9 10h1v1h-1z"/></svg>
-          <span class="font-pixel" style="font-size:19px;color:#2E2216">Save buat mabar</span>
-        </div>
-        <div class="px-slot" style="padding:9px 16px;display:inline-flex;align-items:center;gap:10px">
-          <svg viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges" fill="#B8322A" style="display:block;flex:none" aria-hidden="true"><path d="M2 1h2v1h-2zM8 1h2v1h-2zM1 2h4v1h-4zM7 2h4v1h-4zM0 3h12v1h-12zM0 4h12v1h-12zM0 5h12v1h-12zM1 6h10v1h-10zM2 7h8v1h-8zM3 8h6v1h-6zM4 9h4v1h-4zM5 10h2v1h-2z"/></svg>
-          <span class="font-pixel" style="font-size:19px;color:#2E2216">Follow @eterpedia.mc</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bottom EterShop Soft-Promote Bridge Card -->
-    <section class="px-card" style="margin-top:24px;flex:1;display:flex;flex-direction:column;overflow:hidden">
-      <div style="flex:1 1 auto;min-height:295px;position:relative;border-bottom:5px solid #2E2216;background:#191D36;overflow:hidden">
+    <!-- 85% Primary @eterpedia.mc Community Hangout & Engagement Card -->
+    <section class="px-card" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+      <div style="flex:1 1 auto;min-height:460px;position:relative;border-bottom:5px solid #2E2216;background:#2E2216;overflow:hidden">
         <img src="../../assets/cta/cta-topup-art.jpg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block" alt="">
-        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(25,29,54,0.05) 0%,rgba(25,29,54,0.62) 100%)"></div>
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(46,34,22,0.12) 0%,rgba(46,34,22,0.02) 48%,rgba(46,34,22,0.58) 100%)"></div>
 
-        <!-- Official EterShop Brand Crest -->
-        <div style="position:absolute;left:24px;bottom:20px;background:#191D36;border:4px solid #2E2216;
-                    box-shadow:5px 5px 0 #2E2216;padding:10px 18px;display:flex;align-items:center;gap:14px">
-          <img src="../../assets/brand/etershop-logo.png" style="width:46px;height:46px;display:block;border:2px solid #00DCFE" alt="EterShop">
-          <div>
-            <div class="font-pixel" style="font-size:28px;line-height:1;color:#FFFBF0">
-              Eter<span style="color:#F2B318">Shop</span>
-            </div>
-            <div style="font-size:15px;font-weight:700;color:#00DCFE;margin-top:3px">TOP UP OTOMATIS 24 JAM</div>
-          </div>
+        <div style="position:absolute;left:24px;top:24px;background:rgba(46,34,22,0.92);color:#FFFBF0;
+                    border:3px solid #F2B318;box-shadow:4px 4px 0 rgba(0,0,0,0.4);padding:9px 16px;
+                    display:flex;align-items:center;gap:10px">
+          <svg viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges" fill="#F2B318" style="display:block;flex:none" aria-hidden="true"><path d="M1 0h10v1h-10zM0 1h12v1h-12zM0 2h2v1h-2zM10 2h2v1h-2zM0 3h2v1h-2zM3 3h6v1h-6zM10 3h2v1h-2zM0 4h2v1h-2zM10 4h2v1h-2zM0 5h2v1h-2zM3 5h4v1h-4zM10 5h2v1h-2zM0 6h2v1h-2zM10 6h2v1h-2zM0 7h12v1h-12zM1 8h7v1h-7zM3 9h4v1h-4zM3 10h2v1h-2z"/></svg>
+          <span class="font-ui-badge" style="font-size:16px;line-height:1">DISKUSI UPDATE &amp; GAME</span>
         </div>
       </div>
 
-      <div style="padding:24px 32px;display:flex;flex-direction:column;gap:14px;
-                  background:linear-gradient(180deg,#FFFBF0 0%,#F7EFDC 100%)">
+      <div style="flex:none;padding:34px 42px 32px 42px;display:flex;flex-direction:column;gap:24px;
+                  background:linear-gradient(180deg,#FFFBF0 0%,#FAF3E3 100%);position:relative">
+        <div style="position:absolute;left:0;right:0;top:0;height:8px;
+                    background:linear-gradient(90deg,#3F8A1F 0%,#3F8A1F 70%,#F2B318 70%,#F2B318 100%);
+                    border-bottom:3px solid #2E2216"></div>
+
         <div>
-          <div class="font-pixel" style="font-size:37px;line-height:1.1;color:#2E2216">Butuh top up cepat buat mabar?</div>
-          <p style="font-size:23px;font-weight:600;line-height:1.38;color:#5E4A33;margin-top:8px">Diamond game, voucher, pulsa, token PLN &amp; e-wallet langsung masuk hitungan detik.</p>
+          <h2 class="font-pixel" style="font-size:52px;line-height:1.1;color:#2E2216;margin-top:6px">Udah coba snapshot-nya?</h2>
+          <p style="font-size:26px;font-weight:600;line-height:1.44;color:#5E4A33;margin-top:16px">Cerita di komentar, save biar nggak lupa pas rilis resmi.</p>
         </div>
 
-        <div style="display:flex;gap:12px;margin-top:12px">
-          <div class="px-slot" style="flex:1;padding:12px 14px;display:flex;align-items:center;gap:10px"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M3 0h6v1h-6zM2 1h8v1h-8zM1 2h2v1h-2zM5 2h2v1h-2zM9 2h2v1h-2zM1 3h2v1h-2zM4 3h4v1h-4zM9 3h2v1h-2zM1 4h2v1h-2zM4 4h2v1h-2zM9 4h2v1h-2zM1 5h2v1h-2zM4 5h4v1h-4zM9 5h2v1h-2zM1 6h2v1h-2zM6 6h2v1h-2zM9 6h2v1h-2zM1 7h2v1h-2zM4 7h4v1h-4zM9 7h2v1h-2zM1 8h2v1h-2zM5 8h2v1h-2zM9 8h2v1h-2zM2 9h8v1h-8zM3 10h6v1h-6z"/></svg><span style="font-size:20px;font-weight:700;color:#2E2216;line-height:1.2">Harga Pelajar</span></div><div class="px-slot" style="flex:1;padding:12px 14px;display:flex;align-items:center;gap:10px"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M0 0h5v1h-5zM7 0h5v1h-5zM0 1h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM11 3h1v1h-1zM0 4h5v1h-5zM7 4h5v1h-5zM0 6h5v1h-5zM7 6h2v1h-2zM10 6h2v1h-2zM0 7h1v1h-1zM4 7h1v1h-1zM8 7h2v1h-2zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM7 8h2v1h-2zM10 8h2v1h-2zM0 9h1v1h-1zM4 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM0 10h5v1h-5zM7 10h3v1h-3z"/></svg><span style="font-size:20px;font-weight:700;color:#2E2216;line-height:1.2">Bayar Pakai QRIS</span></div><div class="px-slot" style="flex:1;padding:12px 14px;display:flex;align-items:center;gap:10px"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M10 1h2v1h-2zM9 2h3v1h-3zM8 3h3v1h-3zM7 4h3v1h-3zM1 5h2v1h-2zM6 5h3v1h-3zM0 6h4v1h-4zM5 6h3v1h-3zM1 7h6v1h-6zM2 8h4v1h-4zM3 9h2v1h-2z"/></svg><span style="font-size:20px;font-weight:700;color:#2E2216;line-height:1.2">Proses Otomatis</span></div>
-        </div>
-
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px">
-          <div class="font-pixel" style="background:#F2B318;color:#2E2216;border:4px solid #2E2216;
-               box-shadow:inset 3px 3px 0 #FFF1C2, 5px 5px 0 #2E2216;padding:14px 26px;font-size:26px;line-height:1">
-            Top up pakai QRIS
+        <div style="display:flex;gap:16px;align-items:stretch">
+          <div class="px-slot" style="flex:1;padding:18px 18px;display:flex;flex-direction:column;gap:8px;background:#FFFBF0">
+            <div style="display:flex;align-items:center;gap:10px">
+              <svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" fill="#2D6914" style="display:block;flex:none" aria-hidden="true"><path d="M1 0h10v1h-10zM0 1h12v1h-12zM0 2h2v1h-2zM10 2h2v1h-2zM0 3h2v1h-2zM3 3h6v1h-6zM10 3h2v1h-2zM0 4h2v1h-2zM10 4h2v1h-2zM0 5h2v1h-2zM3 5h4v1h-4zM10 5h2v1h-2zM0 6h2v1h-2zM10 6h2v1h-2zM0 7h12v1h-12zM1 8h7v1h-7zM3 9h4v1h-4zM3 10h2v1h-2z"/></svg>
+              <span style="font-size:21px;font-weight:800;color:#2E2216">Komentar</span>
+            </div>
+            <span style="font-size:17px;font-weight:600;color:#5E4A33;line-height:1.3">Cerita pengalamanmu</span>
           </div>
-          <div class="font-mono" style="background:#2E2216;color:#FFF1C2;border:4px solid #2E2216;
-               padding:14px 22px;font-size:22px;line-height:1">
-            etershop.eterverse.my.id
+
+          <div class="px-slot" style="flex:1;padding:18px 18px;display:flex;flex-direction:column;gap:8px;background:#FFFBF0">
+            <div style="display:flex;align-items:center;gap:10px">
+              <svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" fill="#8A5A00" style="display:block;flex:none" aria-hidden="true"><path d="M2 0h8v1h-8zM2 1h8v1h-8zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM2 4h8v1h-8zM2 5h8v1h-8zM2 6h8v1h-8zM2 7h8v1h-8zM2 8h3v1h-3zM7 8h3v1h-3zM2 9h2v1h-2zM8 9h2v1h-2zM2 10h1v1h-1zM9 10h1v1h-1z"/></svg>
+              <span style="font-size:21px;font-weight:800;color:#2E2216">Save Dulu</span>
+            </div>
+            <span style="font-size:17px;font-weight:600;color:#5E4A33;line-height:1.3">Biar gampang dicari</span>
+          </div>
+
+          <div style="flex:1.25;padding:18px 20px;background:#2D6914;border:3px solid #2E2216;
+                      box-shadow:inset 3px 3px 0 #6DBA3A, 4px 4px 0 #2E2216;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" fill="#F2B318" style="display:block;flex:none" aria-hidden="true"><path d="M2 1h2v1h-2zM8 1h2v1h-2zM1 2h4v1h-4zM7 2h4v1h-4zM0 3h12v1h-12zM0 4h12v1h-12zM0 5h12v1h-12zM1 6h10v1h-10zM2 7h8v1h-8zM3 8h6v1h-6zM4 9h4v1h-4zM5 10h2v1h-2z"/></svg>
+              <span style="font-size:21px;font-weight:800;color:#FFFBF0">Follow @eterpedia.mc</span>
+            </div>
+            <span style="font-size:17px;font-weight:600;color:#E8F5DF;line-height:1.3">Info &amp; fakta seru tiap hari</span>
           </div>
         </div>
       </div>
     </section>
+
+    
+    <!-- 15% Calm Editorial Whisper Co-Brand Note (Zero Hard-Sell) -->
+    <section class="px-slot" style="margin-top:22px;padding:18px 26px;background:#F7EFDC;border:3px solid #2E2216;
+                display:flex;align-items:center;justify-content:space-between;gap:20px">
+      <div style="display:flex;align-items:center;gap:16px;min-width:0">
+        <img src="../../assets/brand/etershop-logo.png" style="width:44px;height:44px;border:2px solid #2E2216;background:#191D36;flex:none;display:block" alt="EterShop">
+        <div style="min-width:0">
+          <div style="font-size:18px;font-weight:800;color:#2E2216;line-height:1.2">Didukung oleh EterShop</div>
+          <div style="font-size:18px;font-weight:600;color:#5E4A33;margin-top:3px;line-height:1.3">Rumah komunitas &amp; kebutuhan top up mabar praktis kapan saja.</div>
+        </div>
+      </div>
+      <div class="font-mono" style="background:#EFE4CA;color:#4E3420;border:2px solid #2E2216;
+           padding:9px 16px;font-size:17px;line-height:1;flex:none">
+        etershop.eterverse.my.id
+      </div>
+    </section>
+    
     
     </main>
 
     <footer class="footer-bar">
       <div class="footer-left">
         <div class="xp-wrap"><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #6DBA3A 0%, #3F8A1F 45%, #2D6914 100%)"></div><div class="xp-seg" style="background:linear-gradient(180deg, #FFF1C2 0%, #F2B318 45%, #C98E0A 100%)"></div></div>
-        <div class="source-label">@eterpedia.mc x EterShop</div>
+        <div class="source-label">Komunitas Minecraft Indonesia</div>
       </div>
-      <div class="swipe-chip swipe-cta"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" fill="#F2B318" style="display:block;flex:none" aria-hidden="true"><path d="M1 0h10v1h-10zM0 1h2v1h-2zM10 1h2v1h-2zM0 2h1v1h-1zM2 2h8v1h-8zM11 2h1v1h-1zM0 3h12v1h-12zM0 4h4v1h-4zM5 4h2v1h-2zM8 4h4v1h-4zM0 5h4v1h-4zM5 5h2v1h-2zM8 5h4v1h-4zM0 6h12v1h-12zM0 7h1v1h-1zM2 7h8v1h-8zM11 7h1v1h-1zM0 8h1v1h-1zM2 8h8v1h-8zM11 8h1v1h-1zM0 9h2v1h-2zM10 9h2v1h-2zM1 10h10v1h-10z"/></svg><span>etershop.eterverse.my.id</span></div>
+      <div class="swipe-chip swipe-cta"><svg viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges" fill="#FFF1C2" style="display:block;flex:none" aria-hidden="true"><path d="M2 1h2v1h-2zM8 1h2v1h-2zM1 2h4v1h-4zM7 2h4v1h-4zM0 3h12v1h-12zM0 4h12v1h-12zM0 5h12v1h-12zM1 6h10v1h-10zM2 7h8v1h-8zM3 8h6v1h-6zM4 9h4v1h-4zM5 10h2v1h-2z"/></svg><span>FOLLOW @eterpedia.mc</span></div>
     </footer>
   </div>
 </body>

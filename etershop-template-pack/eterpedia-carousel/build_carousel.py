@@ -101,8 +101,15 @@ def render_slide_inner(slide: Dict[str, Any], spec_dir: Path, out_dir: Path) -> 
         )
 
     img_rel = resolve_image_rel(str(slide["image"]), spec_dir, out_dir)
+    if layout == "cover":
+        mod_ic_rel = (
+            resolve_image_rel(str(slide["mod_icon"]), spec_dir, out_dir)
+            if slide.get("mod_icon")
+            else None
+        )
+        return render_cover(slide, img_rel, mod_icon_src=mod_ic_rel), False
+
     dispatch = {
-        "cover": render_cover,
         "spotlight": render_spotlight,
         "checklist": render_checklist,
         "versus": render_versus,
@@ -188,7 +195,7 @@ def build_from_json(spec_file: Path, out_dir: Path | None = None, scale: int = 2
     print(f"=== Building @eterpedia.mc Carousel: {slug} ({total} slides) ===")
     for idx, slide in enumerate(slides, start=1):
         inner_html, is_cta = render_slide_inner(slide, spec_dir, target_dir)
-        source_text = str(slide.get("source") or ("@eterpedia.mc x EterShop" if is_cta else "@eterpedia.mc"))
+        source_text = str(slide.get("source") or ("Komunitas Minecraft Indonesia" if is_cta else "@eterpedia.mc"))
         full_html = render_shell(
             category=category,
             slide_num=idx,
