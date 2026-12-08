@@ -19,20 +19,17 @@ export function PageHero({
 }) {
   return (
     <section className="sand-band">
-      <div className={`container mx-auto px-4 pb-10 pt-10 md:pb-12 md:pt-12 ${wide ? "" : ""}`}>
-        <div className="grid items-end gap-8 md:grid-cols-[1fr_auto]">
+      <div className={`container mx-auto px-4 pb-8 pt-8 md:pb-10 md:pt-10 ${wide ? "" : ""}`}>
+        <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
           <div className="min-w-0">
-            <p className="mb-3 flex items-center gap-2 font-pixel text-base text-grass-d">
-              <PixelIcon name={icon} size={16} /> {kicker}
-            </p>
-            <h1 className="px-title px-title-shadow text-4xl sm:text-5xl">{title}</h1>
-            {children && <div className="mt-3 max-w-2xl text-ink-2">{children}</div>}
+            <h1 className="px-title text-3xl text-ink sm:text-4xl">{title}</h1>
+            {children && <div className="mt-2.5 max-w-2xl text-sm sm:text-base text-ink-2 leading-relaxed">{children}</div>}
           </div>
           {sprites.length > 0 && (
-            <div className="hidden items-end gap-3 md:flex" aria-hidden="true">
+            <div className="hidden items-center gap-2.5 md:flex" aria-hidden="true">
               {sprites.map((s, i) => (
-                <span key={`${s}-${i}`} className="px-slot grid h-20 w-20 place-items-center" style={{ transform: `translateY(${i % 2 ? -10 : 0}px)` }}>
-                  <Sprite name={s} size={52} />
+                <span key={`${s}-${i}`} className="px-slot grid h-16 w-16 place-items-center bg-white/85">
+                  <Sprite name={s} size={40} />
                 </span>
               ))}
             </div>

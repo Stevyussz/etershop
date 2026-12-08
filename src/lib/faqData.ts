@@ -24,7 +24,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         q: "Apakah EterShop aman dan terpercaya?",
-        a: "Ya, 100% aman. EterShop menggunakan gateway pembayaran resmi Midtrans (anak perusahaan Gojek) dan sistem distribusi produk digital bersertifikat. Semua transaksi terenkripsi dan bergaransi. Kami telah memproses 470+ pesanan sukses.",
+        a: "Ya, 100% aman. EterShop menggunakan gateway pembayaran resmi Midtrans (anak perusahaan Gojek) dan sistem distribusi produk digital bersertifikat. Semua transaksi terenkripsi dan bergaransi. Kami telah memproses 530+ pesanan sukses.",
       },
       {
         q: "Apakah EterShop beroperasi 24 jam?",

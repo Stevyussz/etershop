@@ -25,15 +25,15 @@ const getDismissed = () => {
 const getDismissedServer = () => true
 
 const TONE: Record<string, { bg: string; fg: string; edge: string; icon: PixelIconName }> = {
-  promo: { bg: '#F2B318', fg: '#2E2216', edge: '#C98F0E', icon: 'coin' },
-  info: { bg: '#146B75', fg: '#FFFBF0', edge: '#0E4E56', icon: 'info' },
-  warning: { bg: '#B8322A', fg: '#FFFBF0', edge: '#8C241E', icon: 'warning' },
+  promo: { bg: '#111827', fg: '#F9FAFB', edge: '#1F2937', icon: 'coin' },
+  info: { bg: '#0284C7', fg: '#FFFFFF', edge: '#0369A1', icon: 'info' },
+  warning: { bg: '#DC2626', fg: '#FFFFFF', edge: '#B91C1C', icon: 'warning' },
 }
 
 const defaultPromos = [
-  'Diskon hingga 44% untuk produk digital pilihan',
-  'Harga sudah final, tanpa biaya layanan tambahan',
-  'Garansi uang kembali, S&K berlaku',
+  '530+ Order Sukses · Produk & Jasa Minecraft Bergaransi (S&K Berlaku)',
+  'Promo Spesial Diskon hingga 30% · Bayar QRIS & Jasa Bisa DP 50%',
+  'Testimoni Asli Cek di WhatsApp, Discord & Instagram @Etershop.eu',
 ]
 
 const ramadhanPromos = [
@@ -70,7 +70,7 @@ export function PromoBar({ ramadhanMode, customTexts, tone, link, endsAt }: Prom
   return (
     <div
       className="relative px-12 py-1.5 text-center"
-      style={{ background: t.bg, color: t.fg, boxShadow: `inset 0 -3px 0 0 ${t.edge}` }}
+      style={{ background: t.bg, color: t.fg, borderBottom: `2px solid ${t.edge}` }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

@@ -77,7 +77,7 @@ export function PixelDrawer({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[150] flex justify-end bg-black/35"
+      className="fixed inset-0 z-[150] flex justify-end bg-ink/40 backdrop-blur-[2px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -89,7 +89,7 @@ export function PixelDrawer({
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         tabIndex={-1}
-        className={`flex h-full w-full max-w-md flex-col border-l-[3px] border-ink bg-cream text-ink shadow-[-6px_0_0_0_rgb(46_34_22/0.35)] outline-none ${className}`}
+        className={`flex h-full w-full max-w-md flex-col border-l border-border bg-cream text-ink shadow-2xl outline-none ${className}`}
       >
         {children}
       </div>

@@ -39,13 +39,12 @@ export function CartSheet() {
         onClick={() => setIsOpen(true)}
         aria-label={`Keranjang, ${itemCount} item`}
         aria-expanded={isOpen}
-        className="px-btn px-btn-gold px-btn-icon relative"
+        className="px-btn px-btn-icon relative"
       >
-        <PixelIcon name="cart" size={20} />
+        <PixelIcon name="cart" size={18} />
         {itemCount > 0 && (
           <span
-            className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center bg-redstone px-1 font-sans text-xs font-bold text-white"
-            style={{ boxShadow: '0 0 0 2px #2E2216' }}
+            className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-redstone px-1 font-sans text-[11px] font-bold text-white shadow-sm"
           >
             {itemCount}
           </span>
@@ -150,7 +149,7 @@ export function CartSheet() {
         </div>
 
         {items.length > 0 && (
-          <div className="space-y-4 border-t-[3px] border-ink bg-panel-2 px-5 py-5">
+          <div className="space-y-4 border-t border-border bg-white px-5 py-5">
             <dl className="space-y-1.5 text-sm">
               <div className="flex justify-between text-ink-2"><dt>{itemCount} item</dt><dd className="tabular">{formatRupiah(subtotal)}</dd></div>
               <div className="flex justify-between text-ink-2"><dt>Biaya layanan</dt><dd className="font-semibold text-grass-d">Gratis</dd></div>

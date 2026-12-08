@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Plus_Jakarta_Sans, Pixelify_Sans } from 'next/font/google'
+import { Plus_Jakarta_Sans, Bricolage_Grotesque, Pixelify_Sans } from 'next/font/google'
 import './globals.css'
 import ConditionalLayout from '@/components/layout/ConditionalLayout'
 import prisma from '@/lib/prisma'
@@ -11,20 +11,26 @@ const font = Plus_Jakarta_Sans({
   display: 'swap',
 })
 
-const pixel = Pixelify_Sans({
+const display = Bricolage_Grotesque({
   subsets: ['latin'],
-  variable: '--font-pixelify',
-  weight: ['400', '500', '600', '700'],
+  variable: '--font-display',
   display: 'swap',
 })
 
-const DESC = 'EterShop: toko Minecraft dan top up game murah. Hosting server Minecraft, skin custom, addon, Realms, jasa setup server dan website, plus top up ML, FF, pulsa, PLN otomatis 24 jam pakai QRIS.'
+const pixel = Pixelify_Sans({
+  subsets: ['latin'],
+  variable: '--font-pixelify',
+  weight: ['500', '600', '700'],
+  display: 'swap',
+})
+
+const DESC = 'EterShop: toko produk & jasa Minecraft terlengkap (530+ order sukses & bergaransi). Hosting EterHost, skin custom, Realms, addon Bedrock, jasa website, desain logo & banner, dan intro 3D. Bayar QRIS & bisa DP 50%.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
   title: {
-    default: 'EterShop: Toko Minecraft & Top Up Game Murah Terpercaya',
+    default: 'EterShop — Toko Produk & Jasa Minecraft Terpercaya',
     template: '%s | EterShop',
   },
   description: DESC,
@@ -108,7 +114,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <html lang="id" className={`${font.variable} ${pixel.variable}`}>
+    <html lang="id" className={`${font.variable} ${display.variable} ${pixel.variable}`}>
       <body className="font-sans bg-cream text-ink min-h-screen flex flex-col antialiased">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSONLD) }} />
          <ConditionalLayout settings={settings}>

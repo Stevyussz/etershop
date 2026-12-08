@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="ehc-t1" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#FFF4BA"/>
+      <stop offset="52%" stop-color="#F5BA26"/>
+      <stop offset="100%" stop-color="#E58B1C"/>
+    </linearGradient>
+    <linearGradient id="ehc-t2" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#E89024"/>
+      <stop offset="100%" stop-color="#A82F22"/>
+    </linearGradient>
+    <linearGradient id="ehc-t3" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#C84026"/>
+      <stop offset="100%" stop-color="#781322"/>
+    </linearGradient>
+    <linearGradient id="ehc-lb" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#C96A1E"/>
+      <stop offset="52%" stop-color="#96202A"/>
+      <stop offset="100%" stop-color="#4D0D1D"/>
+    </linearGradient>
+    <linearGradient id="ehc-re" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F6A824"/>
+      <stop offset="48%" stop-color="#DF462A"/>
+      <stop offset="100%" stop-color="#941628"/>
+    </linearGradient>
+  </defs>
+  <polygon points="128.0,107.58 219.61,160.47 128.0,213.36 36.39,160.47" fill="url(#ehc-t3)"/>
+  <polygon points="112.66,71.91 204.27,124.8 128.0,168.84 36.39,115.95" fill="url(#ehc-t2)"/>
+  <polygon points="128.0,18.53 219.61,71.42 128.0,124.31 36.39,71.42" fill="url(#ehc-t1)"/>
+  <polygon points="128.0,124.31 36.39,71.42 36.39,95.53 104.99,135.13 104.99,155.55 36.39,115.95 36.39,140.05 104.99,179.66 104.99,200.08 36.39,160.47 36.39,184.58 128.0,237.47" fill="url(#ehc-lb)"/>
+  <polygon points="128.0,124.31 219.61,71.42 219.61,95.53 151.01,135.13 151.01,155.55 204.27,124.8 204.27,148.91 151.01,179.66 151.01,200.08 219.61,160.47 219.61,184.58 128.0,237.47" fill="url(#ehc-re)"/>
+</svg>

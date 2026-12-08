@@ -138,16 +138,16 @@ export default async function ShopPage(props: {
                   <h2 id="kat-title" className="mb-3 flex items-center gap-2 font-pixel text-lg"><PixelIcon name="grid" size={14} /> Kategori</h2>
                   <ul className="space-y-1.5">
                     <li>
-                      <Link href={buildHref({ category: undefined })} aria-current={!category ? 'page' : undefined} className={`flex min-h-10 items-center justify-between gap-2 px-2.5 text-sm font-semibold ${!category ? 'bg-gold-l text-ink' : 'text-ink-2 hover:bg-panel-2 hover:text-ink'}`} style={!category ? { boxShadow: 'inset 0 0 0 2px #8A5A00' } : undefined}>
-                        Semua produk <span className="text-xs tabular">{totalActive}</span>
+                      <Link href={buildHref({ category: undefined })} aria-current={!category ? 'page' : undefined} className={`flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 text-sm font-semibold transition-colors ${!category ? 'bg-grass-d text-white' : 'text-ink-2 hover:bg-panel-2 hover:text-ink'}`}>
+                        Semua produk <span className={`text-xs tabular ${!category ? 'text-white/80' : 'text-ink-3'}`}>{totalActive}</span>
                       </Link>
                     </li>
                     {categories.map(c => (
                       <li key={c.id}>
-                        <Link href={buildHref({ category: c.slug })} aria-current={category === c.slug ? 'page' : undefined} className={`flex min-h-10 items-center gap-2 px-2.5 text-sm font-semibold ${category === c.slug ? 'bg-gold-l text-ink' : 'text-ink-2 hover:bg-panel-2 hover:text-ink'}`} style={category === c.slug ? { boxShadow: 'inset 0 0 0 2px #8A5A00' } : undefined}>
+                        <Link href={buildHref({ category: c.slug })} aria-current={category === c.slug ? 'page' : undefined} className={`flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors ${category === c.slug ? 'bg-grass-d text-white' : 'text-ink-2 hover:bg-panel-2 hover:text-ink'}`}>
                           <Sprite name={spriteForCategory(c.name)} size={18} />
                           <span className="flex-1 truncate">{c.name}</span>
-                          <span className="text-xs tabular">{c._count.products}</span>
+                          <span className={`text-xs tabular ${category === c.slug ? 'text-white/80' : 'text-ink-3'}`}>{c._count.products}</span>
                         </Link>
                       </li>
                     ))}

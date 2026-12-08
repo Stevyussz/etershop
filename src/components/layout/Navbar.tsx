@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
@@ -9,17 +9,19 @@ import { PixelIcon, type PixelIconName } from '@/components/pixel/PixelIcon'
 import { useWishlistStore } from '@/lib/wishlistStore'
 import { useMounted } from '@/lib/useMounted'
 
-const navLinks: { href: string; label: string; icon: PixelIconName; external?: boolean }[] = [
-  { href: '/topup', label: 'Top Up', icon: 'bolt' },
-  { href: '/shop', label: 'Toko Minecraft', icon: 'pickaxe' },
-  { href: '/lacak', label: 'Lacak Pesanan', icon: 'map' },
+const navLinks: { href: string; label: string; icon: PixelIconName; external?: boolean; subtle?: boolean }[] = [
+  { href: '/shop', label: 'Katalog', icon: 'pickaxe' },
+  { href: '/shop?category=hosting', label: 'EterHost', icon: 'bolt' },
+  { href: '/lacak', label: 'Lacak', icon: 'map' },
   { href: '/bantuan', label: 'Bantuan', icon: 'info' },
+  { href: '/topup', label: 'Top Up', icon: 'coin', subtle: true },
 ]
 
 export function isNavActive(pathname: string | null, href: string) {
   if (!pathname) return false
   if (href === '/') return pathname === '/'
   if (href === '/topup') return pathname === '/topup' || pathname.startsWith('/topup/')
+  if (href === '/shop?category=hosting') return false
   if (href === '/shop') return pathname.startsWith('/shop') || pathname.startsWith('/product')
   if (href === '/bantuan') return pathname.startsWith('/bantuan') || pathname.startsWith('/tiket') || pathname.startsWith('/faq')
   return pathname.startsWith(href)
@@ -27,9 +29,7 @@ export function isNavActive(pathname: string | null, href: string) {
 
 export function Navbar() {
   const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null)
-  const [searchOpenPath, setSearchOpenPath] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const searchRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
   const pathname = usePathname()
   const mounted = useMounted()
@@ -37,103 +37,91 @@ export function Navbar() {
   const wishlistCount = mounted ? storedWishlist : 0
 
   const mobileOpen = mobileOpenPath === pathname
-  const searchOpen = searchOpenPath === pathname
 
   useEffect(() => {
-    if (searchOpen) searchRef.current?.focus()
-  }, [searchOpen])
-
-  useEffect(() => {
-    if (!mobileOpen && !searchOpen) return
+    if (!mobileOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setMobileOpenPath(null); setSearchOpenPath(null) }
+      if (e.key === 'Escape') setMobileOpenPath(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [mobileOpen, searchOpen])
+  }, [mobileOpen])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
     if (!query.trim()) return
     router.push(`/search?q=${encodeURIComponent(query.trim())}`)
-    setSearchOpenPath(null)
     setMobileOpenPath(null)
     setQuery('')
   }
 
   return (
-    <header className="grass-top sticky top-0 z-50 w-full text-white">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-panel text-ink">
       <div className="container mx-auto px-4">
-        <div className="flex h-16 items-center justify-between gap-3">
-          <Link href="/" className="flex flex-shrink-0 items-center gap-2.5" aria-label="EterShop, ke beranda">
-            <span className="relative block h-9 w-9 overflow-hidden" style={{ boxShadow: '0 0 0 3px #1D4A0C' }}>
+        <div className="flex h-16 items-center justify-between gap-3 lg:gap-5">
+          {/* Brand Lockup */}
+          <Link href="/" className="flex shrink-0 items-center gap-2.5 group" aria-label="EterShop, ke beranda">
+            <span className="relative block h-9 w-9 overflow-hidden rounded-xl ring-1 ring-ink/10 shadow-sm transition-transform duration-150 group-hover:scale-105">
               <Image src="/logo.jpg" alt="" fill sizes="36px" className="object-cover" />
             </span>
-            <span className="px-title text-2xl text-white" style={{ textShadow: '2px 2px 0 #1D4A0C' }}>
-              Eter<span className="text-gold">Shop</span>
+            <span className="flex flex-col leading-none">
+              <span className="font-display text-xl font-extrabold tracking-tight text-ink">
+                Eter<span className="text-grass-d">Shop</span>
+              </span>
+              <span className="mt-0.5 font-pixel text-[10px] font-semibold text-ink-2">
+                Minecraft Store
+              </span>
             </span>
           </Link>
 
-          {!searchOpen && (
-            <nav aria-label="Menu utama" className="hidden flex-1 items-center justify-center gap-1 lg:flex">
-              {navLinks.map(({ href, label, icon }) => {
-                const active = isNavActive(pathname, href)
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-11 items-center gap-2 px-3 font-pixel text-base transition-colors ${
-                      active ? 'bg-[#1D4A0C] text-gold' : 'text-white hover:bg-[#1D4A0C]/60'
-                    }`}
-                    style={active ? { boxShadow: 'inset 3px 3px 0 0 rgb(0 0 0 / 0.3)' } : undefined}
-                  >
-                    <PixelIcon name={icon} size={16} />
-                    {label}
-                  </Link>
-                )
-              })}
-            </nav>
-          )}
+          {/* Direct Inline Search (Desktop) */}
+          <form onSubmit={handleSearch} role="search" className="relative hidden max-w-sm flex-1 md:block">
+            <label htmlFor="nav-search" className="sr-only">Cari produk Minecraft</label>
+            <PixelIcon name="search" size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" />
+            <input
+              id="nav-search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Cari hosting, skin, addon, realms..."
+              className="w-full rounded-xl border border-border bg-cream py-2 pl-10 pr-4 text-sm text-ink placeholder:text-ink-3 transition-colors focus:border-grass-d focus:bg-[#F8F9FA] focus:outline-none"
+            />
+          </form>
 
-          {searchOpen && (
-            <form onSubmit={handleSearch} role="search" className="mx-2 hidden max-w-md flex-1 items-center gap-3 md:flex">
-              <label htmlFor="nav-search" className="sr-only">Cari produk</label>
-              <input
-                id="nav-search"
-                ref={searchRef}
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Cari skin, hosting, addon..."
-                className="px-input min-h-10 py-1.5 text-sm"
-              />
-              <button type="submit" className="px-btn px-btn-gold px-btn-sm">Cari</button>
-              <button
-                type="button"
-                onClick={() => { setSearchOpenPath(null); setQuery('') }}
-                aria-label="Tutup pencarian"
-                className="grid h-11 w-11 place-items-center text-white hover:text-gold"
-              >
-                <PixelIcon name="close" size={14} />
-              </button>
-            </form>
-          )}
+          {/* Primary Minecraft-First Navigation */}
+          <nav aria-label="Menu utama" className="hidden items-center gap-1 lg:flex">
+            {navLinks.map(({ href, label, icon, external, subtle }) => {
+              const active = !external && isNavActive(pathname, href)
+              const cls = `inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors ${
+                active
+                  ? 'bg-sky-l text-grass-d'
+                  : subtle
+                    ? 'text-ink-3 hover:bg-panel-2 hover:text-ink'
+                    : 'text-ink-2 hover:bg-panel-2 hover:text-ink'
+              }`
+              return external ? (
+                <a key={href} href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+                  <PixelIcon name={icon} size={13} className="text-grass" />
+                  {label}
+                </a>
+              ) : (
+                <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={cls}>
+                  <PixelIcon name={icon} size={13} className={active ? 'text-grass-d' : 'text-ink-3'} />
+                  {label}
+                </Link>
+              )
+            })}
+          </nav>
 
-          <div className="flex items-center gap-3">
-            {!searchOpen && (
-              <button
-                type="button"
-                onClick={() => setSearchOpenPath(pathname)}
-                aria-label="Cari produk"
-                className="px-btn px-btn-cream px-btn-icon hidden md:inline-flex"
-              >
-                <PixelIcon name="search" size={18} />
-              </button>
-            )}
-            <Link href="/wishlist" aria-label={`Wishlist, ${wishlistCount} produk`} className="px-btn px-btn-cream px-btn-icon relative hidden md:inline-flex">
-              <PixelIcon name={wishlistCount > 0 ? 'heart' : 'heartOutline'} size={18} className={wishlistCount > 0 ? 'text-redstone' : ''} />
+          {/* Right Action Controls */}
+          <div className="flex items-center gap-2">
+            <Link
+              href="/wishlist"
+              aria-label={`Wishlist, ${wishlistCount} produk`}
+              className="px-btn px-btn-cream px-btn-icon relative hidden md:inline-flex"
+            >
+              <PixelIcon name={wishlistCount > 0 ? 'heart' : 'heartOutline'} size={17} className={wishlistCount > 0 ? 'text-redstone' : 'text-ink-2'} />
               {wishlistCount > 0 && (
-                <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center bg-redstone px-1 font-sans text-xs font-bold text-white" style={{ boxShadow: '0 0 0 2px #2E2216' }}>
+                <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-redstone px-1 text-[11px] font-bold text-white shadow-sm">
                   {wishlistCount}
                 </span>
               )}
@@ -152,21 +140,27 @@ export function Navbar() {
           </div>
         </div>
 
+        {/* Mobile Drawer Menu */}
         {mobileOpen && (
-          <div id="menu-mobile" className="pb-6 pt-2 lg:hidden">
-            <form onSubmit={handleSearch} role="search" className="mb-4 flex items-center gap-3">
+          <div id="menu-mobile" className="border-t border-border pb-5 pt-4 lg:hidden">
+            <form onSubmit={handleSearch} role="search" className="mb-4 flex items-center gap-2">
               <label htmlFor="mobile-search" className="sr-only">Cari produk</label>
               <input
                 id="mobile-search"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                placeholder="Cari skin, hosting, addon..."
-                className="px-input"
+                placeholder="Cari hosting, skin, addon, realms..."
+                className="px-input min-h-11 py-2 text-sm"
               />
-              <button type="submit" className="px-btn px-btn-gold">Cari</button>
+              <button type="submit" className="px-btn px-btn-sm min-h-11 shrink-0 px-4">Cari</button>
             </form>
-            <nav aria-label="Menu mobile" className="grid grid-cols-2 gap-3">
-              {[...navLinks, { href: '/wishlist', label: `Wishlist${wishlistCount ? ` (${wishlistCount})` : ''}`, icon: 'heart' as PixelIconName }, { href: '/terms', label: 'Syarat & Ketentuan', icon: 'scroll' as PixelIconName }, { href: 'https://dsc.gg/etershop', label: 'Discord', icon: 'chat' as PixelIconName, external: true }].map(({ href, label, icon, external }) => {
+            <nav aria-label="Menu mobile" className="grid grid-cols-2 gap-2">
+              {[
+                ...navLinks,
+                { href: '/wishlist', label: `Wishlist${wishlistCount ? ` (${wishlistCount})` : ''}`, icon: 'heart' as PixelIconName },
+                { href: '/terms', label: 'Syarat & Ketentuan', icon: 'scroll' as PixelIconName },
+                { href: 'https://dsc.gg/etershop', label: 'Discord', icon: 'chat' as PixelIconName, external: true },
+              ].map(({ href, label, icon, external }) => {
                 const active = !external && isNavActive(pathname, href)
                 return (
                   <Link
@@ -175,10 +169,13 @@ export function Navbar() {
                     target={external ? '_blank' : undefined}
                     rel={external ? 'noopener noreferrer' : undefined}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-12 items-center gap-2 px-3 font-pixel text-base ${active ? 'bg-[#1D4A0C] text-gold' : 'bg-[#245910] text-white'}`}
-                    style={{ boxShadow: 'inset 3px 3px 0 0 rgb(0 0 0 / 0.25)' }}
+                    className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${
+                      active
+                        ? 'border-grass bg-sky-l text-grass-d'
+                        : 'border-border bg-cream text-ink hover:bg-panel-2'
+                    }`}
                   >
-                    <PixelIcon name={icon} size={16} />
+                    <PixelIcon name={icon} size={14} className={active ? 'text-grass-d' : 'text-ink-2'} />
                     {label}
                   </Link>
                 )

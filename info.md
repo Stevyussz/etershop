@@ -14,7 +14,7 @@ Produk digital, Minecraft, desain, & website
 • Intro Animasi 3d MC Custom
 + Dan Masih Banyak Produk/Item Lainnya!!
 
-✅ 470+ order sukses
+✅ 530+ order sukses
 ✅Testimoni Cek Di (WA, Discord, IG)
 ✅ Garansi *S&k berlaku
 

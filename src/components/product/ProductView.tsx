@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ProductCard, type CardProduct } from '@/components/product/ProductCard'
 import { ProductGallery } from '@/components/product/ProductGallery'
 import { ProductReviews } from '@/components/review/ProductReviews'
-import { SITE_URL, SITE_NAME, absUrl, ADMIN_WA_CATALOG, DISCORD_URL } from '@/lib/site'
+import { SITE_URL, SITE_NAME, absUrl, ADMIN_WA_CATALOG, DISCORD_URL, waLink } from '@/lib/site'
 import { productPath } from '@/lib/productSlug'
 import type { PublicReview, RatingSummary } from '@/lib/reviews'
 import { ProductPurchase } from '@/components/product/ProductPurchase'
@@ -78,7 +78,7 @@ function productJsonLd(product: ProductViewData, images: string[], variants: Ret
 
 /** Marketplace-style product detail. Pure view: data comes from the page (or the mockup route). */
 export function ProductView({ product, related, complementary = [], reviews = [], summary }: { product: ProductViewData; related: CardProduct[]; complementary?: CardProduct[]; reviews?: PublicReview[]; summary?: RatingSummary }) {
-  const sprite = spriteForCategory(`${product.category.name} ${product.title}`)
+  const sprite = spriteForCategory(product.category.name, product.title)
   const images = galleryOf(product)
   const variants = parseVariants(product.variantsJson)
   const features = parseFeatures(product.features)
@@ -205,21 +205,40 @@ export function ProductView({ product, related, complementary = [], reviews = []
           <aside className="space-y-6" aria-label="Info toko">
             <div className="px-panel overflow-hidden">
               <div className="grass-top flex items-center gap-3 px-4 py-4 text-white">
-                <span className="relative block h-12 w-12 shrink-0 overflow-hidden" style={{ boxShadow: '0 0 0 3px #1D4A0C' }}>
+                <span className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/25">
                   <Image src="/logo.jpg" alt="" fill sizes="48px" className="object-cover" />
                 </span>
                 <div>
-                  <p className="px-title text-xl">Eter<span className="text-gold">Shop</span></p>
-                  <p className="text-xs text-[#E8F5DF]">Toko digital pelajar & gamer</p>
+                  <p className="font-display text-xl font-extrabold text-white">Eter<span className="text-[#7DD3FC]">Shop</span></p>
+                  <p className="text-xs text-[#D5EEFB]">Toko produk &amp; jasa Minecraft</p>
                 </div>
               </div>
               <div className="space-y-3 p-4 pt-7">
-                <p className="flex items-center gap-2 text-sm"><Sprite name="chestGold" size={20} /> 470+ order sukses</p>
+                <p className="flex items-center gap-2 text-sm"><Sprite name="chestGold" size={20} /> 530+ order sukses</p>
                 <a href={ADMIN_WA_CATALOG} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-sm w-full"><PixelIcon name="chat" size={12} /> Chat admin</a>
                 <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cream px-btn-sm w-full">Discord komunitas</a>
                 <Link href="/shop" className="block text-center text-sm font-semibold text-grass-d underline underline-offset-4">Lihat semua produk toko</Link>
               </div>
             </div>
+            {product.category.slug === 'hosting' && (
+              <div className="px-panel bg-gold-l p-4 text-sm space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <Sprite name="server" size={24} />
+                  <p className="font-pixel text-lg leading-tight">Waitlist Pre-Order Batch 1</p>
+                </div>
+                <p className="text-ink-2">
+                  Daftar waitlist <strong>GRATIS tanpa bayar di awal</strong>. Kamu cukup amankan slot harga perdana Hemat 25%, bayar nanti saat server siap aktif!
+                </p>
+                <a
+                  href={waLink(`Halo min EterShop, saya mau daftar Waitlist Pre-Order Batch 1 EterHost untuk paket ${product.title}.`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-btn px-btn-sm w-full"
+                >
+                  <PixelIcon name="chat" size={12} /> Daftar Waitlist via WA
+                </a>
+              </div>
+            )}
             <div className="px-flat bg-gold-l p-4 text-sm">
               <p className="font-pixel text-lg">Ada pertanyaan?</p>
               <p className="mt-1 text-ink-2">Tanya spesifikasi atau minta versi custom sebelum beli. Pakai tombol &ldquo;Tanya dulu&rdquo;, admin balas di chat.</p>

@@ -15,6 +15,7 @@ export const waLink = (text: string) => `${ADMIN_WA_CHAT}?text=${encodeURICompon
 
 export const DISCORD_URL = "https://dsc.gg/etershop";
 export const WA_GROUP_URL = "https://bit.ly/EterShopGrupWa";
+export const ETERHOST_URL = "https://billing.eterverse.my.id";
 export const SUPPORT_EMAIL = "cs.etershop@proton.me";
 
 /** Base URL for links: NEXT_PUBLIC_APP_URL wins unless it still points at an old domain. */

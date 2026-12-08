@@ -10,10 +10,12 @@ export function ProductGallery({ images, title, fallback }: { images: string[]; 
   const [active, setActive] = useState(0)
   const current = images[active]
 
+  const useSquareArt = !current || current.startsWith('/covers/')
+
   return (
     <div>
-      <div className="px-slot relative aspect-video w-full overflow-hidden">
-        {current ? (
+      <div className="px-slot relative aspect-square w-full overflow-hidden">
+        {!useSquareArt ? (
           <Image
             src={current}
             alt={images.length > 1 ? `${title}, foto ${active + 1} dari ${images.length}` : title}
@@ -21,11 +23,10 @@ export function ProductGallery({ images, title, fallback }: { images: string[]; 
             priority
             sizes="(max-width: 1024px) 100vw, 40vw"
             className="object-cover"
-            style={{ imageRendering: 'pixelated' }}
             unoptimized={!current.startsWith('/')}
           />
         ) : (
-          <PixelCover kind={fallback} ratio="16/9" className="h-full w-full" label={`Ilustrasi ${title}`} />
+          <PixelCover kind={fallback} ratio="1/1" className="h-full w-full" label={`Ilustrasi ${title}`} />
         )}
       </div>
 

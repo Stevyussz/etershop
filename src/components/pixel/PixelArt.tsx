@@ -370,19 +370,22 @@ export function Sprite({
 }
 
 /** Pick a sprite that represents a shop category or product by keywords in its name. */
-export function spriteForCategory(name: string): SpriteName {
-  const n = name.toLowerCase();
-  if (/(host|server|vps|panel)/.test(n)) return "server";
-  if (/(skin|remake|cape)/.test(n)) return "shirt";
-  if (/(addon|add-on|mod|plugin|datapack|script)/.test(n)) return "potion";
-  if (/(realm|world|map)/.test(n)) return "grassBlock";
-  if (/(web|site|toko online|landing)/.test(n)) return "monitor";
-  if (/(intro|animasi|animation|video|render|3d)/.test(n)) return "film";
-  if (/(desain|design|logo|banner|art|thumbnail|poster)/.test(n)) return "brush";
-  if (/(pulsa|data|kuota|paket internet)/.test(n)) return "phone";
-  if (/(jasa|setup|install|config)/.test(n)) return "pickaxe";
-  if (/(diamond|gem|premium)/.test(n)) return "diamond";
-  return "chest";
+export function spriteForCategory(name: string, fallbackText?: string): SpriteName {
+  const match = (raw: string): SpriteName | null => {
+    const n = raw.toLowerCase();
+    if (/(host|server|vps|panel)/.test(n)) return "server";
+    if (/(skin|remake|cape)/.test(n)) return "shirt";
+    if (/(addon|add-on|mod|plugin|datapack|script)/.test(n)) return "potion";
+    if (/(realm|world|map)/.test(n)) return "grassBlock";
+    if (/(web|site|toko online|landing)/.test(n)) return "monitor";
+    if (/(intro|animasi|animation|video|render|3d)/.test(n)) return "film";
+    if (/(desain|design|logo|banner|art|thumbnail|poster)/.test(n)) return "brush";
+    if (/(pulsa|data|kuota|paket internet)/.test(n)) return "phone";
+    if (/(jasa|setup|install|config)/.test(n)) return "pickaxe";
+    if (/(diamond|gem|premium)/.test(n)) return "diamond";
+    return null;
+  };
+  return match(name) ?? (fallbackText ? match(fallbackText) : null) ?? "chest";
 }
 
 // ─────────────────────────────────────────────
