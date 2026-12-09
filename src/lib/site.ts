@@ -15,7 +15,25 @@ export const waLink = (text: string) => `${ADMIN_WA_CHAT}?text=${encodeURICompon
 
 export const DISCORD_URL = "https://dsc.gg/etershop";
 export const WA_GROUP_URL = "https://bit.ly/EterShopGrupWa";
-export const ETERHOST_URL = "https://billing.eterverse.my.id";
+export const ETERHOST_URL = "https://eterhost.my.id";
+export const ETERHOST_REALM_MABAR_URL = `${ETERHOST_URL}/products/realm-mabar`;
+export const ETERHOST_REALM_PRO_URL = `${ETERHOST_URL}/products/realm-pro`;
+
+/** Maps EterShop hosting catalog items directly to their live EterHost product pages. */
+export function eterhostProductUrl(product: {
+  slug?: string | null;
+  title?: string | null;
+  category?: { slug?: string | null; name?: string | null } | null;
+}): string | null {
+  const catSlug = (product.category?.slug ?? "").toLowerCase();
+  const slug = (product.slug ?? "").toLowerCase();
+  const title = (product.title ?? "").toLowerCase();
+  const isHosting = catSlug === "hosting" || slug.startsWith("minecraft-hosting-");
+  if (!isHosting) return null;
+  if (slug.includes("realm-pro") || title.includes("realm pro")) return ETERHOST_REALM_PRO_URL;
+  if (slug.includes("realm-mabar") || title.includes("realm mabar")) return ETERHOST_REALM_MABAR_URL;
+  return ETERHOST_URL;
+}
 export const SUPPORT_EMAIL = "cs.etershop@proton.me";
 
 /** Base URL for links: NEXT_PUBLIC_APP_URL wins unless it still points at an old domain. */

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
-import { notFound, permanentRedirect } from 'next/navigation'
+import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import prisma from '@/lib/prisma'
 import { reviewsForProduct, ratingsFor } from '@/lib/reviews'
 import { findProductByParam } from '@/lib/productLookup'
 import { getCrossSellProducts } from '@/lib/recommendations'
 import { productPath } from '@/lib/productSlug'
+import { eterhostProductUrl } from '@/lib/site'
 import { priceRange } from '@/lib/product'
 import { formatRupiah } from '@/lib/utils'
 import { ProductView } from '@/components/product/ProductView'
@@ -60,6 +61,9 @@ export default async function ProductPage(props: { params: Promise<{ id: string 
   }
   if (!found || !found.product.isActive) notFound()
   const product = found.product
+  // Hosting products redirect straight to the live EterHost storefront
+  const externalHost = eterhostProductUrl(product)
+  if (externalHost) redirect(externalHost)
   // Old /product/<id> links (shared on WA, indexed by Google) move permanently to the readable URL
   if (found.legacy || decodeURIComponent(id) !== productPath(product).slice('/product/'.length)) permanentRedirect(productPath(product))
 

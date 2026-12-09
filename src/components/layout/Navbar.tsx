@@ -8,10 +8,11 @@ import { CartSheet } from '@/components/cart/CartSheet'
 import { PixelIcon, type PixelIconName } from '@/components/pixel/PixelIcon'
 import { useWishlistStore } from '@/lib/wishlistStore'
 import { useMounted } from '@/lib/useMounted'
+import { ETERHOST_URL } from '@/lib/site'
 
 const navLinks: { href: string; label: string; icon: PixelIconName; external?: boolean; subtle?: boolean }[] = [
   { href: '/shop', label: 'Katalog', icon: 'pickaxe' },
-  { href: '/shop?category=hosting', label: 'EterHost', icon: 'bolt' },
+  { href: ETERHOST_URL, label: 'EterHost', icon: 'bolt', external: true },
   { href: '/lacak', label: 'Lacak', icon: 'map' },
   { href: '/bantuan', label: 'Bantuan', icon: 'info' },
   { href: '/topup', label: 'Top Up', icon: 'coin', subtle: true },
@@ -21,7 +22,6 @@ export function isNavActive(pathname: string | null, href: string) {
   if (!pathname) return false
   if (href === '/') return pathname === '/'
   if (href === '/topup') return pathname === '/topup' || pathname.startsWith('/topup/')
-  if (href === '/shop?category=hosting') return false
   if (href === '/shop') return pathname.startsWith('/shop') || pathname.startsWith('/product')
   if (href === '/bantuan') return pathname.startsWith('/bantuan') || pathname.startsWith('/tiket') || pathname.startsWith('/faq')
   return pathname.startsWith(href)

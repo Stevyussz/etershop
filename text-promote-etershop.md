@@ -35,8 +35,8 @@ Sekalian lengkapi server & karaktermu dengan *produk favorit EterShop lainnya* _
 ✅ Bergaransi *S&K berlaku
 
 📩 *Daftar Waitlist Gratis (WA):* https://wa.me/6285175224481?text=Halo%20min%2C%20mau%20daftar%20Waitlist%20Pre-Order%20Batch%201%20EterHost!
-🌐 Cek Paket & Katalog Web: https://etershop.yusrilastaghina.my.id/shop?category=hosting
-📌 Katalog WA: https://wa.me/c/6285175224481
+🌐 Website EterHost: https://eterhost.my.id/products/realm-mabar
+📌 Katalog EterShop & WA: https://etershop.yusrilastaghina.my.id | https://wa.me/c/6285175224481
 📢 Discord & Grup WA: https://dsc.gg/etershop | https://bit.ly/EterShopGrupWa
 
 _©EterShop2026 - Empowering Your Digital World_
@@ -66,7 +66,7 @@ Paket Perdana Batch 1 (Hemat 25%):
 Butuh pelengkap lain kayak *Addon Custom, Skin MC, Realms, Website, Logo/Banner, atau Intro 3D*? Semua juga ready mulai *10rb*!
 
 📩 *Daftar Waitlist Gratis (WA):* https://wa.me/6285175224481?text=Halo%20min%2C%20mau%20daftar%20Waitlist%20Pre-Order%20Batch%201%20EterHost!
-🌐 Cek Paket di Web: https://etershop.yusrilastaghina.my.id/shop?category=hosting
+🌐 Web EterHost: https://eterhost.my.id/products/realm-mabar
 📢 Testimoni & Komunitas: https://dsc.gg/etershop | https://bit.ly/EterShopGrupWa
 
 |#Izinadmin| #izincarirezeki #izinmember #izinkalaumenggangguhapussaja

@@ -10,7 +10,7 @@ import { HomeCatalogGrid, type HomeCategory } from '@/components/shop/HomeCatalo
 import { Stars } from '@/components/review/Stars'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite } from '@/components/pixel/PixelArt'
-import { ADMIN_WA_CATALOG, DISCORD_URL, WA_GROUP_URL } from '@/lib/site'
+import { ADMIN_WA_CATALOG, DISCORD_URL, ETERHOST_REALM_MABAR_URL, WA_GROUP_URL } from '@/lib/site'
 
 export const revalidate = 60
 
@@ -64,9 +64,11 @@ export default async function Home() {
         <HeroBannerSlider />
 
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-4 lg:h-[372px] lg:grid-cols-1 lg:grid-rows-2">
-          {/* Mini Banner 1: EterHost Pre-Order Batch 1 */}
-          <Link
-            href="/shop?category=hosting"
+          {/* Mini Banner 1: EterHost Official Storefront */}
+          <a
+            href={ETERHOST_REALM_MABAR_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="group relative flex min-h-[168px] flex-col justify-between overflow-hidden rounded-2xl border border-border bg-[#111827] p-5 text-white lg:min-h-0"
           >
             <Image
@@ -100,10 +102,10 @@ export default async function Home() {
                 Hosting MC mulai Rp 12rb
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
-                Waitlist gratis tanpa bayar dulu, bayar pas server siap!
+                Pesan langsung di eterhost.my.id, aktif cepat &amp; bebas ribet!
               </p>
             </div>
-          </Link>
+          </a>
 
           {/* Mini Banner 2: Konsultasi Custom Addon, Website & Desain */}
           <a

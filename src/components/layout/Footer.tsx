@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
-import { ADMIN_WA_CATALOG, DISCORD_URL, SUPPORT_EMAIL, WA_GROUP_URL } from '@/lib/site'
+import { ADMIN_WA_CATALOG, DISCORD_URL, ETERHOST_URL, SUPPORT_EMAIL, WA_GROUP_URL } from '@/lib/site'
 
 const explore = [
   { href: '/shop', label: 'Katalog Produk Minecraft' },
@@ -74,9 +74,9 @@ export function Footer() {
                 </li>
               ))}
               <li>
-                <Link href="/shop?category=hosting" className="inline-flex min-h-9 items-center text-sm font-semibold text-[#38BDF8] transition hover:text-white">
-                  EterHost (Pre-Order Hosting MC)
-                </Link>
+                <a href={ETERHOST_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center text-sm font-semibold text-[#38BDF8] transition hover:text-white">
+                  EterHost (eterhost.my.id)
+                </a>
               </li>
             </ul>
           </nav>
