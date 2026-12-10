@@ -58,92 +58,48 @@ export default async function Home() {
   }
 
   return (
-    <div className="container mx-auto space-y-12 px-4 pb-6 pt-5 sm:space-y-14 sm:pt-6">
-      {/* ── ABOVE-THE-FOLD: Visual Banner Slide (8 cols) + 2 Stacked Visual Mini Banners (4 cols) ── */}
-      <section aria-label="Promo utama EterShop" className="grid gap-4 lg:grid-cols-12">
+    <div className="container mx-auto space-y-10 px-4 pb-6 pt-5 sm:space-y-12 sm:pt-6">
+      <h1 className="sr-only">EterShop - Toko Produk dan Jasa Minecraft Terlengkap</h1>
+
+      {/* ── ABOVE-THE-FOLD: Pure Image Banner Slide (8 cols) + 2 Pure Image Mini Banners (4 cols) ── */}
+      <section aria-label="Promo utama EterShop" className="grid gap-3.5 lg:grid-cols-12 lg:gap-4">
         <HeroBannerSlider />
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-4 lg:h-[372px] lg:grid-cols-1 lg:grid-rows-2">
+        <div className="grid grid-cols-2 gap-3.5 lg:col-span-4 lg:grid-cols-1 lg:gap-4">
           {/* Mini Banner 1: EterHost Official Storefront */}
           <a
             href={ETERHOST_REALM_MABAR_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="group relative flex min-h-[168px] flex-col justify-between overflow-hidden rounded-2xl border border-border bg-[#111827] p-5 text-white lg:min-h-0"
+            aria-label="EterHost Pre-Order Batch 1 - Hosting MC Mulai Rp 12rb di eterhost.my.id"
+            className="group relative block aspect-[800/360] w-full overflow-hidden rounded-2xl border border-border bg-[#0E0F14]"
           >
             <Image
-              src="/covers/hosting-minecraft.png"
-              alt="Pre-Order Batch 1 Hosting Minecraft EterHost"
+              src="/banners/mini-1-eterhost.webp"
+              alt="EterHost Pre-Order Batch 1 - Hosting MC Mulai Rp 12rb"
               fill
               priority
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-cover object-right transition-transform duration-300 ease-out group-hover:scale-[1.04]"
-              style={{ imageRendering: 'pixelated' }}
+              sizes="(max-width: 1024px) 50vw, 33vw"
+              className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
             />
-            <span
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(90deg, #111827 0%, #111827 46%, rgba(17, 24, 39, 0.72) 74%, rgba(17, 24, 39, 0.35) 100%)',
-              }}
-              aria-hidden="true"
-            />
-
-            <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2">
-                <Image src="/eterhost-logo.svg" alt="" width={26} height={26} className="shrink-0" />
-                <span className="font-display text-sm font-extrabold text-white">EterHost</span>
-              </span>
-              <span className="text-xs font-extrabold text-[#FBBF24]">Pre-Order Batch 1</span>
-            </div>
-
-            <div className="relative z-10 mt-4">
-              <p className="font-display text-lg font-extrabold leading-snug text-white">
-                Hosting MC mulai Rp 12rb
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
-                Pesan langsung di eterhost.my.id, aktif cepat &amp; bebas ribet!
-              </p>
-            </div>
           </a>
 
-          {/* Mini Banner 2: Konsultasi Custom Addon, Website & Desain */}
+          {/* Mini Banner 2: Konsultasi Custom Gratis */}
           <a
             href={ADMIN_WA_CATALOG}
             target="_blank"
             rel="noopener noreferrer"
-            className="group relative flex min-h-[168px] flex-col justify-between overflow-hidden rounded-2xl border border-border bg-[#111827] p-5 text-white lg:min-h-0"
+            aria-label="Konsultasi Gratis - Request Web, Addon & Logo via WhatsApp Admin"
+            className="group relative block aspect-[800/360] w-full overflow-hidden rounded-2xl border border-border bg-[#0E131C]"
           >
             <Image
-              src="/covers/jasa-website.png"
-              alt="Konsultasi jasa custom Addon dan Website EterShop"
+              src="/banners/mini-2-custom.webp"
+              alt="Konsultasi Gratis - Request Web, Addon & Logo Mulai Rp 10rb+"
               fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-cover object-right transition-transform duration-300 ease-out group-hover:scale-[1.04]"
-              style={{ imageRendering: 'pixelated' }}
+              priority
+              sizes="(max-width: 1024px) 50vw, 33vw"
+              className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
             />
-            <span
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(90deg, #111827 0%, #111827 46%, rgba(17, 24, 39, 0.72) 74%, rgba(17, 24, 39, 0.35) 100%)',
-              }}
-              aria-hidden="true"
-            />
-
-            <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-[#7DD3FC]">Konsultasi Gratis</span>
-              <PixelIcon name="chat" size={14} className="text-white/80" />
-            </div>
-
-            <div className="relative z-10 mt-4">
-              <p className="font-display text-lg font-extrabold leading-snug text-white">
-                Request Addon, Web &amp; Logo
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#E5E7EB]">
-                Bingung pilih paket? Diskusi konsep dulu via WA Admin.
-              </p>
-            </div>
           </a>
         </div>
       </section>

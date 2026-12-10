@@ -7,65 +7,41 @@ import { PixelIcon } from '@/components/pixel/PixelIcon'
 
 export interface HeroSlide {
   id: string
-  kicker: string
-  title: string
-  description: string
-  ctaLabel: string
+  alt: string
   href: string
   image: string
-  imageAlt: string
-  external?: boolean
 }
 
 const SLIDES: HeroSlide[] = [
   {
     id: 'store-overview',
-    kicker: '530+ Order Sukses · Diskon s/d 30% · Bergaransi',
-    title: 'Produk & Jasa Minecraft, Tinggal Pilih & Jadi.',
-    description:
-      'Hosting EterHost, Skin Custom 3D, Realms, Addon Bedrock, Website, Desain Logo & Banner, sampai Intro 3D. Bayar QRIS atau DP 50%.',
-    ctaLabel: 'Pilih Produk',
+    alt: 'EterShop - Toko Produk & Jasa Minecraft Terlengkap, Diskon s/d 40%, Mulai Rp 10.000',
     href: '#katalog-produk',
-    image: '/covers/intro-animasi-3d.png',
-    imageAlt: 'Etalase produk dan jasa Minecraft EterShop',
+    image: '/banners/slide-1-store.webp',
   },
   {
     id: 'skin-custom',
-    kicker: 'Skin Custom 3D · Mulai Rp 15.000',
-    title: 'Bikin Karakter Minecraft Kamu Tampil Paling Beda.',
-    description:
-      'Tersedia paket Basic 64x64, Epic 128x128, sampai Pro 256x256 bebas request armor, efek glow, dan revisi rapi.',
-    ctaLabel: 'Lihat Paket Skin',
+    alt: 'Skin Custom 3D & Remake Skin Minecraft Mulai Rp 15.000, Bisa DP 50%',
     href: '/product/skin-mc-epic-custom',
-    image: '/covers/skin-minecraft.png',
-    imageAlt: 'Jasa Skin Custom 3D Minecraft',
+    image: '/banners/slide-2-skin.webp',
   },
   {
     id: 'addon-bedrock',
-    kicker: 'Addon Bedrock Custom · Mulai Rp 10.000+',
-    title: 'Wujudkan Ide Addon Sendiri Tanpa Coding.',
-    description:
-      'Item, senjata, mob, armor, hingga sistem gameplay custom untuk Realm dan server kamu. Kirim konsep, kami kerjakan.',
-    ctaLabel: 'Lihat Jasa Addon',
-    href: '/product/jasa-bikin-addon-minecraft-custom',
-    image: '/covers/addon-minecraft.png',
-    imageAlt: 'Jasa pembuatan Addon Minecraft Bedrock custom',
+    alt: 'Jasa Addon Bedrock Full Custom Mulai Rp 10.000+, Konsultasi Gratis',
+    href: '/product/jasa-addon-minecraft-custom',
+    image: '/banners/slide-3-addon.webp',
   },
   {
     id: 'realms',
-    kicker: 'Minecraft Realms · Garansi Full 30 Hari',
-    title: 'Main Bareng 24/7 di Server Resmi Mojang.',
-    description:
-      'Cuma Rp 25.000, proses cepat tanpa ribet setting akun tambahan. Stabil untuk survival, creative, dan komunitas kecil.',
-    ctaLabel: 'Pesan Realms',
-    href: '/product/minecraft-realms-basic-plus',
-    image: '/covers/realms.png',
-    imageAlt: 'Minecraft Realms resmi 30 hari',
+    alt: 'Minecraft Realms Resmi Online 24/7, Rp 25.000 / 30 Hari, Garansi Penuh',
+    href: '/product/minecraft-realms',
+    image: '/banners/slide-4-realms.webp',
   },
 ]
 
-const AUTO_INTERVAL_MS = 6000
+const AUTO_INTERVAL_MS = 5500
 
+/** Pure full-bleed image banner carousel (zero HTML text overlay). */
 export function HeroBannerSlider() {
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -120,111 +96,78 @@ export function HeroBannerSlider() {
       onBlur={() => setPaused(false)}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
-      className="relative flex min-h-[290px] flex-col justify-between overflow-hidden rounded-2xl border border-border bg-[#111827] text-white sm:min-h-[340px] lg:col-span-8 lg:h-[372px]"
+      className="group relative aspect-[1600/740] w-full overflow-hidden rounded-2xl border border-border bg-[#0E1525] lg:col-span-8 lg:aspect-auto lg:h-full"
     >
-      {/* Slide Artwork Stack positioned right so left text area stays 100% clean */}
-      {SLIDES.map((item, idx) => (
-        <Image
-          key={item.id}
-          src={item.image}
-          alt={item.imageAlt}
-          fill
-          priority={idx === 0}
-          sizes="(max-width: 1024px) 100vw, 66vw"
-          className={`object-cover object-right transition-opacity duration-500 ${idx === active ? 'opacity-100' : 'opacity-0'}`}
-          style={{ imageRendering: 'pixelated' }}
-        />
-      ))}
+      {/* Pure Clickable Banner Image Stack */}
+      {SLIDES.map((item, idx) => {
+        const isCurrent = idx === active
+        const img = (
+          <Image
+            src={item.image}
+            alt={item.alt}
+            fill
+            priority={idx === 0}
+            sizes="(max-width: 1024px) 100vw, 66vw"
+            className="object-cover"
+          />
+        )
+        const cls = `absolute inset-0 block transition-opacity duration-500 ${
+          isCurrent ? 'z-10 opacity-100' : 'pointer-events-none z-0 opacity-0'
+        }`
+        return item.href.startsWith('#') ? (
+          <a key={item.id} href={item.href} aria-hidden={!isCurrent} tabIndex={isCurrent ? 0 : -1} className={cls}>
+            {img}
+          </a>
+        ) : (
+          <Link key={item.id} href={item.href} aria-hidden={!isCurrent} tabIndex={isCurrent ? 0 : -1} className={cls}>
+            {img}
+          </Link>
+        )
+      })}
 
-      {/* Solid left text backdrop cleanly masking any cover signboard text on bottom-left */}
+      {/* Minimal Prev / Next Controls (desktop/tablet; mobile uses native touch swipe + dots) */}
+      <button
+        type="button"
+        onClick={prev}
+        aria-label="Slide sebelumnya"
+        className="absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-[#111827]/75 text-white opacity-0 transition hover:bg-[#111827] sm:grid sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+      >
+        <PixelIcon name="arrow" size={11} />
+      </button>
+      <button
+        type="button"
+        onClick={next}
+        aria-label="Slide berikutnya"
+        className="absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-[#111827]/75 text-white opacity-0 transition hover:bg-[#111827] sm:grid sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+      >
+        <PixelIcon name="arrow" rotate={180} size={11} />
+      </button>
+
+      {/* Crisp Bottom-Right Slide Indicators */}
       <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(90deg, #111827 0%, #111827 52%, rgba(17, 24, 39, 0.88) 66%, rgba(17, 24, 39, 0.25) 100%)',
-        }}
-        aria-hidden="true"
-      />
-
-      {/* Slide Content */}
-      <div className="relative z-10 flex flex-1 flex-col justify-between p-6 sm:p-8">
-        <div className="max-w-xl space-y-2.5">
-          <p className="text-xs font-bold tracking-wide text-[#7DD3FC]">{slide.kicker}</p>
-          {active === 0 ? (
-            <h1 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-[34px]">
-              {slide.title}
-            </h1>
-          ) : (
-            <p className="font-display text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-[34px]">
-              {slide.title}
-            </p>
-          )}
-          <p className="max-w-lg text-sm leading-relaxed text-[#E5E7EB] sm:text-[15px]">
-            {slide.description}
-          </p>
-        </div>
-
-        {/* Bottom Controls Row: CTA on left, Indicators + Prev/Next on right */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          {slide.href.startsWith('#') ? (
-            <a
-              href={slide.href}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0284C7] px-5 text-sm font-bold text-white transition hover:bg-[#0369A1]"
-            >
-              {slide.ctaLabel}
-              <PixelIcon name="arrow" rotate={180} size={10} />
-            </a>
-          ) : (
-            <Link
-              href={slide.href}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0284C7] px-5 text-sm font-bold text-white transition hover:bg-[#0369A1]"
-            >
-              {slide.ctaLabel}
-              <PixelIcon name="arrow" rotate={180} size={10} />
-            </Link>
-          )}
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Pilih slide promo">
-              {SLIDES.map((item, idx) => {
-                const isCurrent = idx === active
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isCurrent}
-                    aria-label={`Slide ${idx + 1}: ${item.title}`}
-                    onClick={() => setActive(idx)}
-                    className={`h-2 rounded-full transition-all ${
-                      isCurrent ? 'w-6 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'
-                    }`}
-                  />
-                )
-              })}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={prev}
-                aria-label="Slide sebelumnya"
-                className="grid h-10 w-10 place-items-center rounded-lg bg-white/90 text-[#111827] transition hover:bg-white"
-              >
-                <PixelIcon name="arrow" size={11} />
-              </button>
-              <button
-                type="button"
-                onClick={next}
-                aria-label="Slide berikutnya"
-                className="grid h-10 w-10 place-items-center rounded-lg bg-white/90 text-[#111827] transition hover:bg-white"
-              >
-                <PixelIcon name="arrow" rotate={180} size={11} />
-              </button>
-            </div>
-          </div>
-        </div>
+        className="absolute bottom-3.5 right-4 z-20 flex items-center gap-1.5 rounded-full bg-[#111827]/65 px-2.5 py-1.5"
+        role="tablist"
+        aria-label="Pilih slide promo"
+      >
+        {SLIDES.map((item, idx) => {
+          const isCurrent = idx === active
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={isCurrent}
+              aria-label={`Slide ${idx + 1}: ${item.alt}`}
+              onClick={() => setActive(idx)}
+              className={`h-2 rounded-full transition-all ${
+                isCurrent ? 'w-6 bg-white' : 'w-2 bg-white/45 hover:bg-white/80'
+              }`}
+            />
+          )
+        })}
       </div>
+
+      <span className="sr-only" aria-live="polite">{slide.alt}</span>
     </div>
   )
 }
