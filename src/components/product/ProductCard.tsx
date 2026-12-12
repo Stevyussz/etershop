@@ -15,6 +15,7 @@ import {
   shortCount,
   stockLeft,
   isFlashActive,
+  isSafeImageUrl,
   LOW_STOCK,
   HOT_DISCOUNT,
 } from '@/lib/product'
@@ -73,14 +74,14 @@ export function ProductCard({ product }: { product: CardProduct }) {
     <>
       {/* 1:1 Square Artwork Stage */}
       <div className="relative aspect-square overflow-hidden border-b border-border bg-slot">
-        {product.imageUrl && !product.imageUrl.startsWith('/covers/') ? (
+        {isSafeImageUrl(product.imageUrl) && !product.imageUrl!.startsWith('/covers/') ? (
           <Image
-            src={product.imageUrl}
+            src={product.imageUrl!}
             alt=""
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
-            unoptimized={!product.imageUrl.startsWith('/')}
+            unoptimized={!product.imageUrl!.startsWith('/')}
           />
         ) : (
           <PixelCover

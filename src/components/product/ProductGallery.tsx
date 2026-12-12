@@ -4,13 +4,14 @@ import { useState } from 'react'
 import Image from 'next/image'
 import { PixelCover } from '@/components/pixel/PixelCover'
 import type { SpriteName } from '@/components/pixel/PixelArt'
+import { isSafeImageUrl } from '@/lib/product'
 
 /** Main image with clickable thumbnails (marketplace style). Falls back to a pixel cover. */
 export function ProductGallery({ images, title, fallback }: { images: string[]; title: string; fallback: SpriteName }) {
   const [active, setActive] = useState(0)
   const current = images[active]
 
-  const useSquareArt = !current || current.startsWith('/covers/')
+  const useSquareArt = !isSafeImageUrl(current) || current.startsWith('/covers/')
 
   return (
     <div>

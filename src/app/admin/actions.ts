@@ -11,9 +11,8 @@ import { uniqueSlug } from "@/lib/productLookup";
 import { runAdminAction, AdminInputError, type ActionResult } from "@/lib/adminAction";
 import { triggerAutoRefund } from "@/lib/midtrans-refund";
 import { getEffectiveTopupBalanceState } from "@/lib/topupBalanceLock";
+import { isSafeImageUrl } from "@/lib/product";
 import { formatRupiah } from "@/lib/utils";
-
-export type { ActionResult };
 
 function requireField(value: string | null | undefined, fieldName: string): string {
   if (!value || value.trim() === "") {
@@ -117,11 +116,21 @@ function readProductForm(formData: FormData) {
     flashSaleEndsAt = d;
   }
 
+  const imageUrlRaw = ((formData.get("imageUrl") as string | null) ?? "").trim();
+  if (imageUrlRaw && !isSafeImageUrl(imageUrlRaw)) {
+    throw new AdminInputError("URL gambar utama tidak valid. Gunakan link langsung https://... atau path /covers/...");
+  }
+
   const images = ((formData.get("images") as string | null) ?? "")
     .split("\n")
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 8);
+  for (const img of images) {
+    if (!isSafeImageUrl(img)) {
+      throw new AdminInputError(`URL galeri tidak valid: "${img.slice(0, 50)}". Gunakan link https://... atau /...`);
+    }
+  }
 
   let variantsJson: string | null = null;
   const rawVariants = (formData.get("variantsJson") as string | null)?.trim();
@@ -167,7 +176,7 @@ function readProductForm(formData: FormData) {
     categoryId,
     price,
     originalPrice,
-    imageUrl: ((formData.get("imageUrl") as string | null) ?? "").trim() || null,
+    imageUrl: imageUrlRaw || null,
     images,
     variantsJson,
     features: ((formData.get("features") as string | null) ?? "").trim() || null,

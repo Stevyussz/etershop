@@ -36,9 +36,22 @@ export function parseFeatures(text: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
+/** Returns true when a URL is safe to render in next/image or <img> (relative /path or http/https URL). */
+export function isSafeImageUrl(url: string | null | undefined): boolean {
+  const u = (url ?? "").trim();
+  if (!u) return false;
+  if (u.startsWith("/")) return !u.startsWith("//");
+  try {
+    const parsed = new URL(u);
+    return (parsed.protocol === "https:" || parsed.protocol === "http:") && parsed.hostname.includes(".");
+  } catch {
+    return false;
+  }
+}
+
 /** Main image first, then gallery images, without duplicates or blanks. */
 export function galleryOf(p: { imageUrl?: string | null; images?: string[] | null }): string[] {
-  const all = [p.imageUrl ?? "", ...(p.images ?? [])].map((s) => s.trim()).filter(Boolean);
+  const all = [p.imageUrl ?? "", ...(p.images ?? [])].map((s) => s.trim()).filter(isSafeImageUrl);
   return Array.from(new Set(all));
 }
 

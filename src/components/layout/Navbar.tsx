@@ -6,8 +6,6 @@ import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import { CartSheet } from '@/components/cart/CartSheet'
 import { PixelIcon, type PixelIconName } from '@/components/pixel/PixelIcon'
-import { useWishlistStore } from '@/lib/wishlistStore'
-import { useMounted } from '@/lib/useMounted'
 import { ETERHOST_URL } from '@/lib/site'
 
 const navLinks: { href: string; label: string; icon: PixelIconName; external?: boolean; subtle?: boolean }[] = [
@@ -32,9 +30,6 @@ export function Navbar() {
   const [query, setQuery] = useState('')
   const router = useRouter()
   const pathname = usePathname()
-  const mounted = useMounted()
-  const storedWishlist = useWishlistStore(s => s.ids.length)
-  const wishlistCount = mounted ? storedWishlist : 0
 
   const mobileOpen = mobileOpenPath === pathname
 
@@ -114,18 +109,6 @@ export function Navbar() {
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-2">
-            <Link
-              href="/wishlist"
-              aria-label={`Wishlist, ${wishlistCount} produk`}
-              className="px-btn px-btn-cream px-btn-icon relative hidden md:inline-flex"
-            >
-              <PixelIcon name={wishlistCount > 0 ? 'heart' : 'heartOutline'} size={17} className={wishlistCount > 0 ? 'text-redstone' : 'text-ink-2'} />
-              {wishlistCount > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-redstone px-1 text-[11px] font-bold text-white shadow-sm">
-                  {wishlistCount}
-                </span>
-              )}
-            </Link>
             <CartSheet />
             <button
               type="button"
@@ -157,7 +140,6 @@ export function Navbar() {
             <nav aria-label="Menu mobile" className="grid grid-cols-2 gap-2">
               {[
                 ...navLinks,
-                { href: '/wishlist', label: `Wishlist${wishlistCount ? ` (${wishlistCount})` : ''}`, icon: 'heart' as PixelIconName },
                 { href: '/terms', label: 'Syarat & Ketentuan', icon: 'scroll' as PixelIconName },
                 { href: 'https://dsc.gg/etershop', label: 'Discord', icon: 'chat' as PixelIconName, external: true },
               ].map(({ href, label, icon, external }) => {

@@ -5,14 +5,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  createProduct, updateProduct, deleteProduct, toggleProductActive, toggleProductFeatured, type ActionResult,
+  createProduct, updateProduct, deleteProduct, toggleProductActive, toggleProductFeatured,
 } from "../actions";
+import type { ActionResult } from "@/lib/adminAction";
 import { PixelIcon } from "@/components/pixel/PixelIcon";
 import { Sprite, spriteForCategory } from "@/components/pixel/PixelArt";
 import { PixelCover } from "@/components/pixel/PixelCover";
 import { PixelDialog } from "@/components/pixel/PixelDialog";
 import { formatRupiah } from "@/lib/utils";
-import { parseVariants, priceRange, galleryOf } from "@/lib/product";
+import { parseVariants, priceRange, galleryOf, isSafeImageUrl } from "@/lib/product";
 import { PAYMENT_MODE_INFO, type PaymentMode } from "@/lib/shopOrderStatus";
 import { useNow } from "@/components/product/PromoFx";
 
@@ -90,12 +91,14 @@ function FlashSaleField({ initial }: { initial: string | null }) {
 }
 
 function Thumb({ p, className = "" }: { p: Pick<AdminProduct, "imageUrl" | "categoryName" | "title">; className?: string }) {
+  const validCustom = isSafeImageUrl(p.imageUrl) && !p.imageUrl!.startsWith("/covers/");
   return (
     <span className={`px-slot relative block overflow-hidden ${className}`}>
-      {p.imageUrl ? (
-        <Image src={p.imageUrl} alt="" fill sizes="160px" className="object-cover" unoptimized={!p.imageUrl.startsWith("/")} style={{ imageRendering: "pixelated" }} />
+      {validCustom ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={p.imageUrl!} alt="" className="h-full w-full object-cover" loading="lazy" />
       ) : (
-        <PixelCover kind={spriteForCategory(`${p.categoryName} ${p.title}`)} ratio="16/9" className="h-full w-full" />
+        <PixelCover kind={spriteForCategory(p.categoryName, p.title)} ratio="1/1" className="h-full w-full" />
       )}
     </span>
   );
@@ -116,6 +119,7 @@ function ProductEditor({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? "");
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [gallery, setGallery] = useState((product?.images ?? []).join("\n"));
   const [variants, setVariants] = useState<VariantRow[]>(
     parseVariants(product?.variantsJson).map((v) => ({
@@ -140,9 +144,21 @@ function ProductEditor({
       formData.set("price", cheapest.price);
       formData.set("originalPrice", cheapest.originalPrice);
     }
+    const trimmedImg = imageUrl.trim();
+    if (trimmedImg && !isSafeImageUrl(trimmedImg)) {
+      setError("URL gambar utama tidak valid. Pastikan diawali https://... atau /covers/...");
+      return;
+    }
+    const rawGalleryLines = gallery.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 8);
+    const badGallery = rawGalleryLines.find((u) => !isSafeImageUrl(u));
+    if (badGallery) {
+      setError(`URL galeri tidak valid: "${badGallery.slice(0, 45)}". Pastikan diawali https://... atau /...`);
+      return;
+    }
+
     formData.set("variantsJson", cleanVariants.length ? JSON.stringify(cleanVariants) : "");
-    formData.set("imageUrl", imageUrl);
-    formData.set("images", gallery);
+    formData.set("imageUrl", trimmedImg);
+    formData.set("images", rawGalleryLines.join("\n"));
     formData.set("isActive", isActive ? "on" : "off");
     if (isFeatured) formData.set("isFeatured", "on"); else formData.delete("isFeatured");
 
@@ -295,12 +311,25 @@ function ProductEditor({
             {/* Right: media + flags */}
             <div className="space-y-6">
               <fieldset>
-                <legend className="mb-2 text-sm font-semibold">Gambar utama</legend>
-                <div className="px-slot relative mb-3 aspect-video overflow-hidden">
-                  {imageUrl ? (
-                    <Image src={imageUrl} alt="Pratinjau gambar utama" fill sizes="400px" className="object-cover" unoptimized={!imageUrl.startsWith("/")} style={{ imageRendering: "pixelated" }} />
+                <legend className="mb-2 text-sm font-semibold">Gambar utama (rasio 1:1 di katalog)</legend>
+                <div className="px-slot relative mb-3 aspect-square max-w-[16rem] overflow-hidden">
+                  {isSafeImageUrl(imageUrl) && !previewFailed ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={imageUrl.trim()}
+                      alt="Pratinjau gambar utama"
+                      onError={() => setPreviewFailed(true)}
+                      className="h-full w-full object-cover"
+                      style={imageUrl.trim().startsWith("/covers/") ? { imageRendering: "pixelated" } : undefined}
+                    />
                   ) : (
-                    <span className="grid h-full place-items-center text-sm text-ink-2">Kosong: cover otomatis sesuai kategori</span>
+                    <span className="grid h-full place-items-center px-4 text-center text-xs text-ink-2">
+                      {imageUrl.trim()
+                        ? previewFailed
+                          ? "Pratinjau gagal dimuat. Pastikan link mengarah langsung ke file gambar (.png/.jpg/.webp)."
+                          : "URL belum lengkap (wajib diawali https:// atau /)."
+                        : "Kosong: cover pixel 1:1 otomatis sesuai kategori"}
+                    </span>
                   )}
                 </div>
                 <div className="grid grid-cols-3 gap-2">
@@ -308,7 +337,7 @@ function ProductEditor({
                     const url = `/covers/${c.slug}.png`;
                     const selected = imageUrl === url;
                     return (
-                      <button key={c.slug} type="button" onClick={() => setImageUrl(selected ? "" : url)} aria-pressed={selected} className="px-slot block p-1 text-left">
+                      <button key={c.slug} type="button" onClick={() => { setPreviewFailed(false); setImageUrl(selected ? "" : url); }} aria-pressed={selected} className="px-slot block p-1 text-left">
                         <span className="relative block aspect-video overflow-hidden">
                           <Image src={url} alt="" fill sizes="100px" className="object-cover" style={{ imageRendering: "pixelated" }} />
                         </span>
@@ -317,18 +346,19 @@ function ProductEditor({
                     );
                   })}
                 </div>
-                <label htmlFor="e-img" className="mb-1 mt-3 block text-xs font-semibold text-ink-2">Atau URL gambar sendiri</label>
-                <input id="e-img" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." className="px-input min-h-10 py-1.5 text-sm" />
+                <label htmlFor="e-img" className="mb-1 mt-3 block text-xs font-semibold text-ink-2">Atau URL gambar sendiri (rekomendasi rasio 1:1)</label>
+                <input id="e-img" value={imageUrl} onChange={(e) => { setPreviewFailed(false); setImageUrl(e.target.value); }} placeholder="https://..." className="px-input min-h-10 py-1.5 text-sm" />
               </fieldset>
 
               <div>
                 <label htmlFor="e-gallery" className="mb-1.5 block text-sm font-semibold">Galeri tambahan</label>
                 <textarea id="e-gallery" value={gallery} onChange={(e) => setGallery(e.target.value)} rows={3} placeholder={"Satu URL per baris (maks 8)\nhttps://.../screenshot-1.png"} className="px-input min-h-24 text-sm" />
-                {galleryList.length > 0 && (
+                {galleryList.filter(isSafeImageUrl).length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {galleryList.slice(0, 8).map((u) => (
-                      <span key={u} className="px-slot relative block h-12 w-20 overflow-hidden">
-                        <Image src={u} alt="" fill sizes="80px" className="object-cover" unoptimized={!u.startsWith("/")} />
+                    {galleryList.filter(isSafeImageUrl).slice(0, 8).map((u, idx) => (
+                      <span key={`${u}-${idx}`} className="px-slot relative block h-14 w-14 overflow-hidden">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={u} alt="" className="h-full w-full object-cover" loading="lazy" />
                       </span>
                     ))}
                   </div>
@@ -438,7 +468,7 @@ export default function ShopProductsClient({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="px-title px-title-shadow text-3xl md:text-4xl">Produk Toko Minecraft</h1>
-          <p className="mt-1 max-w-2xl text-ink-2">Katalog yang tampil di halaman Toko, beranda, dan halaman detail produk. Pembeli checkout lewat keranjang ke WhatsApp.</p>
+          <p className="mt-1 max-w-2xl text-ink-2">Katalog yang tampil di beranda, halaman Katalog, dan detail produk (checkout QRIS, DP 50%, atau konsultasi).</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link href="/admin/categories" className="px-btn px-btn-cream"><PixelIcon name="grid" size={14} /> Kategori</Link>
@@ -534,8 +564,8 @@ export default function ShopProductsClient({
             const variants = parseVariants(p.variantsJson);
             const pics = galleryOf(p).length;
             return (
-              <li key={p.id} className={`px-panel grid gap-4 p-4 md:grid-cols-[9rem_1fr_auto] md:items-center ${p.isActive ? "" : "bg-panel-2"}`}>
-                <Thumb p={p} className="aspect-video w-full md:w-36" />
+              <li key={p.id} className={`px-panel grid gap-4 p-4 md:grid-cols-[6rem_1fr_auto] md:items-center ${p.isActive ? "" : "bg-panel-2"}`}>
+                <Thumb p={p} className="aspect-square w-24 shrink-0" />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-extrabold leading-snug">{p.title}</p>

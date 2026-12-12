@@ -6,7 +6,6 @@ import { ADMIN_WA_CATALOG, DISCORD_URL, ETERHOST_URL, SUPPORT_EMAIL, WA_GROUP_UR
 const explore = [
   { href: '/shop', label: 'Katalog Produk Minecraft' },
   { href: '/lacak', label: 'Lacak Pesanan' },
-  { href: '/wishlist', label: 'Wishlist' },
   { href: '/topup', label: 'Top Up Game & PPOB' },
 ]
 const help = [

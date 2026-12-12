@@ -9,7 +9,6 @@ const SLOTS: { href: string; label: string; icon: PixelIconName }[] = [
   { href: '/', label: 'Beranda', icon: 'home' },
   { href: '/shop', label: 'Katalog', icon: 'pickaxe' },
   { href: '/lacak', label: 'Lacak', icon: 'map' },
-  { href: '/wishlist', label: 'Wishlist', icon: 'heart' },
   { href: '/topup', label: 'Top Up', icon: 'coin' },
 ]
 
@@ -22,7 +21,7 @@ export function MobileHotbar() {
       aria-label="Navigasi bawah"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-panel px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-2px_10px_rgb(17_24_39/0.06)] md:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5 gap-1">
+      <ul className="mx-auto grid max-w-md grid-cols-4 gap-1">
         {SLOTS.map(({ href, label, icon }) => {
           const active = isNavActive(pathname, href)
           return (

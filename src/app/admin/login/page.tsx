@@ -42,8 +42,9 @@ function LoginForm() {
       const data = await res.json();
 
       if (res.ok) {
-        // Redirect to the originally intended page, or /admin as fallback
-        const from = searchParams.get("from") || "/admin";
+        // Redirect only to internal /admin paths (prevents open redirects)
+        const rawFrom = searchParams.get("from") || "/admin";
+        const from = rawFrom.startsWith("/admin") && !rawFrom.startsWith("//") ? rawFrom : "/admin";
         router.push(from);
         router.refresh();
       } else {
