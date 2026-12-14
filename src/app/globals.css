@@ -371,11 +371,11 @@
     position: relative;
   }
 
-  /* Solid neutral charcoal footer */
+  /* Clean theme-matched footer surface */
   .ground {
     position: relative;
-    background: #111827;
-    border-top: 1px solid #1F2937;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
   }
 
   /* Soft matte page header band */
@@ -471,8 +471,8 @@
   border-bottom-color: #B6C8DC;
 }
 .winter-mode .ground {
-  background: #162235;
-  border-top-color: #263A57;
+  background: var(--panel);
+  border-top-color: #B6C8DC;
 }
 .winter-mode .px-input {
   background: #FFFFFF;
@@ -486,11 +486,10 @@
 }
 
 /* Tasteful snow-spill caps on vibrant/dark storefront buttons (2 alternating organic shapes) */
-.winter-mode .px-btn:not(.px-btn-icon):not(.px-btn-cream):not(:disabled),
 .winter-mode #katalog-produk [role="tab"][aria-selected="true"] {
   position: relative;
 }
-.winter-mode .px-btn:not(.px-btn-icon):not(.px-btn-cream):not(:disabled)::before,
+.winter-mode .px-btn:not(.sr-only):not(.px-btn-icon):not(.px-btn-cream):not(:disabled)::before,
 .winter-mode #katalog-produk [role="tab"][aria-selected="true"]::before {
   content: "";
   position: absolute;
@@ -503,7 +502,7 @@
   background-size: 100% 100%;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M2,2 C14,0 26,0 38,2 C50,4 62,0 76,2 C90,4 104,0 118,2 L118,6 C108,11 98,10 88,6 C78,3 68,9 56,7 C44,5 34,11 22,8 C12,6 6,8 2,5 Z' fill='%23DBEAFE'/%3E%3Cpath d='M2,1 C14,0 26,0 38,1 C50,3 62,0 76,1 C90,3 104,0 118,1 L118,4 C108,8 98,7 88,4 C78,2 68,7 56,5 C44,3 34,8 22,6 C12,4 6,6 2,4 Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
 }
-.winter-mode .px-btn:not(.px-btn-icon):not(.px-btn-cream):not(:disabled):nth-child(even)::before {
+.winter-mode .px-btn:not(.sr-only):not(.px-btn-icon):not(.px-btn-cream):not(:disabled):nth-child(even)::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M2,2 C18,0 34,3 50,1 C68,0 84,3 118,2 L118,5 C106,9 94,5 82,9 C68,12 56,6 42,8 C28,10 16,5 2,6 Z' fill='%23DBEAFE'/%3E%3Cpath d='M2,1 C18,0 34,2 50,1 C68,0 84,2 118,1 L118,4 C106,7 94,3 82,6 C68,9 56,4 42,6 C28,7 16,4 2,4 Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
 }
 @keyframes px-bob {

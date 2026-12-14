@@ -47,7 +47,7 @@ export default function ConditionalLayout({
     <div className={winterMode ? "winter-mode flex min-h-screen flex-col" : "flex min-h-screen flex-col"}>
       <a
         href="#konten"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] px-btn px-btn-gold"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:inline-flex focus:items-center focus:rounded-lg focus:bg-grass-d focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white focus:shadow-lg"
       >
         Lompat ke konten
       </a>
