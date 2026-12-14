@@ -3,7 +3,7 @@ import { Plus_Jakarta_Sans, Bricolage_Grotesque, Pixelify_Sans } from 'next/font
 import './globals.css'
 import ConditionalLayout from '@/components/layout/ConditionalLayout'
 import prisma from '@/lib/prisma'
-import { SITE_URL, SITE_NAME, SITE_ALT_NAMES, ADMIN_WA_CHAT } from '@/lib/site'
+import { SITE_URL, SITE_NAME, SITE_ALT_NAMES, ADMIN_WA_CHAT, DISCORD_URL, ETERHOST_URL } from '@/lib/site'
 
 const font = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
   title: {
-    default: 'EterShop — Toko Produk & Jasa Minecraft Terpercaya',
+    default: 'EterShop: Toko Produk & Jasa Minecraft Terpercaya',
     template: '%s | EterShop',
   },
   description: DESC,
@@ -44,19 +44,19 @@ export const metadata: Metadata = {
   publisher: SITE_NAME,
   formatDetection: { email: false, address: false, telephone: false },
   openGraph: {
-    title: 'EterShop: Toko Minecraft & Top Up Game Murah',
+    title: 'EterShop: Toko Produk & Jasa Minecraft Terpercaya',
     description: DESC,
     url: SITE_URL,
     siteName: SITE_NAME,
-    images: [{ url: '/logo.jpg', width: 1024, height: 1024, alt: 'Logo EterShop' }],
+    images: [{ url: '/banners/slide-1-store.webp', width: 1600, height: 740, alt: 'EterShop Toko Produk & Jasa Minecraft Terlengkap' }],
     locale: 'id_ID',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'EterShop: Toko Minecraft & Top Up Game Murah',
+    title: 'EterShop: Toko Produk & Jasa Minecraft Terpercaya',
     description: DESC,
-    images: ['/logo.jpg'],
+    images: ['/banners/slide-1-store.webp'],
   },
   // Favicon, icon.png and apple-icon.png live in src/app (file convention, EterShop logo)
   manifest: '/manifest.json',
@@ -81,6 +81,7 @@ const SITE_JSONLD = {
       url: SITE_URL,
       logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.jpg`, width: 1024, height: 1024 },
       description: DESC,
+      sameAs: ['https://www.instagram.com/etershop.eu', DISCORD_URL, ETERHOST_URL],
       areaServed: { '@type': 'Country', name: 'Indonesia' },
       contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', url: ADMIN_WA_CHAT, availableLanguage: ['Indonesian'] },
     },

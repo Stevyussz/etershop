@@ -348,6 +348,11 @@ function ProductEditor({
                 </div>
                 <label htmlFor="e-img" className="mb-1 mt-3 block text-xs font-semibold text-ink-2">Atau URL gambar sendiri (rekomendasi rasio 1:1)</label>
                 <input id="e-img" value={imageUrl} onChange={(e) => { setPreviewFailed(false); setImageUrl(e.target.value); }} placeholder="https://..." className="px-input min-h-10 py-1.5 text-sm" />
+                {/cdn\.discordapp\.com|media\.discordapp\.net/i.test(imageUrl) && (
+                  <p className="mt-1.5 text-xs font-semibold text-[#B45309]">
+                    Peringatan: link gambar Discord kedaluwarsa otomatis dalam 24 jam. Pakai host permanen seperti ImgBB (i.ibb.co), Cloudinary, atau file di folder public/.
+                  </p>
+                )}
               </fieldset>
 
               <div>
