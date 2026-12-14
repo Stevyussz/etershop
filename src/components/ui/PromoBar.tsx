@@ -8,6 +8,7 @@ import { countdown } from '@/lib/product'
 
 interface PromoBarProps {
   ramadhanMode?: boolean
+  winterMode?: boolean
   customTexts?: string[]
   tone?: string | null
   link?: string | null
@@ -36,22 +37,31 @@ const defaultPromos = [
   'Testimoni Asli Cek di WhatsApp, Discord & Instagram @Etershop.eu',
 ]
 
+const winterPromos = [
+  'Winter Sale Akhir Tahun · Pakai kode WINTER26 untuk ekstra diskon 10% di checkout!',
+  '530+ Order Sukses · Produk & Jasa Minecraft Bergaransi (S&K Berlaku)',
+  'Libur Mabar Makin Seru · Hosting EterHost mulai Rp 12rb/bln di eterhost.my.id',
+]
+
 const ramadhanPromos = [
   'Promo Ramadhan: diskon hingga 78% untuk semua layanan',
   'Bonus konsultasi gratis dan prioritas pengerjaan selama Ramadhan',
   'Paket website Ramadhan mulai Rp 30rb',
 ]
 
-export function PromoBar({ ramadhanMode, customTexts, tone, link, endsAt }: PromoBarProps) {
+export function PromoBar({ ramadhanMode, winterMode, customTexts, tone, link, endsAt }: PromoBarProps) {
   const now = useNow()
   const dismissed = useSyncExternalStore(subscribeDismiss, getDismissed, getDismissedServer)
-  const t = TONE[tone ?? 'promo'] ?? TONE.promo
+  const baseTone = TONE[tone ?? 'promo'] ?? TONE.promo
+  const t = winterMode && (!tone || tone === 'promo')
+    ? { bg: '#0E1C2F', fg: '#F0F9FF', edge: '#1E3A5F', icon: 'coin' as PixelIconName }
+    : baseTone
   const left = endsAt && now != null ? new Date(endsAt).getTime() - now : null
   const [paused, setPaused] = useState(false)
   const [index, setIndex] = useState(0)
 
   const custom = (customTexts ?? []).filter(Boolean)
-  const promos = custom.length > 0 ? custom : ramadhanMode ? ramadhanPromos : defaultPromos
+  const promos = custom.length > 0 ? custom : ramadhanMode ? ramadhanPromos : winterMode ? winterPromos : defaultPromos
   const visible = !dismissed
 
   useEffect(() => {

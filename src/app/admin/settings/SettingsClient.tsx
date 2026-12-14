@@ -11,6 +11,7 @@ export interface AdminSiteSettings {
   popupLink: string | null;
   popupActive: boolean;
   ramadhanMode: boolean;
+  winterMode: boolean;
   countdownEnd: string | null;
   showLiveSales: boolean;
   bannerItemsJson: string | null;
@@ -73,6 +74,7 @@ export default function SettingsClient({
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
 
   const [ramadhanMode, setRamadhanMode] = useState(Boolean(initialSettings?.ramadhanMode));
+  const [winterMode, setWinterMode] = useState(initialSettings ? initialSettings.winterMode !== false : true);
   const [showLiveSales, setShowLiveSales] = useState(Boolean(initialSettings?.showLiveSales));
   const [topupBalanceLock, setTopupBalanceLock] = useState(initialSettings?.topupBalanceLock ?? true);
   const [topupBalanceBuffer, setTopupBalanceBuffer] = useState(String(initialSettings?.topupBalanceBuffer ?? 0));
@@ -145,6 +147,7 @@ export default function SettingsClient({
 
     const formData = new FormData();
     if (ramadhanMode) formData.set("ramadhanMode", "on");
+    if (winterMode) formData.set("winterMode", "on");
     if (showLiveSales) formData.set("showLiveSales", "on");
     if (countdownLocal) formData.set("countdownEnd", new Date(countdownLocal).toISOString());
 
@@ -295,7 +298,20 @@ export default function SettingsClient({
         <section className="px-panel p-5 bg-card space-y-4">
           <h2 className="font-pixel text-xl text-ink">Flash Sale Top-Up &amp; Mode Toko</h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <label className="px-flat p-3.5 flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={winterMode}
+                onChange={(e) => setWinterMode(e.target.checked)}
+                className="mt-1 h-4 w-4 accent-[#0284C7]"
+              />
+              <div>
+                <span className="block text-sm font-bold text-ink">Tema Winter &amp; Salju</span>
+                <span className="block text-xs text-ink-2">Aktifkan hujan salju pixel halus, salju di kartu produk, banner Winter Sale &amp; promo bar Winter.</span>
+              </div>
+            </label>
+
             <label className="px-flat p-3.5 flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -317,8 +333,8 @@ export default function SettingsClient({
                 className="mt-1 h-4 w-4 accent-[#3C8527]"
               />
               <div>
-                <span className="block text-sm font-bold text-ink">Mode Event Khusus (Ramadhan / Seasonal)</span>
-                <span className="block text-xs text-ink-2">Menandai periode campaign seasonal di konfigurasi situs.</span>
+                <span className="block text-sm font-bold text-ink">Mode Event Ramadhan</span>
+                <span className="block text-xs text-ink-2">Menandai periode campaign Ramadhan di promo bar.</span>
               </div>
             </label>
           </div>

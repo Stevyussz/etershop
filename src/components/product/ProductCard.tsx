@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { productPath } from '@/lib/productSlug'
@@ -20,6 +21,7 @@ import {
   HOT_DISCOUNT,
 } from '@/lib/product'
 import { FlameStrip, FlashChip, useNow } from '@/components/product/PromoFx'
+import { WinterSnowCap } from '@/components/ui/WinterSnowCap'
 
 export interface CardProduct {
   id: string
@@ -50,6 +52,7 @@ function paymentLabel(mode?: string | null, processTime?: string | null) {
 
 /** Clean single-level 1:1 product card: docked corner discount ribbon, zero floating buttons or nested boxes. */
 export function ProductCard({ product }: { product: CardProduct }) {
+  const [imgFailed, setImgFailed] = useState(false)
   const variants = parseVariants(product.variantsJson)
   const range = priceRange(product)
   const cheapestVariant = variants.length
@@ -74,7 +77,7 @@ export function ProductCard({ product }: { product: CardProduct }) {
     <>
       {/* 1:1 Square Artwork Stage */}
       <div className="relative aspect-square overflow-hidden border-b border-border bg-slot">
-        {isSafeImageUrl(product.imageUrl) && !product.imageUrl!.startsWith('/covers/') ? (
+        {!imgFailed && isSafeImageUrl(product.imageUrl) && !product.imageUrl!.startsWith('/covers/') ? (
           <Image
             src={product.imageUrl!}
             alt=""
@@ -82,6 +85,7 @@ export function ProductCard({ product }: { product: CardProduct }) {
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
             unoptimized={!product.imageUrl!.startsWith('/')}
+            onError={() => setImgFailed(true)}
           />
         ) : (
           <PixelCover
@@ -93,21 +97,24 @@ export function ProductCard({ product }: { product: CardProduct }) {
 
         {flash && !isOutOfStock && <FlameStrip count={11} size={14} />}
 
-        {/* Corner-docked promo ribbon (flush to top-left corner, zero floating pill) */}
+        {/* Multi-variant snow-drift spill on top of card (active only in winterMode) */}
+        <WinterSnowCap seed={product.id} />
+
+        {/* Corner-docked promo ribbon (flush to top-left corner, sits cleanly above snow cap) */}
         {flash && !isOutOfStock ? (
-          <span className="absolute left-0 top-0">
+          <span className="absolute left-0 top-0 z-10">
             <FlashChip endsAt={product.flashSaleEndsAt!} now={now!} />
           </span>
         ) : discount > 0 ? (
           <span
-            className={`absolute left-0 top-0 rounded-br-xl px-2.5 py-1 text-[11px] font-extrabold leading-none text-white ${
+            className={`absolute left-0 top-0 z-10 rounded-br-xl px-2.5 py-1 text-[11px] font-extrabold leading-none text-white ${
               hot ? 'bg-[#EA580C]' : 'bg-redstone'
             }`}
           >
             -{discount}%
           </span>
         ) : low && !isOutOfStock ? (
-          <span className="px-urgent absolute left-0 top-0 rounded-br-xl bg-redstone px-2.5 py-1 text-[11px] font-bold leading-none text-white">
+          <span className="px-urgent absolute left-0 top-0 z-10 rounded-br-xl bg-redstone px-2.5 py-1 text-[11px] font-bold leading-none text-white">
             Sisa {left}
           </span>
         ) : null}

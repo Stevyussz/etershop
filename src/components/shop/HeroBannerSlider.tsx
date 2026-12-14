@@ -12,7 +12,14 @@ export interface HeroSlide {
   image: string
 }
 
-const SLIDES: HeroSlide[] = [
+const WINTER_SLIDE: HeroSlide = {
+  id: 'winter-sale',
+  alt: 'Winter Sale Akhir Tahun EterShop - Ekstra Diskon 10% dengan kode WINTER26',
+  href: '#katalog-produk',
+  image: '/banners/slide-0-winter.webp',
+}
+
+const BASE_SLIDES: HeroSlide[] = [
   {
     id: 'store-overview',
     alt: 'EterShop - Toko Produk & Jasa Minecraft Terlengkap, Diskon s/d 40%, Mulai Rp 10.000',
@@ -42,12 +49,14 @@ const SLIDES: HeroSlide[] = [
 const AUTO_INTERVAL_MS = 5500
 
 /** Pure full-bleed image banner carousel (zero HTML text overlay). */
-export function HeroBannerSlider() {
+export function HeroBannerSlider({ winterMode = false }: { winterMode?: boolean }) {
+  const slides = winterMode ? [WINTER_SLIDE, ...BASE_SLIDES] : BASE_SLIDES
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(false)
   const touchStartX = useRef<number | null>(null)
 
-  const total = SLIDES.length
+  const total = slides.length
+  const safeActive = active % total
   const next = useCallback(() => setActive((i) => (i + 1) % total), [total])
   const prev = useCallback(() => setActive((i) => (i - 1 + total) % total), [total])
 
@@ -81,7 +90,7 @@ export function HeroBannerSlider() {
     else prev()
   }
 
-  const slide = SLIDES[active]
+  const slide = slides[safeActive]
 
   return (
     <div
@@ -99,8 +108,8 @@ export function HeroBannerSlider() {
       className="group relative aspect-[1600/740] w-full overflow-hidden rounded-2xl border border-border bg-[#0E1525] lg:col-span-8 lg:aspect-auto lg:h-full"
     >
       {/* Pure Clickable Banner Image Stack */}
-      {SLIDES.map((item, idx) => {
-        const isCurrent = idx === active
+      {slides.map((item, idx) => {
+        const isCurrent = idx === safeActive
         const img = (
           <Image
             src={item.image}
@@ -149,8 +158,8 @@ export function HeroBannerSlider() {
         role="tablist"
         aria-label="Pilih slide promo"
       >
-        {SLIDES.map((item, idx) => {
-          const isCurrent = idx === active
+        {slides.map((item, idx) => {
+          const isCurrent = idx === safeActive
           return (
             <button
               key={item.id}

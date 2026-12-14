@@ -422,6 +422,43 @@
   box-shadow: 0 8px 20px -8px rgb(17 24 39 / 0.12);
   transform: translateY(-2px);
 }
+
+/* Winter Mode seasonal styling (toggled 1-click from Admin Settings) */
+.winter-mode .winter-card-snow {
+  display: block;
+}
+.winter-mode .px-panel {
+  border-color: #C7D7E8;
+}
+.winter-mode .hover-bob:hover {
+  border-color: #7DD3FC;
+  box-shadow: 0 10px 24px -8px rgb(2 132 199 / 0.18);
+}
+.winter-mode header {
+  border-bottom-color: #BDD6EB;
+}
+
+/* Tasteful snow-spill caps on vibrant/dark storefront buttons (2 alternating organic shapes) */
+.winter-mode .px-btn:not(.px-btn-icon):not(.px-btn-cream):not(:disabled),
+.winter-mode [role="tab"][aria-selected="true"] {
+  position: relative;
+}
+.winter-mode .px-btn:not(.px-btn-icon):not(.px-btn-cream):not(:disabled)::before,
+.winter-mode [role="tab"][aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 6px;
+  right: 6px;
+  height: 9px;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M2,2 C14,0 26,0 38,2 C50,4 62,0 76,2 C90,4 104,0 118,2 L118,6 C108,11 98,10 88,6 C78,3 68,9 56,7 C44,5 34,11 22,8 C12,6 6,8 2,5 Z' fill='%23DBEAFE'/%3E%3Cpath d='M2,1 C14,0 26,0 38,1 C50,3 62,0 76,1 C90,3 104,0 118,1 L118,4 C108,8 98,7 88,4 C78,2 68,7 56,5 C44,3 34,8 22,6 C12,4 6,6 2,4 Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
+}
+.winter-mode .px-btn:not(.px-btn-icon):not(.px-btn-cream):not(:disabled):nth-child(even)::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M2,2 C18,0 34,3 50,1 C68,0 84,3 118,2 L118,5 C106,9 94,5 82,9 C68,12 56,6 42,8 C28,10 16,5 2,6 Z' fill='%23DBEAFE'/%3E%3Cpath d='M2,1 C18,0 34,2 50,1 C68,0 84,2 118,1 L118,4 C106,7 94,3 82,6 C68,9 56,4 42,6 C28,7 16,4 2,4 Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
+}
 @keyframes px-bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }

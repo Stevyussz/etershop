@@ -32,6 +32,7 @@ export default async function AdminSettingsPage() {
         popupLink: s.popupLink,
         popupActive: s.popupActive,
         ramadhanMode: s.ramadhanMode,
+        winterMode: s.winterMode !== false,
         countdownEnd: s.countdownEnd ? s.countdownEnd.toISOString() : null,
         showLiveSales: s.showLiveSales,
         bannerItemsJson: s.bannerItemsJson,

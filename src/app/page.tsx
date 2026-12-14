@@ -24,9 +24,10 @@ export default async function Home() {
   let minTopup: number | null = null
   let homeReviews: HomepageReview[] = []
   let reviewSummary = { avg: 0, count: 0 }
+  let winterMode = true
 
   try {
-    const [prods, cats, cheapest, rv] = await Promise.all([
+    const [prods, cats, cheapest, rv, siteCfg] = await Promise.all([
       prisma.product.findMany({
         where: { isActive: true },
         include: { category: true },
@@ -39,7 +40,9 @@ export default async function Home() {
       }),
       prisma.topupProduct.findFirst({ where: { isActive: true }, orderBy: { price: 'asc' }, select: { price: true } }),
       latestPublicReviews(6),
+      prisma.siteSettings.findUnique({ where: { id: 'main' }, select: { winterMode: true } }),
     ])
+    winterMode = siteCfg?.winterMode !== false
 
     const ratings = await ratingsFor(prods.map((x) => x.id))
     allProducts = prods.map((x) => ({
@@ -63,7 +66,7 @@ export default async function Home() {
 
       {/* ── ABOVE-THE-FOLD: Pure Image Banner Slide (8 cols) + 2 Pure Image Mini Banners (4 cols) ── */}
       <section aria-label="Promo utama EterShop" className="grid gap-3.5 lg:grid-cols-12 lg:gap-4">
-        <HeroBannerSlider />
+        <HeroBannerSlider winterMode={winterMode} />
 
         <div className="grid grid-cols-2 gap-3.5 lg:col-span-4 lg:grid-cols-1 lg:gap-4">
           {/* Mini Banner 1: EterHost Official Storefront */}

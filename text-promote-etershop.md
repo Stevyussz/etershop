@@ -71,3 +71,33 @@ Butuh pelengkap lain kayak *Addon Custom, Skin MC, Realms, Website, Logo/Banner,
 
 |#Izinadmin| #izincarirezeki #izinmember #izinkalaumenggangguhapussaja
 ```
+
+---
+
+## VERSI 3: EDISI WINTER SALE AKHIR TAHUN (Voucher `WINTER26` + EterHost)
+Cocok untuk dibagikan selama libur Desember - Januari. Voucher `WINTER26` sudah aktif langsung di web EterShop (ekstra diskon 10% maks. 15rb, min. belanja 15rb)!
+
+```text
+❄️ *WINTER SALE AKHIR TAHUN ETERSHOP x ETERHOST!* ❄️
+Libur panjang mau mabar bareng circle tapi server masih lag, atau mau upgrade skin & addon biar tampil beda?
+
+Khusus edisi *Winter Sale*, pakai kode voucher *WINTER26* di web EterShop untuk *EKSTRA DISKON 10%* (di luar diskon produk s/d 40%)! 🎁
+
+🔥 *Yang paling diburu pas liburan:*
+⚡ *Hosting Minecraft (EterHost):* mulai *12rb/bln* (Realm Mabar 1-6 GB & Realm Pro 6 GB), support Java & Bedrock + gratis bantu pindah world!
+👔 *Skin MC Custom 3D & Remake:* mulai *15rb* (Basic / Epic / Pro, bisa DP 50%)
+🧩 *Jasa Addon Bedrock Custom:* mulai *10rb+* (tanpa coding, konsultasi gratis)
+🌴 *Minecraft Realms 30 Hari:* *25rb* (garansi penuh 30 hari)
+🪩 *Jasa Website & Desain Logo/Banner / Intro 3D:* mulai *20rb*
+
+*✅ 530+ order sukses · Bergaransi (S&K) · Bayar QRIS & Bisa DP 50%*
+
+🛒 Belanja & Pakai Kode *WINTER26*: https://etershop.eterverse.my.id
+⚡ Hosting Minecraft (EterHost): https://eterhost.my.id/products/realm-mabar
+📌 Chat Admin / Katalog WA: https://wa.me/c/6285175224481
+📢 Discord & Grup WA: https://dsc.gg/etershop | https://bit.ly/EterShopGrupWa
+
+_©EterShop2026 - Winter Sale Edition_
+
+|#Izinadmin| #izincarirezeki #izinmember #izinkalaumenggangguhapussaja
+```

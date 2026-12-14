@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/Footer'
 import { MobileHotbar } from '@/components/layout/MobileHotbar'
 import { ScrollToTop } from '@/components/ui/ScrollToTop'
 import { PromoBar } from '@/components/ui/PromoBar'
+import { WinterSnowfall } from '@/components/ui/WinterSnowfall'
 import { PopupManager } from '@/components/popup/PopupManager'
 import { PageTracker } from '@/components/layout/PageTracker'
 import { LiveSalesToast } from '@/components/ui/LiveSalesToast'
@@ -13,6 +14,7 @@ import { AchievementToasts } from '@/components/pixel/AchievementToast'
 
 export interface LayoutSettings {
   ramadhanMode?: boolean;
+  winterMode?: boolean;
   promoBarTextsJson?: string | null;
   promoBarTone?: string | null;
   promoBarLink?: string | null;
@@ -39,15 +41,17 @@ export default function ConditionalLayout({
     customPromoTexts = JSON.parse(settings?.promoBarTextsJson || "[]");
   } catch {}
 
+  const winterMode = settings?.winterMode !== false;
+
   return (
-    <>
+    <div className={winterMode ? "winter-mode flex min-h-screen flex-col" : "flex min-h-screen flex-col"}>
       <a
         href="#konten"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] px-btn px-btn-gold"
       >
         Lompat ke konten
       </a>
-      <PromoBar ramadhanMode={settings?.ramadhanMode} customTexts={customPromoTexts} tone={settings?.promoBarTone} link={settings?.promoBarLink} endsAt={settings?.promoBarEndsAt} />
+      <PromoBar ramadhanMode={settings?.ramadhanMode} winterMode={winterMode} customTexts={customPromoTexts} tone={settings?.promoBarTone} link={settings?.promoBarLink} endsAt={settings?.promoBarEndsAt} />
       <Navbar />
       <main id="konten" className="flex-1 pb-20 md:pb-0">
         {children}
@@ -55,10 +59,11 @@ export default function ConditionalLayout({
       <Footer />
       <MobileHotbar />
       <ScrollToTop />
+      <WinterSnowfall active={winterMode} />
       <AchievementToasts />
       <PopupManager />
       <PageTracker />
       <LiveSalesToast active={Boolean(settings?.showLiveSales)} />
-    </>
+    </div>
   );
 }

@@ -9,9 +9,10 @@ import { isSafeImageUrl } from '@/lib/product'
 /** Main image with clickable thumbnails (marketplace style). Falls back to a pixel cover. */
 export function ProductGallery({ images, title, fallback }: { images: string[]; title: string; fallback: SpriteName }) {
   const [active, setActive] = useState(0)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const current = images[active]
 
-  const useSquareArt = !isSafeImageUrl(current) || current.startsWith('/covers/')
+  const useSquareArt = !isSafeImageUrl(current) || current.startsWith('/covers/') || failedSrc === current
 
   return (
     <div>
@@ -25,6 +26,7 @@ export function ProductGallery({ images, title, fallback }: { images: string[]; 
             sizes="(max-width: 1024px) 100vw, 40vw"
             className="object-cover"
             unoptimized={!current.startsWith('/')}
+            onError={() => setFailedSrc(current)}
           />
         ) : (
           <PixelCover kind={fallback} ratio="1/1" className="h-full w-full" label={`Ilustrasi ${title}`} />

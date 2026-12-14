@@ -266,6 +266,7 @@ export async function updateSiteSettings(formData: FormData): Promise<ActionResu
     const popupLink = (formData.get("popupLink") as string) || null;
     const popupActive = formData.get("popupActive") === "on";
     const ramadhanMode = formData.get("ramadhanMode") === "on";
+    const winterMode = formData.get("winterMode") === "on";
     const showLiveSales = formData.get("showLiveSales") === "on";
 
     const countdownEndStr = formData.get("countdownEnd") as string;
@@ -303,6 +304,7 @@ export async function updateSiteSettings(formData: FormData): Promise<ActionResu
       popupLink,
       popupActive,
       ramadhanMode,
+      winterMode,
       countdownEnd,
       showLiveSales,
       bannerItemsJson,
@@ -326,6 +328,7 @@ export async function updateSiteSettings(formData: FormData): Promise<ActionResu
 
     revalidatePath("/");
     revalidatePath("/shop");
+    revalidatePath("/product/[id]", "page");
     revalidatePath("/admin");
     revalidatePath("/admin/settings");
     revalidatePath("/topup");

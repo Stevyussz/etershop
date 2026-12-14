@@ -51,6 +51,7 @@ model SiteSettings {
   popupActive    Boolean  @default(false)
   
   ramadhanMode   Boolean  @default(false)
+  winterMode     Boolean  @default(true)
   countdownEnd   DateTime?
   showLiveSales  Boolean  @default(true)
 
