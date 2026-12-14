@@ -45,15 +45,15 @@ export function WinterSnowfall({ active }: { active: boolean }) {
     }
     resize()
 
-    const count = width < 640 ? 20 : 38
-    const tints = ['#FFFFFF', '#F0F9FF', '#BAE6FD']
+    const count = width < 640 ? 28 : 54
+    const tints = ['#FFFFFF', '#F0F9FF', '#E0F2FE', '#BAE6FD']
     const makeFlake = (randomY: boolean): Flake => ({
       x: Math.random() * width,
       y: randomY ? Math.random() * height : -8 - Math.random() * 24,
-      size: Math.random() < 0.65 ? 3 : 4,
-      vy: 0.45 + Math.random() * 0.75,
-      vx: -0.15 + Math.random() * 0.35,
-      alpha: 0.42 + Math.random() * 0.42,
+      size: Math.random() < 0.35 ? 2 : Math.random() < 0.78 ? 3 : 5,
+      vy: 0.5 + Math.random() * 0.85,
+      vx: -0.18 + Math.random() * 0.4,
+      alpha: 0.55 + Math.random() * 0.4,
       wobble: Math.random() * Math.PI * 2,
       wobbleSpeed: 0.008 + Math.random() * 0.014,
       tint: tints[Math.floor(Math.random() * tints.length)],

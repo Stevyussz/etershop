@@ -44,10 +44,10 @@ export interface CardProduct {
 }
 
 function paymentLabel(mode?: string | null, processTime?: string | null) {
-  if (processTime?.toLowerCase().includes('pre-order')) return { label: 'Pre-Order', cls: 'text-[#B45309]' }
+  if (processTime?.toLowerCase().includes('pre-order')) return { label: 'Pre-Order', cls: 'text-gold' }
   if (mode === 'DP') return { label: 'Bisa DP 50%', cls: 'text-grass-d' }
   if (mode === 'CONSULT') return { label: 'Konsultasi', cls: 'text-ink-2' }
-  return { label: 'QRIS Instan', cls: 'text-[#059669]' }
+  return { label: 'QRIS Instan', cls: 'text-mint' }
 }
 
 /** Clean single-level 1:1 product card: docked corner discount ribbon, zero floating buttons or nested boxes. */

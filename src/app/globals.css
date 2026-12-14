@@ -423,28 +423,119 @@
   transform: translateY(-2px);
 }
 
-/* Winter Mode seasonal styling (toggled 1-click from Admin Settings) */
+/* Winter Mode seasonal styling (toggled 1-click from Admin Settings).
+   Shifts the storefront to a calm winter-twilight canvas so falling snow and snow-drifts pop cleanly. */
+.winter-mode {
+  --cream: #131D2E;
+  --panel: #1B2840;
+  --panel-2: #243552;
+  --slot: #172338;
+  --ink: #F1F5F9;
+  --ink-2: #CBD5E1;
+  --ink-3: #94A3B8;
+  --line: #2B3D5B;
+  --line-strong: #3C5378;
+  --grass-d: #38BDF8;
+  --grass: #0EA5E9;
+  --sky-l: #1D3759;
+  --mint: #34D399;
+  --mint-d: #10B981;
+  --mint-l: #13362C;
+  --gold: #FBBF24;
+  --gold-d: #F59E0B;
+  --gold-l: #22334D;
+  --redstone: #EF4444;
+  --redstone-l: #3B1B24;
+  --dirt-d: #0B1220;
+  --background: var(--cream);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-foreground: var(--ink);
+  --border: var(--line);
+  --input: var(--line-strong);
+  background-color: var(--cream);
+  color: var(--ink);
+}
 .winter-mode .winter-card-snow {
   display: block;
 }
 .winter-mode .px-panel {
-  border-color: #C7D7E8;
+  border-color: #2E4263;
+  box-shadow: 0 4px 18px -6px rgb(4 9 20 / 0.45);
 }
 .winter-mode .hover-bob:hover {
   border-color: #7DD3FC;
-  box-shadow: 0 10px 24px -8px rgb(2 132 199 / 0.18);
+  box-shadow: 0 12px 26px -8px rgb(56 189 248 / 0.24);
 }
 .winter-mode header {
-  border-bottom-color: #BDD6EB;
+  border-bottom-color: #2B3E5E;
+}
+.winter-mode .ground {
+  background: #0B1220;
+  border-top-color: #1F304A;
+}
+/* Keep primary/secondary buttons WCAG AA high-contrast on dark winter surfaces */
+.winter-mode .px-btn {
+  --face: #0284C7;
+  --face-hover: #0369A1;
+  --fg: #ffffff;
+}
+.winter-mode .px-btn-gold {
+  --face: #059669;
+  --face-hover: #047857;
+  --fg: #ffffff;
+}
+.winter-mode .px-btn-dirt {
+  --face: #0F172A;
+  --face-hover: #1E293B;
+  --fg: #F8FAFC;
+  --border-col: #334155;
+}
+.winter-mode .px-btn-cream {
+  --face: #243552;
+  --face-hover: #2E4366;
+  --fg: #F1F5F9;
+  --border-col: #3C5378;
+}
+.winter-mode .px-btn-cream:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: #7DD3FC;
+}
+.winter-mode .px-slot {
+  background: #1B2840;
+  color: #F1F5F9;
+  border-color: #32476A;
+}
+.winter-mode button.px-slot:hover:not(:disabled),
+.winter-mode a.px-slot:hover {
+  background: #243552;
+  border-color: #60A5FA;
+}
+.winter-mode .px-slot[aria-pressed="true"],
+.winter-mode .px-slot[aria-current="page"],
+.winter-mode .px-slot.is-selected {
+  background: #1E3A5F;
+  color: #7DD3FC;
+  border-color: #38BDF8;
+  box-shadow: inset 0 0 0 1px #38BDF8;
+}
+.winter-mode .px-input {
+  background: #131D2E;
+  color: #F1F5F9;
+  border-color: #32476A;
+}
+.winter-mode #katalog-produk [role="tab"][aria-selected="true"] {
+  background-color: #0284C7;
+  border-color: #38BDF8;
+  color: #FFFFFF;
 }
 
 /* Tasteful snow-spill caps on vibrant/dark storefront buttons (2 alternating organic shapes) */
 .winter-mode .px-btn:not(.px-btn-icon):not(.px-btn-cream):not(:disabled),
-.winter-mode [role="tab"][aria-selected="true"] {
+.winter-mode #katalog-produk [role="tab"][aria-selected="true"] {
   position: relative;
 }
 .winter-mode .px-btn:not(.px-btn-icon):not(.px-btn-cream):not(:disabled)::before,
-.winter-mode [role="tab"][aria-selected="true"]::before {
+.winter-mode #katalog-produk [role="tab"][aria-selected="true"]::before {
   content: "";
   position: absolute;
   top: -2px;

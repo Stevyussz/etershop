@@ -147,7 +147,7 @@ export function ProductView({
                 <Link href={`/shop?category=${product.category.slug}`} className="font-bold text-grass-d hover:underline underline-offset-4">
                   {product.category.name}
                 </Link>
-                {product.isFeatured && <><span>·</span><span className="text-[#B45309]">Best Seller</span></>}
+                {product.isFeatured && <><span>·</span><span className="text-gold">Best Seller</span></>}
                 {sold > 0 && <><span>·</span><span>{shortCount(sold)} terjual</span></>}
                 {product.processTime && <><span>·</span><span>{product.processTime}</span></>}
               </p>
@@ -203,7 +203,7 @@ export function ProductView({
                 <ul className="mt-2.5 grid gap-2 sm:grid-cols-2">
                   {features.map(f => (
                     <li key={f} className="flex items-start gap-2 text-sm leading-relaxed text-ink-2">
-                      <PixelIcon name="check" size={11} className="mt-1 shrink-0 text-[#059669]" />
+                      <PixelIcon name="check" size={11} className="mt-1 shrink-0 text-mint" />
                       <span>{f}</span>
                     </li>
                   ))}

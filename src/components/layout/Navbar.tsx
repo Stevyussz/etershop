@@ -78,7 +78,7 @@ export function Navbar() {
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Cari hosting, skin, addon, realms..."
-              className="w-full rounded-xl border border-border bg-cream py-2 pl-10 pr-4 text-sm text-ink placeholder:text-ink-3 transition-colors focus:border-grass-d focus:bg-[#F8F9FA] focus:outline-none"
+              className="w-full rounded-xl border border-border bg-cream py-2 pl-10 pr-4 text-sm text-ink placeholder:text-ink-3 transition-colors focus:border-grass-d focus:bg-panel focus:outline-none"
             />
           </form>
 
