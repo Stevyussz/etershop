@@ -11,12 +11,13 @@ interface Flake {
   alpha: number
   wobble: number
   wobbleSpeed: number
-  tint: string
+  kind: 'square' | 'cross'
 }
 
 /**
- * Lightweight Minecraft-style pixel snowfall overlay (tiny square flakes on a single canvas).
- * Auto-pauses when tab is hidden and disables itself for prefers-reduced-motion.
+ * Lightweight Minecraft-style pixel snowfall overlay.
+ * Uses crisp two-tone pixel flakes (pure white core + subtle ice-blue pixel shadow)
+ * so falling snow stays clearly visible over both frosty daylight backgrounds and white cards.
  */
 export function WinterSnowfall({ active }: { active: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -45,19 +46,22 @@ export function WinterSnowfall({ active }: { active: boolean }) {
     }
     resize()
 
-    const count = width < 640 ? 28 : 54
-    const tints = ['#FFFFFF', '#F0F9FF', '#E0F2FE', '#BAE6FD']
-    const makeFlake = (randomY: boolean): Flake => ({
-      x: Math.random() * width,
-      y: randomY ? Math.random() * height : -8 - Math.random() * 24,
-      size: Math.random() < 0.35 ? 2 : Math.random() < 0.78 ? 3 : 5,
-      vy: 0.5 + Math.random() * 0.85,
-      vx: -0.18 + Math.random() * 0.4,
-      alpha: 0.55 + Math.random() * 0.4,
-      wobble: Math.random() * Math.PI * 2,
-      wobbleSpeed: 0.008 + Math.random() * 0.014,
-      tint: tints[Math.floor(Math.random() * tints.length)],
-    })
+    const count = width < 640 ? 30 : 56
+    const makeFlake = (randomY: boolean): Flake => {
+      const r = Math.random()
+      const kind: 'square' | 'cross' = r > 0.78 ? 'cross' : 'square'
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : -10 - Math.random() * 24,
+        size: kind === 'cross' ? 2 : r < 0.4 ? 3 : 4,
+        vy: 0.55 + Math.random() * 0.85,
+        vx: -0.18 + Math.random() * 0.4,
+        alpha: 0.72 + Math.random() * 0.25,
+        wobble: Math.random() * Math.PI * 2,
+        wobbleSpeed: 0.008 + Math.random() * 0.014,
+        kind,
+      }
+    }
 
     const flakes: Flake[] = Array.from({ length: count }, () => makeFlake(true))
 
@@ -67,18 +71,38 @@ export function WinterSnowfall({ active }: { active: boolean }) {
         for (const f of flakes) {
           f.wobble += f.wobbleSpeed
           f.y += f.vy
-          f.x += f.vx + Math.sin(f.wobble) * 0.28
-          if (f.y > height + 8) {
-            f.y = -8
+          f.x += f.vx + Math.sin(f.wobble) * 0.3
+          if (f.y > height + 10) {
+            f.y = -10
             f.x = Math.random() * width
-          } else if (f.x < -8) {
-            f.x = width + 4
-          } else if (f.x > width + 8) {
-            f.x = -4
+          } else if (f.x < -10) {
+            f.x = width + 6
+          } else if (f.x > width + 10) {
+            f.x = -6
           }
-          ctx.globalAlpha = f.alpha
-          ctx.fillStyle = f.tint
-          ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size)
+          const rx = Math.round(f.x)
+          const ry = Math.round(f.y)
+
+          if (f.kind === 'cross') {
+            const p = f.size
+            // Crisp icy-blue pixel shadow so snow stays visible over light cards too
+            ctx.globalAlpha = f.alpha * 0.48
+            ctx.fillStyle = '#3B82C4'
+            ctx.fillRect(rx - p + 1, ry + 1, p * 3, p)
+            ctx.fillRect(rx + 1, ry - p + 1, p, p * 3)
+            // Pure white pixel cross crystal
+            ctx.globalAlpha = f.alpha
+            ctx.fillStyle = '#FFFFFF'
+            ctx.fillRect(rx - p, ry, p * 3, p)
+            ctx.fillRect(rx, ry - p, p, p * 3)
+          } else {
+            ctx.globalAlpha = f.alpha * 0.48
+            ctx.fillStyle = '#3B82C4'
+            ctx.fillRect(rx + 1, ry + 1, f.size, f.size)
+            ctx.globalAlpha = f.alpha
+            ctx.fillStyle = '#FFFFFF'
+            ctx.fillRect(rx, ry, f.size, f.size)
+          }
         }
         ctx.globalAlpha = 1
       }

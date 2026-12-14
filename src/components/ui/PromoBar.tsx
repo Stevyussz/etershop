@@ -23,7 +23,7 @@ const subscribeDismiss = (cb: () => void) => {
 const getDismissed = () => {
   try { return sessionStorage.getItem('promo-dismissed') === '1' } catch { return false }
 }
-const getDismissedServer = () => true
+const getDismissedServer = () => false
 
 const TONE: Record<string, { bg: string; fg: string; edge: string; icon: PixelIconName }> = {
   promo: { bg: '#111827', fg: '#F9FAFB', edge: '#1F2937', icon: 'coin' },
@@ -32,20 +32,20 @@ const TONE: Record<string, { bg: string; fg: string; edge: string; icon: PixelIc
 }
 
 const defaultPromos = [
-  '530+ Order Sukses · Produk & Jasa Minecraft Bergaransi (S&K Berlaku)',
-  'Promo Spesial Diskon hingga 30% · Bayar QRIS & Jasa Bisa DP 50%',
-  'Testimoni Asli Cek di WhatsApp, Discord & Instagram @Etershop.eu',
+  '530+ Order Sukses · Produk & Jasa MC Bergaransi',
+  'Diskon s/d 40% · Bayar QRIS Instan & Jasa DP 50%',
+  'Testimoni Asli di WhatsApp, Discord & IG @Etershop.eu',
 ]
 
 const winterPromos = [
-  'Winter Sale Akhir Tahun · Pakai kode WINTER26 untuk ekstra diskon 10% di checkout!',
-  '530+ Order Sukses · Produk & Jasa Minecraft Bergaransi (S&K Berlaku)',
-  'Libur Mabar Makin Seru · Hosting EterHost mulai Rp 12rb/bln di eterhost.my.id',
+  'Winter Sale · Kode WINTER26 diskon ekstra 10%!',
+  '530+ Order Sukses · Produk & Jasa MC Bergaransi',
+  'Hosting EterHost mulai Rp 12rb/bln · eterhost.my.id',
 ]
 
 const ramadhanPromos = [
-  'Promo Ramadhan: diskon hingga 78% untuk semua layanan',
-  'Bonus konsultasi gratis dan prioritas pengerjaan selama Ramadhan',
+  'Promo Ramadhan: diskon hingga 78% semua layanan',
+  'Bonus konsultasi gratis & prioritas pengerjaan',
   'Paket website Ramadhan mulai Rp 30rb',
 ]
 
@@ -54,7 +54,7 @@ export function PromoBar({ ramadhanMode, winterMode, customTexts, tone, link, en
   const dismissed = useSyncExternalStore(subscribeDismiss, getDismissed, getDismissedServer)
   const baseTone = TONE[tone ?? 'promo'] ?? TONE.promo
   const t = winterMode && (!tone || tone === 'promo')
-    ? { bg: '#0E1C2F', fg: '#F0F9FF', edge: '#1E3A5F', icon: 'coin' as PixelIconName }
+    ? { bg: '#1E3A5F', fg: '#F8FAFC', edge: '#2C4E78', icon: 'coin' as PixelIconName }
     : baseTone
   const left = endsAt && now != null ? new Date(endsAt).getTime() - now : null
   const [paused, setPaused] = useState(false)
@@ -77,34 +77,45 @@ export function PromoBar({ ramadhanMode, winterMode, customTexts, tone, link, en
 
   if (!visible) return null
 
+  const activeText = promos[index % promos.length]
+
   return (
     <div
-      className="relative px-12 py-1.5 text-center"
-      style={{ background: t.bg, color: t.fg, borderBottom: `2px solid ${t.edge}` }}
+      className="relative z-[51] w-full"
+      style={{ background: t.bg, color: t.fg, borderBottom: `1px solid ${t.edge}` }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <p className="flex min-h-8 flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-bold" aria-live="off">
-        <PixelIcon name={t.icon} size={14} className="shrink-0" />
-        {link ? (
-          <Link href={link} className="underline decoration-2 underline-offset-4 hover:no-underline">{promos[index % promos.length]}</Link>
-        ) : (
-          <span>{promos[index % promos.length]}</span>
-        )}
-        {left != null && left > 0 && (
-          <span className="bg-ink px-2 py-0.5 font-sans text-xs font-extrabold tabular text-gold" style={{ boxShadow: '0 0 0 2px rgba(0,0,0,0.25)' }}>{countdown(left)}</span>
-        )}
-      </p>
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label="Tutup promo"
-        className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center hover:bg-black/10"
-      >
-        <PixelIcon name="close" size={12} />
-      </button>
+      <div className="container mx-auto flex min-h-10 items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
+        <span className="hidden w-7 shrink-0 sm:block" aria-hidden="true" />
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-2 text-left sm:text-center">
+          <PixelIcon name={t.icon} size={13} className="shrink-0 opacity-90" />
+          <p className="min-w-0 line-clamp-2 text-xs font-semibold leading-snug sm:truncate sm:text-[13px]" aria-live="off">
+            {link ? (
+              <Link href={link} className="underline decoration-2 underline-offset-4 hover:no-underline">
+                {activeText}
+              </Link>
+            ) : (
+              activeText
+            )}
+          </p>
+          {left != null && left > 0 && (
+            <span className="shrink-0 rounded bg-[#0F172A]/85 px-1.5 py-0.5 font-sans text-[11px] font-extrabold tabular text-[#FDE047]">
+              {countdown(left)}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Tutup promo"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-md opacity-80 transition hover:bg-white/15 hover:opacity-100"
+        >
+          <PixelIcon name="close" size={11} />
+        </button>
+      </div>
     </div>
   )
 }
