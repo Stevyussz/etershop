@@ -75,7 +75,7 @@ export function PixelDialog({
 
   return (
     <div
-      className={`fixed inset-0 z-[150] flex justify-center bg-[#2E2216]/70 p-0 sm:p-4 ${
+      className={`fixed inset-0 z-[150] flex justify-center bg-[#0F172A]/65 backdrop-blur-[2px] p-0 sm:p-4 ${
         align === "bottom" ? "items-end sm:items-center" : "items-center p-4"
       }`}
       onMouseDown={(e) => {

@@ -24,37 +24,39 @@ const pixel = Pixelify_Sans({
   display: 'swap',
 })
 
-const DESC = 'EterShop: toko produk & jasa Minecraft terlengkap (530+ order sukses & bergaransi). Hosting EterHost, skin custom, Realms, addon Bedrock, jasa website, desain logo & banner, dan intro 3D. Bayar QRIS & bisa DP 50%.'
+const DESC = 'EterShop, toko produk & jasa Minecraft terlengkap di Indonesia (530+ order sukses & bergaransi). Pesan Skin Custom 3D, Addon Bedrock, Minecraft Realms, Hosting EterHost, Website, Desain Logo & Intro 3D. Bayar QRIS & bisa DP 50%.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
   title: {
-    default: 'EterShop: Toko Produk & Jasa Minecraft Terpercaya',
+    default: 'EterShop - Toko Minecraft #1 Indonesia | Skin, Addon, Realms & Hosting',
     template: '%s | EterShop',
   },
   description: DESC,
   keywords: [
-    'etershop', 'eter shop', 'etershop minecraft', 'toko minecraft', 'hosting minecraft murah', 'skin minecraft custom',
-    'addon minecraft', 'jasa setup server minecraft', 'minecraft realms', 'jasa website komunitas', 'top up game murah',
-    'diamond ml murah', 'diamond ff murah', 'top up qris', 'pulsa murah', 'token pln murah',
+    'etershop', 'eter shop', 'toko minecraft indonesia', 'toko minecraft nomor 1 indonesia', 'toko minecraft terpercaya',
+    'jasa skin minecraft custom', 'jasa skin minecraft 3d', 'jasa bikin addon minecraft', 'jasa addon minecraft bedrock',
+    'beli minecraft realms murah', 'hosting minecraft murah indonesia', 'eterhost',
+    'jasa website server minecraft', 'desain logo server minecraft', 'jasa intro 3d minecraft',
+    'top up game murah', 'diamond ml murah', 'diamond ff murah', 'top up qris',
   ],
   authors: [{ name: 'EterShop', url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
   formatDetection: { email: false, address: false, telephone: false },
   openGraph: {
-    title: 'EterShop: Toko Produk & Jasa Minecraft Terpercaya',
+    title: 'EterShop - Toko Minecraft #1 Indonesia | Skin, Addon, Realms & Hosting',
     description: DESC,
     url: SITE_URL,
     siteName: SITE_NAME,
-    images: [{ url: '/banners/slide-1-store.webp', width: 1600, height: 740, alt: 'EterShop Toko Produk & Jasa Minecraft Terlengkap' }],
+    images: [{ url: '/banners/slide-1-store.webp', width: 1600, height: 740, alt: 'EterShop - Toko Produk & Jasa Minecraft Indonesia Terlengkap' }],
     locale: 'id_ID',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'EterShop: Toko Produk & Jasa Minecraft Terpercaya',
+    title: 'EterShop - Toko Minecraft #1 Indonesia | Skin, Addon, Realms & Hosting',
     description: DESC,
     images: ['/banners/slide-1-store.webp'],
   },

@@ -10,7 +10,8 @@ import { HomeCatalogGrid, type HomeCategory } from '@/components/shop/HomeCatalo
 import { Stars } from '@/components/review/Stars'
 import { PixelIcon } from '@/components/pixel/PixelIcon'
 import { Sprite } from '@/components/pixel/PixelArt'
-import { ADMIN_WA_CATALOG, DISCORD_URL, ETERHOST_REALM_MABAR_URL, WA_GROUP_URL } from '@/lib/site'
+import { ADMIN_WA_CATALOG, DISCORD_URL, ETERHOST_REALM_MABAR_URL, SITE_URL, WA_GROUP_URL, eterhostProductUrl } from '@/lib/site'
+import { productPath } from '@/lib/productSlug'
 
 export const revalidate = 60
 
@@ -60,9 +61,25 @@ export default async function Home() {
     // DB unavailable during prerender fallback
   }
 
+  const catalogJsonLd = allProducts.length > 0 ? {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Katalog Produk & Jasa Minecraft EterShop',
+    numberOfItems: allProducts.length,
+    itemListElement: allProducts.slice(0, 12).map((p, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: p.title,
+      url: eterhostProductUrl(p) ?? `${SITE_URL}${productPath(p)}`,
+    })),
+  } : null
+
   return (
     <div className="container mx-auto space-y-10 px-4 pb-6 pt-5 sm:space-y-12 sm:pt-6">
-      <h1 className="sr-only">EterShop - Toko Produk dan Jasa Minecraft Terlengkap</h1>
+      {catalogJsonLd && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogJsonLd) }} />
+      )}
+      <h1 className="sr-only">EterShop - Toko Produk &amp; Jasa Minecraft Indonesia Terlengkap (Skin Custom, Addon Bedrock, Realms &amp; Hosting)</h1>
 
       {/* ── ABOVE-THE-FOLD: Pure Image Banner Slide (8 cols) + 2 Pure Image Mini Banners (4 cols) ── */}
       <section aria-label="Promo utama EterShop" className="grid gap-3.5 lg:grid-cols-12 lg:gap-4">

@@ -37,9 +37,9 @@ function Countdown({ to, now, dark }: { to: string; now: number | null; dark?: b
   const left = now == null ? null : new Date(to).getTime() - now
   if (left != null && left <= 0) return null
   return (
-    <p className={`flex items-center justify-center gap-2 text-sm font-semibold ${dark ? 'text-[#E9DFC6]' : 'text-ink-2'}`}>
+    <p className={`flex items-center justify-center gap-2 text-xs font-semibold sm:text-sm ${dark ? 'text-[#CBD5E1]' : 'text-ink-2'}`}>
       Berakhir dalam
-      <span className="bg-ink px-2.5 py-1 font-sans text-lg font-extrabold tabular text-gold" style={{ boxShadow: '0 0 0 2px #F2B318' }}>
+      <span className="rounded-lg bg-[#0F172A] px-2.5 py-1 font-sans text-sm font-extrabold tabular text-[#38BDF8] ring-1 ring-[#38BDF8]/30">
         {left == null ? '--:--:--' : countdown(left)}
       </span>
     </p>
@@ -103,33 +103,94 @@ export function PopupCard({ data, now, onClose, onCta, titleId = 'popup-title' }
     )
   }
 
-  /* 🎁 VOUCHER / LOOT */
+  /* 🎁 VOUCHER / PROMO */
   if (data.kind === 'VOUCHER') {
     const copy = async () => {
       if (!data.voucherCode) return
       try { await navigator.clipboard.writeText(data.voucherCode) } catch {}
       setCopied(true)
-      achievement({ title: 'Voucher didapat!', detail: `Kode ${data.voucherCode} disalin`, sprite: 'chestGold' })
+      achievement({ title: 'Voucher disalin!', detail: `Tempel kode ${data.voucherCode} saat checkout`, sprite: 'chestGold' })
       setTimeout(() => setCopied(false), 2500)
     }
     return (
-      <div className="px-pop relative overflow-hidden bg-ink p-6 text-center text-white" style={{ boxShadow: '0 0 0 4px #F2B318, 8px 8px 0 4px #2E2216' }}>
-        <CloseBtn onClose={onClose} light />
-        <div aria-hidden="true" className="px-loot-rays pointer-events-none absolute left-1/2 top-[86px] h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2" />
-        <div className="relative mx-auto grid h-24 w-24 place-items-center"><Sprite name="chestOpen" size={92} /></div>
-        <p className="relative mt-2 text-xs font-bold uppercase tracking-[0.2em] text-gold">Loot didapat</p>
-        <h2 id={titleId} className="relative mt-1 font-pixel text-3xl leading-tight text-gold-l">{data.title}</h2>
-        {data.body && <p className="relative mt-2 whitespace-pre-line text-sm text-[#E9DFC6]">{data.body}</p>}
-        {data.voucherCode && (
-          <div className="relative mt-5 flex items-stretch" style={{ boxShadow: '0 0 0 3px #F2B318' }}>
-            <span className="flex flex-1 items-center justify-center border-r-[3px] border-dashed border-gold bg-[#3A2D1F] px-3 py-3 font-mono text-2xl font-bold tracking-[0.15em] text-gold">{data.voucherCode}</span>
-            <button type="button" onClick={copy} className="flex items-center gap-2 bg-gold px-4 font-pixel text-base text-ink hover:bg-gold-l">
-              <PixelIcon name={copied ? 'check' : 'copy'} size={14} /> {copied ? 'Disalin' : 'Salin'}
-            </button>
+      <div className="px-panel px-pop relative overflow-hidden shadow-2xl">
+        {data.imageUrl ? (
+          <div className="relative aspect-[1600/740] w-full overflow-hidden bg-[#0E1525]">
+            <Image
+              src={data.imageUrl}
+              alt={data.title || 'Promo Voucher EterShop'}
+              fill
+              priority
+              sizes="448px"
+              className="object-cover"
+              unoptimized={!data.imageUrl.startsWith('/')}
+            />
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Tutup promo"
+                className="absolute right-2.5 top-2.5 z-20 grid h-9 w-9 place-items-center rounded-full bg-[#0F172A]/75 text-white transition hover:bg-[#0F172A]"
+              >
+                <PixelIcon name="close" size={12} />
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="relative flex flex-col items-center bg-sky-l pb-4 pt-6">
+            <CloseBtn onClose={onClose} />
+            <Sprite name="chestOpen" size={76} />
           </div>
         )}
-        {data.countdownTo && <div className="relative mt-4"><Countdown to={data.countdownTo} now={now} dark /></div>}
-        {data.ctaText && data.ctaLink && <div className="relative mt-4"><Cta text={data.ctaText} link={data.ctaLink} onCta={onCta} tone="gold" /></div>}
+
+        <div className="space-y-4 p-5 text-center sm:p-6">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-l px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-grass-d">
+              <PixelIcon name="gift" size={11} /> Voucher Spesial
+            </span>
+            <h2 id={titleId} className="mt-2 font-display text-2xl font-extrabold leading-tight text-ink">
+              {data.title}
+            </h2>
+            {data.body && (
+              <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink-2">
+                {data.body}
+              </p>
+            )}
+          </div>
+
+          {data.voucherCode && (
+            <div className="flex items-stretch overflow-hidden rounded-xl border-2 border-dashed border-grass-d/60 bg-sky-l/55">
+              <span className="flex flex-1 items-center justify-center px-3 py-2.5 font-mono text-xl font-extrabold tracking-[0.14em] text-ink">
+                {data.voucherCode}
+              </span>
+              <button
+                type="button"
+                onClick={copy}
+                className="inline-flex items-center gap-1.5 bg-grass-d px-4 text-sm font-bold text-white transition hover:bg-grass"
+              >
+                <PixelIcon name={copied ? 'check' : 'copy'} size={13} />
+                {copied ? 'Disalin' : 'Salin'}
+              </button>
+            </div>
+          )}
+
+          {data.countdownTo && <Countdown to={data.countdownTo} now={now} />}
+
+          <div className="space-y-2 pt-0.5">
+            {data.ctaText && data.ctaLink && (
+              <Cta text={data.ctaText} link={data.ctaLink} onCta={onCta} />
+            )}
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex min-h-9 w-full items-center justify-center rounded-lg text-xs font-semibold text-ink-3 transition hover:bg-panel-2 hover:text-ink"
+              >
+                Nanti saja
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     )
   }

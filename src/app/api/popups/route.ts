@@ -19,11 +19,14 @@ export async function GET() {
   const now = new Date();
   const out: PublicPopup[] = [];
   try {
-    const rows = await prisma.popup.findMany({
-      where: { isActive: true, OR: [{ startAt: null }, { startAt: { lte: now } }], AND: [{ OR: [{ endAt: null }, { endAt: { gt: now } }] }] },
+    const allActive = await prisma.popup.findMany({
+      where: { isActive: true },
       orderBy: [{ priority: "desc" }, { updatedAt: "desc" }],
-      take: 10,
+      take: 30,
     });
+    const rows = allActive
+      .filter((r) => (!r.startAt || r.startAt <= now) && (!r.endAt || r.endAt > now))
+      .slice(0, 10);
     const ids = rows.map((r) => r.productId).filter(Boolean) as string[];
     const products = ids.length ? await prisma.product.findMany({ where: { id: { in: ids }, isActive: true } }) : [];
     for (const r of rows) {
