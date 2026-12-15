@@ -16,6 +16,9 @@ import { allowedPlans, dpAmount, remainingOf, type PaymentMode, type PaymentPlan
 
 export interface OrderItem {
   productId: string;
+  slug?: string | null;
+  categorySlug?: string | null;
+  categoryName?: string | null;
   title: string;
   variant: string | null;
   variantIndex: number | null;
@@ -41,7 +44,10 @@ export async function priceItems(input: { productId: string; variantIndex?: numb
   if (!Array.isArray(input) || input.length === 0) throw new OrderError("Keranjang kosong.");
   if (input.length > 20) throw new OrderError("Terlalu banyak item dalam satu pesanan.");
   const ids = Array.from(new Set(input.map((i) => i.productId))).filter((id) => /^[a-f0-9]{24}$/i.test(id));
-  const products = await prisma.product.findMany({ where: { id: { in: ids }, isActive: true } });
+  const products = await prisma.product.findMany({
+    where: { id: { in: ids }, isActive: true },
+    include: { category: { select: { slug: true, name: true } } },
+  });
   const byId = new Map(products.map((p) => [p.id, p]));
 
   return input.map((line) => {
@@ -68,7 +74,18 @@ export async function priceItems(input: { productId: string; variantIndex?: numb
       if (p.stock > 0 && qty > p.stock) throw new OrderError(`Stok ${p.title} tinggal ${p.stock}.`);
     }
     const mode = (["FULL", "DP", "CONSULT"].includes(p.paymentMode) ? p.paymentMode : "FULL") as PaymentMode;
-    return { productId: p.id, title: p.title, variant, variantIndex, unitPrice, qty, paymentMode: mode };
+    return {
+      productId: p.id,
+      slug: p.slug,
+      categorySlug: p.category?.slug ?? null,
+      categoryName: p.category?.name ?? null,
+      title: p.title,
+      variant,
+      variantIndex,
+      unitPrice,
+      qty,
+      paymentMode: mode,
+    };
   });
 }
 

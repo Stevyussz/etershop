@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     const customerName = String(body.customerName ?? "").trim().slice(0, 60);
     const whatsapp = normalizeWa(String(body.whatsapp ?? ""));
     const discord = String(body.discord ?? "").trim().slice(0, 40) || null;
-    const note = String(body.note ?? "").trim().slice(0, 2000) || null;
+    const note = String(body.note ?? "").trim().slice(0, 4000) || null;
     const email = String(body.email ?? "").trim().toLowerCase().slice(0, 120) || null;
     if (email && !isValidEmail(email)) throw new OrderError("Format email tidak valid.");
     const plan = String(body.plan ?? "") as PaymentPlan;
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
         `${escapeHtml(customerName)} · WA ${escapeHtml(whatsapp)}${discord ? ` · Discord ${escapeHtml(discord)}` : ""}`,
         items.map((i) => `• ${escapeHtml(i.title)}${i.variant ? ` (${escapeHtml(i.variant)})` : ""} x${i.qty} = ${formatRupiah(i.unitPrice * i.qty)}`).join("\n"),
         `Total ${formatRupiah(subtotal - discount)} · ${PLAN_INFO[plan].short}${voucherCode ? ` · 🎟️ ${escapeHtml(voucherCode)} (-${formatRupiah(discount)})` : ""}`,
-        note ? `Catatan: ${escapeHtml(note.slice(0, 500))}` : null,
+        note ? `Catatan:\n${escapeHtml(note.slice(0, 900))}${note.length > 900 ? "…" : ""}` : null,
         plan === "CONSULT" ? "Tentukan harga di admin supaya pembeli bisa bayar." : "Menunggu pembayaran QRIS.",
       ],
       {
